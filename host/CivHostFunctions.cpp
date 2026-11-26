@@ -67,19 +67,6 @@ void CivFunctionsForgetAll()
 	s_pending.clear();
 }
 
-bool CivFunctionsPending()
-{
-	return !s_pending.empty();
-}
-
-bool CivFunctionsPublishedBy(int plugin)
-{
-	for (size_t i = 0; i < s_functions.size(); ++i)
-		if (s_functions[i].plugin == plugin)
-			return true;
-	return false;
-}
-
 int CivFunctionsFind(int, const char* modId, const char* pluginId, const char* name, const char* signature)
 {
 	for (size_t i = 0; i < s_functions.size(); ++i)

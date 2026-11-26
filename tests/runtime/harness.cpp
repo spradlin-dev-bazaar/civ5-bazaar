@@ -38,6 +38,7 @@ void TestPossibleConflicts();
 void TestSkippedOriginal();
 void TestReplacementsOnTwoThreads();
 void TestPaths();
+void TestDescriptions();
 void TestModSwitch();
 void TestActiveMods();
 void TestLuaFunctions();
@@ -131,6 +132,7 @@ namespace
 		{"skipped original", &TestSkippedOriginal},
 		{"replacements on two threads", &TestReplacementsOnTwoThreads},
 		{"paths", &TestPaths},
+		{"descriptions", &TestDescriptions},
 		{"mod switch fix", &TestModSwitch},
 		{"active mods", &TestActiveMods},
 		{"lua functions", &TestLuaFunctions},

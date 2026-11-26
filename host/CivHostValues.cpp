@@ -474,19 +474,6 @@ void CivValuesDiscardPending()
 	s_pending.clear();
 }
 
-bool CivValuesPending()
-{
-	return !s_pending.empty();
-}
-
-bool CivValuesDeclaredBy(int plugin)
-{
-	for (size_t i = 0; i < s_values.size(); ++i)
-		if (s_values[i].plugin == plugin)
-			return true;
-	return false;
-}
-
 bool CivValuesCarryOver(int plugin, int objectKind)
 {
 	return CarriesOverIn(s_values, plugin, objectKind) || CarriesOverIn(s_pending, plugin, objectKind);

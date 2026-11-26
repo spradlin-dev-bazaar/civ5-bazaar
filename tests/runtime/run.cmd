@@ -25,9 +25,9 @@ rem The two layout defines must match common.LAYOUT_DEFINES, or strings and vect
 set FLAGS=/nologo /O2 /Oy /Ob2 /GS- /MD /EHsc /W3 /D_SECURE_SCL=0 /D_HAS_ITERATOR_DEBUGGING=0 /DCIV_HOST_API= /I"%HERE%..\..\host" /I"%GEN%\src\fixture" /I"%GEN%\sdk"
 rem CivHostEngine.cpp needs the engine's headers, which the tests replace with a fake engine.
 (for %%F in ("%HERE%..\..\host\*.cpp") do if /i not "%%~nxF"=="CivHostEngine.cpp" echo "%%~fF")>"%OUT%\host.rsp"
-cl %FLAGS% /Fo"%OUT%\\" /Fe"%OUT%\harness.exe" "%HERE%harness.cpp" "%HERE%test_plugins.cpp" "%HERE%test_lifecycle.cpp" "%HERE%test_plugins_screen.cpp" "%HERE%test_hand_hooks.cpp" "%HERE%test_paths.cpp" "%HERE%test_mod_switch.cpp" "%HERE%test_mods.cpp" "%HERE%test_lua.cpp" "%HERE%test_saves.cpp" "%HERE%test_values.cpp" "%HERE%test_functions.cpp" "%GEN%\src\fixture\fake_engine.cpp" "%GEN%\src\fixture\CivHookTable.cpp" @"%OUT%\host.rsp" >"%OUT%\build.log"
+cl %FLAGS% /Fo"%OUT%\\" /Fe"%OUT%\harness.exe" "%HERE%harness.cpp" "%HERE%test_plugins.cpp" "%HERE%test_lifecycle.cpp" "%HERE%test_plugins_screen.cpp" "%HERE%test_hand_hooks.cpp" "%HERE%test_paths.cpp" "%HERE%test_description.cpp" "%HERE%test_mod_switch.cpp" "%HERE%test_mods.cpp" "%HERE%test_lua.cpp" "%HERE%test_saves.cpp" "%HERE%test_values.cpp" "%HERE%test_functions.cpp" "%GEN%\src\fixture\fake_engine.cpp" "%GEN%\src\fixture\CivHookTable.cpp" @"%OUT%\host.rsp" >"%OUT%\build.log"
 if errorlevel 1 (type "%OUT%\build.log" & exit /b 1)
-for %%T in (BASIC SECOND CHANGE RECORD SHAPES CONFLICT NEWER MAJOR NO_VERSION OLDER LATER_RELEASE FAULT_REPLACE FAULT_BEFORE FAULT_KEPT KEPT ENTRY_FAULT ENTRY_BREAK BENCH REENTRANT THREADS OVERLAP NO_ENTRY DECLINE LATE_FAULT BAD_HOOKS THROW VETO NO_SHUTDOWN HAND HAND_SECOND HAND_FAULT HAND_REPLACE EMPTY_NAME LUA SAVE SAVE_SECOND SAVE_TWIN VALUES VALUES_READER TAKE_REPLACE FUNCTION_TWIN KEPT_CALLER) do (
+for %%T in (BASIC SECOND CHANGE RECORD SHAPES CONFLICT NEWER MAJOR NO_VERSION OLDER LATER_RELEASE FAULT_REPLACE FAULT_BEFORE FAULT_KEPT KEPT ENTRY_FAULT ENTRY_BREAK BENCH REENTRANT THREADS OVERLAP NO_ENTRY DECLINE DECLINE_TWIN LATE_FAULT BAD_HOOKS THROW VETO NO_SHUTDOWN HAND HAND_SECOND HAND_FAULT HAND_REPLACE BAD_DESCRIPTION LONG_DESCRIPTION NO_DESCRIPTION LUA SAVE SAVE_SECOND SAVE_TWIN VALUES VALUES_READER TAKE_REPLACE FUNCTION_TWIN KEPT_CALLER) do (
 	cl %FLAGS% /LD /DTOY_%%T /Fo"%OUT%\toy_%%T.obj" /Fe"%OUT%\toy_%%T.dll" "%HERE%toy_plugins.cpp" >>"%OUT%\build.log"
 	if errorlevel 1 (type "%OUT%\build.log" & exit /b 1)
 )
@@ -49,7 +49,7 @@ set WIN64=%SystemRoot%\System32
 if exist "%SystemRoot%\Sysnative\version.dll" set WIN64=%SystemRoot%\Sysnative
 copy /y "%WIN64%\version.dll" "%OUT%\toy_64bit.dll" >nul
 if errorlevel 1 (echo could not copy a 64-bit DLL from %WIN64% & exit /b 1)
-(echo LIBRARY toy_ordinals.dll& echo EXPORTS& echo CivPluginShutdown @1& echo CivPluginEntry @2& echo CivPluginApiVersion @3 DATA)>"%OUT%\toy_ordinals.def"
+(echo LIBRARY toy_ordinals.dll& echo EXPORTS& echo CivPluginShutdown @1& echo CivPluginEntry @2& echo CivPluginApiVersion @3 DATA& echo CivPluginDescription @4 DATA)>"%OUT%\toy_ordinals.def"
 cl %FLAGS% /LD /DTOY_ORDINALS /Fo"%OUT%\toy_ordinals.obj" /Fe"%OUT%\toy_ordinals.dll" "%HERE%toy_plugins.cpp" /link /DEF:"%OUT%\toy_ordinals.def" >>"%OUT%\build.log"
 if errorlevel 1 (type "%OUT%\build.log" & exit /b 1)
 set FAILED=0

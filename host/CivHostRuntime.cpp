@@ -1,6 +1,7 @@
 #include "CivHostCalls.h"
 #include "CivHostConflicts.h"
 #include "CivHostCrash.h"
+#include "CivHostDescription.h"
 #include "CivHostFunctions.h"
 #include "CivHostHookList.h"
 #include "CivHostImage.h"
@@ -26,34 +27,6 @@ namespace
 	std::vector<KeptPlugin> s_kept;
 	CivHostLogSink s_logSink = 0;
 	unsigned int s_lastSerial = 0;
-
-	// A plugin registers and logs from its entry point, before the host has copied its name.
-	const char* DisplayName(int plugin)
-	{
-		if (plugin < 0 || plugin >= (int)s_plugins.size())
-			return "?";
-		if (plugin == CivCallsEntryPlugin() && CivCallsEntryInfo()->name && *CivCallsEntryInfo()->name)
-			return CivCallsEntryInfo()->name;
-		return s_plugins[plugin].name.c_str();
-	}
-
-	// A plugin's name and version may point anywhere, even after its entry function crashed partway.
-	// No C++ objects may live in this frame, or __try is not allowed.
-	bool CopyPluginText(const char* text, char* out, size_t size)
-	{
-		out[0] = 0;
-		__try
-		{
-			if (text)
-				strncpy_s(out, size, text, _TRUNCATE);
-			return true;
-		}
-		__except (EXCEPTION_EXECUTE_HANDLER)
-		{
-			out[0] = 0;
-			return false;
-		}
-	}
 
 	// A plugin whose shutdown faulted, or that still has a thread inside its DLL, may still have code
 	// referenced elsewhere, so the DLL stays loaded and the plugin stays refused until Civilization V restarts.
@@ -90,35 +63,6 @@ namespace
 		CivHostLog("Plugin %s: %s", rec.name.c_str(), problem.c_str());
 	}
 
-	bool RefusedForTakenId(int plugin)
-	{
-		CivPluginRecord& rec = s_plugins[plugin];
-		const bool keepsData = CivRegisterPendingSave() || CivValuesPending();
-		const bool publishes = CivFunctionsPending();
-		if (!keepsData && !publishes)
-			return false;
-		const std::string id = rec.pluginId.empty() ? "no plugin ID" : "the plugin ID \"" + rec.pluginId + "\"";
-		for (int i = 0; i < plugin; ++i)
-		{
-			const CivPluginRecord& other = s_plugins[i];
-			if (!CivSameSaveKey(other, rec.modId, rec.pluginId))
-				continue;
-			if (keepsData && (other.saveFn || CivValuesDeclaredBy(i)))
-			{
-				Refuse(rec, CIV_PLUGIN_ID_TAKEN, CivHostFormat("%s, higher in the list, comes from the same mod and keeps its data in saves with %s too, so this plugin was not loaded, or their data would mix. Each plugin of a mod that keeps data in saves needs a plugin ID of its own; ask the plugin's author to fix this.",
-					other.name.c_str(), id.c_str()));
-				return true;
-			}
-			if (publishes && CivFunctionsPublishedBy(i))
-			{
-				Refuse(rec, CIV_PLUGIN_ID_TAKEN, CivHostFormat("%s, higher in the list, comes from the same mod and publishes functions with %s too, so this plugin was not loaded. Each plugin of a mod that publishes functions needs a plugin ID of its own, so that other plugins can tell whose functions they find; ask the plugin's author to fix this.",
-					other.name.c_str(), id.c_str()));
-				return true;
-			}
-		}
-		return false;
-	}
-
 	bool ListedAbove(int plugin)
 	{
 		for (int i = 0; i < plugin; ++i)
@@ -135,28 +79,26 @@ namespace
 		return 0;
 	}
 
-	bool RefusedForApiVersion(CivPluginRecord& rec)
+	bool RefusedForApiVersion(CivPluginRecord& rec, const CivPluginImage& image)
 	{
-		CivApiVersion built = {0, 0};
-		int builtRelease = 0;
-		DWORD openError = 0;
-		const CivExportRead read = CivImageReadApi(rec.path, &built, &builtRelease, &openError);
-		if (read == CIV_EXPORT_NOT_OPENED)
+		if (image.versionRead == CIV_EXPORT_NOT_OPENED)
 		{
-			Refuse(rec, CIV_PLUGIN_FILE_NOT_LOADED, CivHostFormat("Windows could not open the file (error %lu).", openError));
+			Refuse(rec, CIV_PLUGIN_FILE_NOT_LOADED, CivHostFormat("Windows could not open the file (error %lu).", image.openError));
 			return true;
 		}
-		if (read == CIV_EXPORT_64_BIT)
+		if (image.versionRead == CIV_EXPORT_64_BIT)
 		{
 			Refuse(rec, CIV_PLUGIN_FILE_NOT_LOADED, "It is a 64-bit DLL, and Civilization V can only load 32-bit ones.");
 			return true;
 		}
-		if (read == CIV_EXPORT_MISSING)
+		if (image.versionRead == CIV_EXPORT_MISSING)
 		{
 			Refuse(rec, CIV_PLUGIN_NO_API_VERSION, "The file does not say which Bazaar it was built for (it has no "
 				CIV_PLUGIN_API_VERSION_NAME "), so it was built for an older Bazaar or is not a plugin.");
 			return true;
 		}
+		const CivApiVersion& built = image.built;
+		const int builtRelease = image.builtRelease;
 		rec.builtApiMajor = built.major;
 		rec.builtApiMinor = built.minor;
 		rec.builtApiRelease = builtRelease;
@@ -181,6 +123,49 @@ namespace
 				CIV_HOST_API_MAJOR, CIV_HOST_API_MINOR));
 		}
 		return true;
+	}
+
+	bool RefusedForDescription(CivPluginRecord& rec, const CivPluginImage& image)
+	{
+		if (image.descriptionRead == CIV_EXPORT_TOO_LONG)
+		{
+			Refuse(rec, CIV_PLUGIN_BAD_DESCRIPTION, CivHostFormat("Its description is longer than the %d bytes that Bazaar reads.",
+				CIV_IMAGE_TEXT_LIMIT));
+			return true;
+		}
+		if (image.descriptionRead != CIV_EXPORT_FOUND)
+		{
+			Refuse(rec, CIV_PLUGIN_NO_DESCRIPTION, "The file has no description, because it exports no " CIV_PLUGIN_DESCRIPTION_NAME
+				". It was probably built for an older Bazaar, or it is not a plugin.");
+			return true;
+		}
+		CivPluginDescription description;
+		std::string problem;
+		if (!CivReadDescription(image.description, &description, &problem))
+		{
+			Refuse(rec, CIV_PLUGIN_BAD_DESCRIPTION, "Bazaar could not read its description, which " + problem + ".");
+			return true;
+		}
+		rec.name = description.name;
+		rec.version = description.version;
+		rec.pluginId = description.id;
+		return false;
+	}
+
+	bool RefusedForTakenId(int plugin)
+	{
+		CivPluginRecord& rec = s_plugins[plugin];
+		for (int i = 0; i < plugin; ++i)
+		{
+			const CivPluginRecord& other = s_plugins[i];
+			if (other.status != CIV_PLUGIN_LOADED || !CivSameSaveKey(other, rec.modId, rec.pluginId))
+				continue;
+			Refuse(rec, CIV_PLUGIN_ID_TAKEN, CivHostFormat("%s, higher in the list, comes from the same mod and has the plugin ID \"%s\" "
+				"too, so this plugin was not loaded. Each plugin of a mod needs a plugin ID of its own. Ask the mod's author to give the "
+				"two plugins different plugin IDs.", other.name.c_str(), rec.pluginId.c_str()));
+			return true;
+		}
+		return false;
 	}
 
 	int AddRecord(const CivPluginFile& file)
@@ -209,18 +194,8 @@ namespace
 			Refuse(rec, CIV_PLUGIN_STILL_IN_MEMORY, "It could not be shut down safely earlier, so it stays off until you restart Civilization V.");
 			return true;
 		}
-		return RefusedForApiVersion(rec);
-	}
-
-	void CopyDescription(CivPluginRecord& rec, const CivPluginInfo& info)
-	{
-		char text[256];
-		if (CopyPluginText(info.name, text, sizeof(text)) && *text)
-			rec.name = text;
-		CopyPluginText(info.version, text, sizeof(text));
-		rec.version = text;
-		CopyPluginText(info.id, text, sizeof(text));
-		rec.pluginId = text;
+		const CivPluginImage image = CivImageReadPlugin(rec.path);
+		return RefusedForApiVersion(rec, image) || RefusedForDescription(rec, image) || RefusedForTakenId(plugin);
 	}
 
 	// When this is false, the plugin was refused and what it registered was discarded.
@@ -246,12 +221,10 @@ namespace
 
 		rec.module = module;
 		rec.host = CivRegisterNewHostInfo(plugin);
-		CivPluginInfo info = { 0, 0, 0 };
-		CivEntryCall call = { entry, rec.host, &info, false };
+		CivEntryCall call = { entry, rec.host, false };
 		CivRegisterDiscard();
 		unsigned int code = 0;
 		const bool ran = CivCallsEntry(&call, &code);
-		CopyDescription(rec, info);
 		if (!ran)
 		{
 			CivRegisterDiscard();
@@ -274,12 +247,6 @@ namespace
 	void KeepOrTurnAway(int plugin)
 	{
 		CivPluginRecord& rec = s_plugins[plugin];
-		if (RefusedForTakenId(plugin))
-		{
-			CivRegisterDiscard();
-			Unload(plugin);
-			return;
-		}
 		const CivPluginStatus verdict = CivConflictsVerdict(plugin);
 		if (verdict != CIV_PLUGIN_LOADED)
 		{
@@ -371,7 +338,9 @@ CivApiFit CivApiFitOf(const CivApiNumbers& host, const CivApiNumbers& built)
 
 const char* CivHostPluginName(int plugin)
 {
-	return DisplayName(plugin);
+	if (plugin < 0 || plugin >= (int)s_plugins.size())
+		return "?";
+	return s_plugins[plugin].name.c_str();
 }
 
 bool CivSameSaveKey(const std::string& modIdA, const std::string& pluginIdA, const std::string& modIdB, const std::string& pluginIdB)

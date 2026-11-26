@@ -39,7 +39,7 @@ void TestPublishedFunctions()
 	ToyReaderFindsFn* finds = TOY_FUNCTION(kReader, ToyReaderFinds);
 	Check(found(0) == 1, "a plugin finds another plugin's published functions");
 	Check(found(1) == 0 && found(2) == 0, "a function cannot be found as another type, or under a name nobody published");
-	Check(!finds("{OTHER}", "", "Doubled") && !finds(kValuesMod, "OTHER", "Doubled"),
+	Check(!finds("{OTHER}", "values", "Doubled") && !finds(kValuesMod, "OTHER", "Doubled"),
 		"a function cannot be found under another mod's ID or another plugin ID");
 	bool called = false;
 	Check(TOY_FUNCTION(kReader, ToyReaderDoubled)(21, &called) == 42 && called, "a call runs the other plugin's function and returns its result");
@@ -105,19 +105,19 @@ void TestFunctionsOfRefusedPlugins()
 	}
 	ToyReaderFindsFn* finds = TOY_FUNCTION(kReader, ToyReaderFinds);
 	bool called = false;
-	Check(!finds("{DECLINE}", "", "Doubled") && TOY_FUNCTION(kReader, ToyReaderDoubled)(21, &called) == 42 && called,
+	Check(!finds("{DECLINE}", "Toy Decline", "Doubled") && TOY_FUNCTION(kReader, ToyReaderDoubled)(21, &called) == 42 && called,
 		"the functions of a plugin that declines are dropped, and the next plugin's function of the same name is kept");
-	Check(HasStatus(kTwin, CIV_PLUGIN_ID_TAKEN) && !finds(kValuesMod, "", "Tripled")
-			&& LogHas("Toy Values, higher in the list, comes from the same mod and publishes functions with no plugin ID too"),
-		"a plugin that publishes functions is refused when one higher in the list, from the same mod with the same plugin ID, "
-		"publishes functions too, and its functions are dropped");
+	Check(HasStatus(kTwin, CIV_PLUGIN_ID_TAKEN) && !finds(kValuesMod, "values", "Tripled")
+			&& LogHas("Toy Values, higher in the list, comes from the same mod and has the plugin ID \"values\" too"),
+		"a plugin is refused when one higher in the list comes from the same mod with the same plugin ID, and its functions are "
+		"never published");
 
 	files.clear();
 	files.push_back(CivPluginFile(OutFile(kTwin), kValuesMod));
 	files.push_back(CivPluginFile(OutFile(kSave), kValuesMod));
 	LoadList(files);
 	Check(HasStatus(kTwin, CIV_PLUGIN_LOADED) && HasStatus(kSave, CIV_PLUGIN_LOADED),
-		"a plugin that keeps data loads below one from the same mod that only publishes functions");
+		"two plugins of the same mod with different plugin IDs both load");
 	StartWithNone();
 }
 
@@ -134,7 +134,7 @@ void TestFunctionsWhenUnloading()
 	std::vector<CivPluginFile> files;
 	files.push_back(CivPluginFile(OutFile(kReader), kReaderMod));
 	LoadList(files);
-	Check(HasStatus(kReader, CIV_PLUGIN_LOADED) && !TOY_FUNCTION(kReader, ToyReaderFinds)(kValuesMod, "", "Doubled"),
+	Check(HasStatus(kReader, CIV_PLUGIN_LOADED) && !TOY_FUNCTION(kReader, ToyReaderFinds)(kValuesMod, "values", "Doubled"),
 		"once plugins are loaded again, the functions of a plugin no longer loaded are gone");
 	StartWithNone();
 }

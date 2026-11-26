@@ -12,6 +12,7 @@ from xml.etree import ElementTree
 
 TAR = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tar.exe")
 SAVES = "<AffectsSavedGames>1</AffectsSavedGames>"
+DESCRIPTION = "id\t{id}\nname\tPlugin\nversion\t1\n"
 
 
 def fake_dll(exports, magic=0x10B):
@@ -44,8 +45,13 @@ def fake_dll(exports, magic=0x10B):
     return bytes(headers + bytes(0x200) + body)
 
 
-def write_dll(path, api, bits):
+def write_dll(path, api, bits, description):
     exports = {"CivPluginEntry": b"code"}
+    if isinstance(description, dict):
+        description = description.get(os.path.basename(path))
+    if description is not None:
+        text = description.replace("{id}", os.path.splitext(os.path.basename(path))[0])
+        exports["CivPluginDescription"] = text.encode() + bytes(1)
     if api:
         numbers = [int(n) for n in api.split(".")]
         exports["CivPluginApiVersion"] = struct.pack("<ii", *numbers[:2])
@@ -67,13 +73,16 @@ def project_property(civ5proj, name):
 @dataclasses.dataclass
 class Build:
     """What to pack: each DLL declares api, "major.minor" or "major.minor.release", or no version when api is None, and
-    sits in dll_folder, with a second listed copy in copy_in when that is given. skip_dll is left out of the package
+    sits in dll_folder, with a second listed copy in copy_in when that is given, and carries description, or its entry
+    for the DLL when description is a {dll: text} dict, with {id} replaced by the DLL's name without .dll, or none when
+    it is None. skip_dll is left out of the package
     and unlisted_dll out of the mod's file list; saves is what the mod description's <Properties> holds."""
 
     dlls: tuple = ()
     dll_folder: str = ""
     copy_in: str = ""
     api: str | None = None
+    description: str | dict | None = DESCRIPTION
     bits: int = 32
     skip_dll: str | None = None
     unlisted_dll: str | None = None
@@ -91,13 +100,13 @@ class Build:
         os.makedirs(os.path.join(stage, self.dll_folder), exist_ok=True)
         for dll in self.dlls:
             if dll != self.skip_dll:
-                write_dll(os.path.join(stage, self.dll_folder, dll), self.api, self.bits)
+                write_dll(os.path.join(stage, self.dll_folder, dll), self.api, self.bits, self.description)
         listed = [dll for dll in self.dlls if dll != self.unlisted_dll]
         files = updates + [self.dll_folder + "\\" + dll if self.dll_folder else dll for dll in listed]
         if self.copy_in:
             os.makedirs(os.path.join(stage, self.copy_in))
             for dll in self.dlls:
-                write_dll(os.path.join(stage, self.copy_in, dll), self.api, self.bits)
+                write_dll(os.path.join(stage, self.copy_in, dll), self.api, self.bits, self.description)
             files += [self.copy_in + "\\" + dll for dll in self.dlls]
         modinfo = (
             '<Mod id="x" version="%s"><Properties>%s</Properties><Files>%s</Files>'

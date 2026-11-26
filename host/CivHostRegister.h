@@ -12,6 +12,5 @@ CivHostInfo* CivRegisterNewHostInfo(int plugin);
 void CivRegisterFreeHostInfo(CivHostInfo* host);
 void CivRegisterCommit(int plugin);
 void CivRegisterDiscard();
-bool CivRegisterPendingSave();
 // Called once every plugin has unloaded.
 void CivRegisterForgetStrayWrites();

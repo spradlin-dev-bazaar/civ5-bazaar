@@ -8,7 +8,7 @@
 
 #define PLUGIN_EXPORT extern "C" __declspec(dllexport)
 
-CIV_PLUGIN_EXPORT_API_VERSION;
+CIV_PLUGIN_DESCRIPTION("TemplatePlugin", "Template Plugin", "1");
 
 static const CivHostInfo* s_host = 0;
 // Both are kept in saved games: a value on every player, and data of the plugin's own.
@@ -84,11 +84,9 @@ static void AfterRegisterGame(const CivHookCall&, lua_State* L)
 	lua_setfield(L, -2, "TemplateHello");
 }
 
-PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* plugin)
+PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	plugin->name = "Template Plugin";
-	plugin->version = "1";
 	Check(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(host, &BeforeDoTurn), "before CvPlayer::doTurn");
 	Check(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn), "after CvPlayer::doTurn");
 	Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded), "NotificationAdded");

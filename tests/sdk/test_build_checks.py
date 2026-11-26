@@ -152,6 +152,7 @@ class BuildScriptTest(unittest.TestCase):
             env=dict(self.env, **env),
             capture_output=True,
             text=True,
+            errors="replace",
         )
         self.assertEqual(
             [n for n in os.listdir(self.temp) if n.startswith("bazaar-build-")], [], "unpacked package left"
@@ -447,8 +448,59 @@ class BuildScriptTest(unittest.TestCase):
         folder = self.project()
         other = other_version(self.version)
         self.assert_problems(folder, self.build(folder, api=other), "declares API " + other)
-        self.assert_problems(folder, self.build(folder, api=None), "CIV_PLUGIN_EXPORT_API_VERSION")
+        no_version = "stores no version of the plugin API. Add a CIV_PLUGIN_DESCRIPTION"
+        self.assert_problems(folder, self.build(folder, api=None), no_version)
         self.assert_problems(folder, self.build(folder, bits=64), "32-bit Windows DLL")
+
+    def test_a_plugin_dll_must_carry_a_description_that_bazaar_can_read(self):
+        folder = self.project()
+        no_description = "has no description. Add a CIV_PLUGIN_DESCRIPTION"
+        self.assert_problems(folder, self.build(folder, description=None), no_description)
+        for text, words in (
+            ("name\tPlugin\nversion\t1\n", "gives no id"),
+            ("id\tplugin\nname\t\nversion\t1\n", "gives its name empty or with an extra tab"),
+            ("id\tplugin\nid\tother\nname\tPlugin\nversion\t1\n", "gives its id twice"),
+            ("id\tplugin\nname\tMy\nPlugin\nversion\t1\n", "has a line with text but no tab"),
+        ):
+            with self.subTest(text=text):
+                problem = "the description in %s %s" % (DLL, words)
+                self.assert_problems(folder, self.build(folder, description=text), problem)
+        self.assert_checked(self.build(folder, description="id\tplugin\nlater\tkind\n\nname\tPlugin\nversion\t\n"))
+
+    def test_a_plugin_dll_s_description_must_be_no_longer_than_bazaar_reads(self):
+        folder = self.project()
+        with open(os.path.join(REPO, "host", "CivHostImage.h")) as f:
+            limit = int(re.search(r"#define CIV_IMAGE_TEXT_LIMIT (\d+)", f.read()).group(1))
+        start = "id\tplugin\nversion\t1\nname\t"
+        longest = start + "x" * (limit - len(start) - 1) + "\n"
+        self.assertEqual(len(longest), limit)
+        self.assert_checked(self.build(folder, description=longest))
+        too_long = "the description in %s is longer than the %d bytes that Bazaar reads" % (DLL, limit)
+        self.assert_problems(folder, self.build(folder, description=longest[:-1] + "x\n"), too_long)
+
+    def test_two_plugin_dlls_of_one_mod_must_not_share_a_plugin_id(self):
+        folder = self.project()
+        rows = "<GameData><DllPlugins><Row File='Extra.dll'/></DllPlugins></GameData>"
+        write(os.path.join(folder, "mod", "Rows.xml"), rows)
+        self.assert_checked(self.build(folder, dlls=[DLL, "Extra.dll"]))
+        shared = "id\tshared\nname\tPlugin\nversion\t1\n"
+        problem = '%s and Extra.dll have the same plugin ID, "shared"' % DLL
+        self.assert_problems(folder, self.build(folder, dlls=[DLL, "Extra.dll"], description=shared), problem)
+        for first, second in (("Shared", "shared"), ("café", "CAFÉ")):
+            with self.subTest(ids=(first, second)):
+                texts = {
+                    dll: "id\t%s\nname\tPlugin\nversion\t1\n" % i for dll, i in ((DLL, first), ("Extra.dll", second))
+                }
+                problem = "%s and Extra.dll have the same plugin ID" % DLL
+                self.assert_problems(folder, self.build(folder, dlls=[DLL, "Extra.dll"], description=texts), problem)
+
+    def test_a_dll_named_by_two_dll_plugins_rows_does_not_clash_with_its_own_plugin_id(self):
+        folder = self.project()
+        write(
+            os.path.join(folder, "mod", "Rows.xml"),
+            "<GameData><DllPlugins><Row File='%s'/></DllPlugins></GameData>" % DLL,
+        )
+        self.assert_checked(self.build(folder))
 
     def test_a_plugin_dll_must_declare_its_sdk_s_release_too(self):
         folder = self.project()

@@ -33,6 +33,8 @@ $templateNames = @(('Template' + ' Plugin'), ('Template' + ' Lua Mod'))
 $templateDll = 'Template' + 'Plugin.dll'
 $templateTeasers = @('A minimal plugin for the Bazaar Multi-DLL Mod Loader.', 'A minimal Lua mod for the Bazaar Multi-DLL Mod Loader.')
 $latin1 = [Text.Encoding]::GetEncoding(28591)
+# In bytes. Bazaar's tests check that it matches CIV_IMAGE_TEXT_LIMIT in host\CivHostImage.h.
+$descriptionLimit = 65535
 $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 
 function Stop-Build([string] $message) {
@@ -213,10 +215,9 @@ function Get-XmlDllPluginRows($xml) {
     }
 }
 
-# $null means no CivPluginApiVersion; a file that is not a 32-bit DLL throws. Offsets: Microsoft's PE format
-# specification. CivPluginApiVersion's address holds two ints, the major and minor API version, and CivPluginApiRelease's
-# one int (CivPluginApi.h). Bazaar counts a DLL without CivPluginApiRelease as built for its version's first release.
-function Get-ExportedApi([byte[]] $data) {
+# The file positions of the exports that Bazaar reads, by name; a file that is not a 32-bit DLL throws. Offsets:
+# Microsoft's PE format specification.
+function Get-BazaarExports([byte[]] $data) {
     $peHeader = [BitConverter]::ToInt32($data, 0x3C)
     if ($peHeader -lt 0 -or [BitConverter]::ToUInt32($data, $peHeader) -ne 0x4550) {
         throw 'No PE header.'
@@ -244,35 +245,90 @@ function Get-ExportedApi([byte[]] $data) {
         }
         throw "No section holds address $address."
     }
+    $found = New-Object 'System.Collections.Generic.Dictionary[string,long]'
     $exportTableAddress = [BitConverter]::ToUInt32($data, $optionalHeader + 96)
     if ($exportTableAddress -eq 0) {
-        return $null
+        return $found
     }
     $exportTable = & $toFilePosition $exportTableAddress
     $nameCount = [BitConverter]::ToUInt32($data, $exportTable + 24)
     $functions = & $toFilePosition ([BitConverter]::ToUInt32($data, $exportTable + 28))
     $names = & $toFilePosition ([BitConverter]::ToUInt32($data, $exportTable + 32))
     $ordinals = & $toFilePosition ([BitConverter]::ToUInt32($data, $exportTable + 36))
-    $version, $release = $null, 0
     for ($i = 0; $i -lt $nameCount; $i++) {
         $nameStart = & $toFilePosition ([BitConverter]::ToUInt32($data, $names + 4 * $i))
         $nameEnd = [Array]::IndexOf($data, [byte] 0, [int] $nameStart)
         $name = [Text.Encoding]::ASCII.GetString($data, $nameStart, $nameEnd - $nameStart)
-        if ($name -cne 'CivPluginApiVersion' -and $name -cne 'CivPluginApiRelease') {
+        if (@('CivPluginApiVersion', 'CivPluginApiRelease', 'CivPluginDescription') -cnotcontains $name) {
             continue
         }
         $ordinal = [BitConverter]::ToUInt16($data, $ordinals + 2 * $i)
-        $value = & $toFilePosition ([BitConverter]::ToUInt32($data, $functions + 4 * $ordinal))
-        if ($name -ceq 'CivPluginApiVersion') {
-            $version = '{0}.{1}' -f [BitConverter]::ToInt32($data, $value), [BitConverter]::ToInt32($data, $value + 4)
-        } else {
-            $release = [BitConverter]::ToInt32($data, $value)
-        }
+        $found[$name] = & $toFilePosition ([BitConverter]::ToUInt32($data, $functions + 4 * $ordinal))
     }
-    if (-not $version) {
+    return $found
+}
+
+# $null means no CivPluginApiVersion. Its address holds two ints, the major and minor API version, and
+# CivPluginApiRelease's one int (CivPluginApi.h). Bazaar counts a DLL without CivPluginApiRelease as built for its
+# version's first release.
+function Get-ExportedApi([byte[]] $data, $exports) {
+    if (-not $exports.ContainsKey('CivPluginApiVersion')) {
         return $null
     }
-    return '{0}.{1}' -f $version, $release
+    $at = $exports['CivPluginApiVersion']
+    $release = if ($exports.ContainsKey('CivPluginApiRelease')) { [BitConverter]::ToInt32($data, $exports['CivPluginApiRelease']) } else { 0 }
+    return '{0}.{1}.{2}' -f [BitConverter]::ToInt32($data, $at), [BitConverter]::ToInt32($data, $at + 4), $release
+}
+
+# $null means no CivPluginDescription, or one with no terminating zero.
+function Get-ExportedDescription([byte[]] $data, $exports) {
+    if (-not $exports.ContainsKey('CivPluginDescription')) {
+        return $null
+    }
+    $start = [int] $exports['CivPluginDescription']
+    $end = [Array]::IndexOf($data, [byte] 0, $start)
+    if ($end -lt 0) {
+        return $null
+    }
+    return $latin1.GetString($data, $start, $end - $start)
+}
+
+# What is wrong with a description's records, by the rules Bazaar reads them with (host\CivHostDescription.cpp), or $null.
+function Get-DescriptionProblem([string] $text) {
+    $seen = @{}
+    foreach ($line in ($text -split "`n")) {
+        if (-not $line) {
+            continue
+        }
+        $fields = $line -split "`t"
+        if ($fields.Count -lt 2) {
+            return 'has a line with text but no tab'
+        }
+        if (@('id', 'name', 'version') -cnotcontains $fields[0]) {
+            continue
+        }
+        if ($seen.ContainsKey($fields[0])) {
+            return "gives its $($fields[0]) twice"
+        }
+        if ($fields.Count -ne 2 -or (-not $fields[1] -and $fields[0] -cne 'version')) {
+            return "gives its $($fields[0]) empty or with an extra tab"
+        }
+        $seen[$fields[0]] = $true
+    }
+    foreach ($kind in @('id', 'name', 'version')) {
+        if (-not $seen.ContainsKey($kind)) {
+            return "gives no $kind"
+        }
+    }
+    return $null
+}
+
+function Get-DescriptionId([string] $text) {
+    foreach ($line in ($text -split "`n")) {
+        if ($line.StartsWith("id`t", [StringComparison]::Ordinal)) {
+            return $line.Substring(3)
+        }
+    }
 }
 
 function Get-UnpackedModProblems([string] $folder, [bool] $isPlugin, [string] $sdkApi) {
@@ -303,8 +359,10 @@ function Get-UnpackedModProblems([string] $folder, [bool] $isPlugin, [string] $s
     }
     $listed = @($mod.SelectNodes('Files/File') | ForEach-Object { ($_.InnerText.Trim() -split '[\\/]')[-1] })
     $packed = @(Get-ChildItem -LiteralPath $folder -Recurse -File)
+    # Bazaar compares plugin IDs as UTF-8 text, ignoring case the same way on every computer.
+    $ids = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($dll in $dlls) {
-        Add-DllProblems $folder $dll $packed $listed $sdkApi $problems
+        Add-DllProblems $folder $dll $packed $listed $sdkApi $ids $problems
     }
     return $problems
 }
@@ -332,7 +390,7 @@ function Get-FileDllPluginRows([string] $path, [string] $name, $problems) {
     }
 }
 
-function Add-DllProblems([string] $folder, [string] $dll, $packed, [string[]] $listed, [string] $sdkApi, $problems) {
+function Add-DllProblems([string] $folder, [string] $dll, $packed, [string[]] $listed, [string] $sdkApi, $ids, $problems) {
     # Bazaar matches a plugin's DLL by file name among the mod's files, in any folder (host/CivHostMods.cpp).
     $file = @($packed | Where-Object { $_.Name -eq $dll })
     if (-not $file.Count) {
@@ -350,7 +408,10 @@ function Add-DllProblems([string] $folder, [string] $dll, $packed, [string[]] $l
         $problems.Add("its mod description does not list $dll among the mod's files, so Bazaar would not find the DLL. Keep the DLL's <Content> entry in the .civ5proj")
     }
     try {
-        $api = Get-ExportedApi ([IO.File]::ReadAllBytes($file[0].FullName))
+        $bytes = [IO.File]::ReadAllBytes($file[0].FullName)
+        $exports = Get-BazaarExports $bytes
+        $api = Get-ExportedApi $bytes $exports
+        $description = Get-ExportedDescription $bytes $exports
     } catch {
         $problems.Add("$dll could not be read as a 32-bit Windows DLL, the format that Civilization V requires")
         return
@@ -359,9 +420,22 @@ function Add-DllProblems([string] $folder, [string] $dll, $packed, [string[]] $l
         return
     }
     if (-not $api) {
-        $problems.Add("$dll declares no API version. Add the line CIV_PLUGIN_EXPORT_API_VERSION; to one of its .cpp files")
+        $problems.Add("$dll stores no version of the plugin API. Add a CIV_PLUGIN_DESCRIPTION line to one of its .cpp files")
     } elseif ($api -ne $sdkApi) {
         $problems.Add("$dll declares API $api, but the SDK that it was built with is for $sdkApi")
+    } elseif ($null -eq $description) {
+        $problems.Add("$dll has no description. Add a CIV_PLUGIN_DESCRIPTION line to one of its .cpp files")
+    } elseif ($description.Length -gt $descriptionLimit) {
+        $problems.Add("the description in $dll is longer than the $descriptionLimit bytes that Bazaar reads")
+    } elseif ($problem = Get-DescriptionProblem $description) {
+        $problems.Add("the description in $dll $problem")
+    } else {
+        $id = [Text.Encoding]::UTF8.GetString($latin1.GetBytes((Get-DescriptionId $description)))
+        if ($ids.ContainsKey($id) -and $ids[$id] -ne $dll) {
+            $problems.Add("$($ids[$id]) and $dll have the same plugin ID, `"$id`". Give each of the mod's plugins its own plugin ID")
+        } else {
+            $ids[$id] = $dll
+        }
     }
 }
 

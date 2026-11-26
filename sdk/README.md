@@ -90,7 +90,7 @@ For example, to make every player's score count double, you add an after-hook to
    - or set the environment variable `BAZAAR_SDK_0_6` to the SDK's folder, then open a new Command Prompt, so that it sees the variable.
 
    The variable's name holds the Bazaar version your mod depends on (see [Bazaar versions](#bazaar-versions)), so you can set up the SDKs of several versions side by side, and `build.cmd` uses the one for your mod's version. With neither, the build looks for the SDK in the folder above yours. To build in Visual C++ itself, rather than with `build.cmd`, set the environment variable `BAZAAR_SDK` to the SDK's folder, because the plugin's Visual C++ project reads `BAZAAR_SDK`.
-3. Choose a file name without spaces, such as `ScoreDoubler`, and a display name, such as `Score Doubler`, without commas: the build passes the display name to MSBuild, which splits it at a comma. Rename the four files with `TemplatePlugin` in their names (`src\TemplatePlugin.cpp`, `src\TemplatePlugin.vcproj`, `mod\TemplatePlugin.sql` and `mod\TemplatePlugin.civ5proj`). Then, in every text file in the folder (the `.cpp`, `.vcproj`, `.sql`, `.civ5proj`, `checks.toml`, and `workshop-description.txt`), replace `TemplatePlugin` with the file name and `Template Plugin` with the display name.
+3. Choose a file name without spaces, such as `ScoreDoubler`, and a display name, such as `Score Doubler`, without commas: the build passes the display name to MSBuild, which splits it at a comma. Rename the four files with `TemplatePlugin` in their names (`src\TemplatePlugin.cpp`, `src\TemplatePlugin.vcproj`, `mod\TemplatePlugin.sql` and `mod\TemplatePlugin.civ5proj`). Then, in every text file in the folder (the `.cpp`, `.vcproj`, `.sql`, `.civ5proj`, `checks.toml`, and `workshop-description.txt`), replace `TemplatePlugin` with the file name and `Template Plugin` with the display name. The description line then gives your plugin its file name as its plugin ID and its display name as its name.
 
    No other mod may ship a DLL with the same name as yours: Bazaar finds each plugin by its file name, among the files of the mods that are turned on. So keep the DLL's `<Content>` entry in the `.civ5proj`: it makes the DLL one of the mod's files.
 4. Give your mod its own ID: replace the GUID on the `.civ5proj`'s `<Guid>` line with a new one (PowerShell's `New-Guid` makes one). It becomes the mod's ID in the `.modinfo`. Leave the `<ProjectGuid>` line above it alone: that one is ModBuddy's ID for the project. Every mod needs its own ID, so the game can tell yours apart from the template.
@@ -125,14 +125,12 @@ When the game enables mods, Bazaar loads every plugin listed in `DllPlugins`, on
 
 ### The entry function: CivPluginEntry
 
-When Bazaar loads your plugin, it calls the function your DLL exports as `CivPluginEntry`, once. In it, your plugin fills in its name and version and registers its hooks. Here is the template's:
+When Bazaar loads your plugin, it calls the function that your DLL exports as `CivPluginEntry`, once. In `CivPluginEntry`, your plugin registers its hooks and everything else. Here is the template's:
 
 ```cpp
-PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* plugin)
+PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	plugin->name = "Template Plugin";
-	plugin->version = "1";
 	Check(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(host, &BeforeDoTurn), "before CvPlayer::doTurn");
 	Check(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn), "after CvPlayer::doTurn");
 	Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded), "NotificationAdded");
@@ -146,8 +144,7 @@ PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* plugin
 
 - **`PLUGIN_EXPORT`** is defined at the top of the template as `extern "C" __declspec(dllexport)`. It exports the function from your DLL under its plain name, `CivPluginEntry`, which is the name Bazaar looks up.
 - **`host`** (`const CivHostInfo* host`, a pointer to a read-only struct) is what Bazaar gives you: your plugin's index, `host->pluginIndex`, and function pointers for calling Bazaar: `host->RegisterHook`, `host->RegisterHandHook`, `host->PushLuaFunction` (see [Adding a Lua function](#adding-a-lua-function)), `host->Log`, the functions for saved games (see [Keeping data in saved games](#keeping-data-in-saved-games)), and the functions for calling other plugins (see [Calling another plugin's functions](#calling-another-plugins-functions)). (`host->Log` is the `Log` member of the struct that `host` points to.) The template saves `host` in `s_host` for its other functions.
-- **`plugin`** (`CivPluginInfo* plugin`, a pointer to a struct) is yours to fill in: the plugin's name and version, and a plugin ID if your mod has more than one plugin that keeps data or publishes functions (see [Keeping data in saved games](#keeping-data-in-saved-games)). Bazaar copies them when `CivPluginEntry` returns, so point each at text that still exists then, such as a string in quotes, not a local buffer. The template's version is `"1"`. Change it for each release of your plugin.
-- **The version of Bazaar's plugin API** that the plugin was built against is not set here. The template's line `CIV_PLUGIN_EXPORT_API_VERSION;`, near the top of the file, exports it, and Bazaar reads it from the DLL file before running any of the plugin's code. See [Bazaar versions](#bazaar-versions).
+- **The description line** `CIV_PLUGIN_DESCRIPTION("TemplatePlugin", "Template Plugin", "1");`, near the top of `src/TemplatePlugin.cpp`, stores your plugin's ID, name, and version in the DLL, as a block of text called the plugin's description. `CIV_PLUGIN_DESCRIPTION` is a macro from `CivPluginApi.h`, a name that the compiler replaces with code. Write the line once, outside any function, in one of your `.cpp` files. Bazaar knows your plugin by your mod's ID and your plugin ID, so each plugin of a mod needs a plugin ID of its own, and the plugin ID must never change, because Bazaar keeps your plugin's saved data, and the values and functions that other plugins find, under your mod's ID and your plugin ID both (see [Keeping data in saved games](#keeping-data-in-saved-games)). The name is what the Plugins screen and Bazaar.log show, and it must not be empty. The version is your plugin's own version, shown beside its name. Change the version for each release of your plugin. None of the three may hold a tab or a line break. The line also stores the version of Bazaar's plugin API and the release number that your plugin was built against, and Bazaar reads the description from the DLL file before running any of your plugin's code, right after the version of the plugin API. See [Bazaar versions](#bazaar-versions).
 - **The `Check(...)` lines** register the hooks. `Check` is a helper in the template that logs a failed registration. `CivRegisterBefore<CivHooks::CvPlayer_doTurn>(host, &BeforeDoTurn)` registers `BeforeDoTurn` as a before-hook on `CvPlayer::doTurn`; [Registering a hook](#registering-a-hook) explains it. Hooks can only be registered from `CivPluginEntry`.
 - **The last three lines** keep the template's data in saved games; [Keeping data in saved games](#keeping-data-in-saved-games) explains them.
 - **Returning `true`** loads the plugin. Returning `false` tells Bazaar not to load it, and the Plugins screen shows it as Not loaded: "Declined to load."
@@ -407,7 +404,7 @@ The protection has one gap: if your function runs Lua code in protected mode (wi
 
 Bazaar can keep two kinds of data for your plugin in the player's saved games: **values** on players, cities, units and plots, and **data of your own** that your plugin writes when the game saves. Use values for anything that belongs to one player, city, unit or plot, and your own data for the rest, such as totals for the whole game. The template does both.
 
-Bazaar keeps the data under your mod's ID, the GUID on the `.civ5proj`'s `<Guid>` line, so changing that ID loses the data in saves made before. If your mod has more than one plugin that keeps data, give each a plugin ID in `CivPluginEntry`, such as `plugin->id = "battles";`: a short name that must never change either. Bazaar refuses a plugin that keeps data when one above it in the load order has the same mod ID and plugin ID and keeps data too, and the Plugins screen says why.
+Bazaar stores the data under your mod's ID, the GUID on the `.civ5proj`'s `<Guid>` line, and your plugin ID, the first argument of your description line, so changing either ID loses the data in saves made before. Keep your plugin ID the same forever, for that reason. Bazaar refuses a plugin when one above it in the load order has the same mod ID and plugin ID, and the Plugins screen indicates why.
 
 A Lua mod keeps data in saves through the game's own store, `Modding.OpenSaveData()`, as Firaxis's scenarios do. A plugin with a Lua part can use it too, but nothing in Lua runs just before the game saves: the Lua part must write its data every time it changes, and after a load your C++ code has none of it until the Lua part hands it over. Values and data of your own have neither problem.
 
@@ -446,15 +443,15 @@ Bazaar saves and loads the values with the game, and in a new game every value s
 static CivValue<CvPlayer, int> s_theirTurns;
 
 // in CivPluginEntry:
-s_theirTurns.Find(host, "<the other mod's ID>", "", "TurnsStarted");
+s_theirTurns.Find(host, "<the other mod's ID>", "<the other plugin's ID>", "TurnsStarted");
 ```
 
-The arguments are the other plugin's mod ID (the GUID on its `.civ5proj`'s `<Guid>` line, without braces), its plugin ID (`""` when it has none) and the value's name. The kind of object must match the declaration, and the type must be kept in the same form, so a value declared as an `int` can be found as a `long`. You can call `Find` in `CivPluginEntry` or any time later. It returns `false` when there is no such published value. While plugins load, the plugins below yours in the load order are not loaded yet, so in `CivPluginEntry` it finds only the values of plugins above yours; called later, it finds them all. Setting a found value sets nothing, returns `false` and is logged.
+The arguments are the other plugin's mod ID (the GUID on its `.civ5proj`'s `<Guid>` line, without braces), its plugin ID, and the value's name. The kind of object must match the declaration, and the type must be kept in the same form, so a value declared as an `int` can be found as a `long`. You can call `Find` in `CivPluginEntry` or any time later. It returns `false` when there is no such published value. While plugins load, the plugins below yours in the load order are not loaded yet, so in `CivPluginEntry` it finds only the values of plugins above yours; called later, it finds them all. Setting a found value sets nothing, returns `false` and is logged.
 
 **Reading values from Lua.** Lua code can read published values with `Game.GetPluginValue(modId, pluginId, name, first, second)`. `first` and `second` name the object: a player's ID alone, a city's or unit's owner and ID, or a plot's x and y. It returns `nil` when no loaded plugin publishes a value of that name. Lua keeps every number as a decimal, so whole numbers come back exact up to about 9 million billion (2 to the power 53). Lua's `print` shows only 14 digits of a number; `string.format("%.0f", n)` shows them all. `true` and `false` come back as 1 and 0, so compare with `== 1`: Lua counts 0 as true. A unit or city that is gone has no values, so its reads return `nil` too.
 
 ```lua
-local turns = Game.GetPluginValue("<the mod's ID>", "", "TurnsStarted", Game.GetActivePlayer())
+local turns = Game.GetPluginValue("<the mod's ID>", "<the plugin's ID>", "TurnsStarted", Game.GetActivePlayer())
 ```
 
 ### Data of your own
@@ -507,7 +504,7 @@ CivPublishFunction(host, "TurnsToVictory", &TurnsToVictory);
 
 - **`CivPublishFunction(host, name, &function)`** works only in `CivPluginEntry`, and the name must differ from your plugin's other published functions. It returns 0 when it worked; otherwise `Bazaar.log` says why.
 - The function must be a plain function, not a method of a class, and can have up to four parameters.
-- Other plugins find your functions by your mod's ID and your plugin ID, as they find your values. If your mod has more than one plugin that publishes functions, give each a plugin ID: Bazaar refuses a plugin that publishes functions when one above it in the load order has the same mod ID and plugin ID and publishes functions too.
+- Other plugins find your functions by your mod's ID and your plugin ID, as they find your values. Each plugin of your mod needs a plugin ID of its own. Bazaar refuses a plugin when one above it in the load order has the same mod ID and plugin ID.
 
 Another plugin calls it through `CivFunction`:
 
@@ -515,7 +512,7 @@ Another plugin calls it through `CivFunction`:
 static CivFunction<int (int)> s_turnsToVictory;
 
 // in CivPluginEntry, or any time later:
-s_turnsToVictory.Find(host, "<the other mod's ID>", "", "TurnsToVictory");
+s_turnsToVictory.Find(host, "<the other mod's ID>", "<the other plugin's ID>", "TurnsToVictory");
 
 // wherever you need it:
 bool called = false;
@@ -579,7 +576,7 @@ After building, `build.cmd` checks the package in `Packages\` for mistakes that 
 - A mod that changes the game's database must be set to affect saved games (see [Publishing](#publishing)).
 - The mod's database updates, in SQL or XML, must add the plugin's DLL to `DllPlugins`, and the DLL must be among the mod's files. The plugin's DLL may sit in a subfolder of the mod, because Bazaar finds the DLL by its file name among the mod's files. Only a single file in the mod may have the DLL's file name, because Bazaar loads the last file that has that name in the mod description's list of files. Every database update that is written in XML must be valid XML.
 - Every DLL that a `DllPlugins` row names must be a 32-bit DLL.
-- Each of those DLLs must store the version of Bazaar's plugin API and the release number that it was built for, and both the stored version and the stored release number must be the same as those of the SDK that `build.cmd` used. The line `CIV_PLUGIN_EXPORT_API_VERSION;` in the plugin's code stores the version and the release number in the DLL.
+- Each of those DLLs must store the version of Bazaar's plugin API and the release number that it was built for, and both the stored version and the stored release number must be the same as those of the SDK that `build.cmd` used. The `CIV_PLUGIN_DESCRIPTION` line in the plugin's code stores the version and the release number in the DLL. `build.cmd` also checks that each DLL has a description that is no longer than 65535 bytes and that Bazaar can read: an ID and a name that aren't empty, and a version, each given once. Finally, `build.cmd` checks that no two of the mod's DLLs have the same plugin ID, comparing the IDs without regard to upper and lower case, as Bazaar compares them.
 
 `build.cmd` also issues a warning, but will still build, when the project still has the template's mod ID, name, author, description, or DLL name. Two mods with the template's mod ID would be treated as a single mod by the game, and Bazaar would mix their saved data.
 
@@ -605,7 +602,7 @@ Change `checks.toml` to check what your plugin does. `bazaar_check\README.md`, b
 
 ## Publishing
 
-1. Raise your mod's version, the `.civ5proj`'s `<ModVersion>`, to a whole number above the one in your last release. The game tells two versions of a mod apart only by this number, and the package's name includes it, such as `(v 2)`. Set your plugin's version, the text `CivPluginEntry` gives `plugin->version`, to what you call the release, such as `1.2.0`.
+1. Raise your mod's version, the `.civ5proj`'s `<ModVersion>`, to a whole number above the one in your last release. The game tells two versions of a mod apart only by this number, and the package's name includes it, such as `(v 2)`. Set your plugin's version, the third argument of the plugin's description line near the top of the plugin's `.cpp` file, such as the `1` in `CIV_PLUGIN_DESCRIPTION("TemplatePlugin", "Template Plugin", "1");`, to what you call the release, such as `1.2.0`.
 2. Add a section for the release to the top of `CHANGES.txt`, saying what changed.
 3. Keep the sentence "Runs on Bazaar 0.6.x." in `workshop-description.txt`: it tells players which Bazaar version your plugin needs.
 4. Run `build.cmd`. The package is in `Packages\`, such as `Packages\Score Doubler (v 2).civ5mod`.
@@ -631,9 +628,9 @@ Each Bazaar version is a separate mod in the game, with its own mod ID, and it b
 | 0.5 | `b829cadb-b570-46c5-a0ba-419434eb6398` |
 | 0.6 | `f2719381-da26-4a86-8d2e-5fd533a77ba9` |
 
-Bazaar's plugin API has a version with three numbers in `CivPluginApi.h`. The first two, `CIV_HOST_API_MAJOR` and `CIV_HOST_API_MINOR`, match the Bazaar version the SDK is for. The third, `CIV_HOST_API_RELEASE`, is the release number: the oldest release of that version that has everything the SDK has. For example, if 0.6.3 adds a hook and 0.6.4 only fixes bugs, the SDK for 0.6.4 has release number 3, so a plugin built with that SDK stores 0.6.3 as its version and runs on 0.6.3 and every later 0.6.x release. The SDK for Bazaar 0.5 has no release number. The template's line `CIV_PLUGIN_EXPORT_API_VERSION;` exports both the version your plugin was built against and the release number, as two exported values. Every plugin needs that line, written once, outside any function, in one of its `.cpp` files.
+Bazaar's plugin API has a version with three numbers in `CivPluginApi.h`. The first two, `CIV_HOST_API_MAJOR` and `CIV_HOST_API_MINOR`, match the Bazaar version the SDK is for. The third, `CIV_HOST_API_RELEASE`, is the release number: the oldest release of that version that has everything the SDK has. For example, if 0.6.3 adds a hook and 0.6.4 only fixes bugs, the SDK for 0.6.4 has release number 3, so a plugin built with that SDK stores 0.6.3 as its version and runs on 0.6.3 and every later 0.6.x release. The SDK for Bazaar 0.5 has no release number. The template's description line `CIV_PLUGIN_DESCRIPTION("TemplatePlugin", "Template Plugin", "1");` stores both the version of the plugin API that your plugin was built against and the release number. Every plugin needs that line, written once, outside any function, in one of its `.cpp` files.
 
-Bazaar reads the version and the release number from your DLL file before running any of your plugin's code, and refuses a plugin that was built for another version of Bazaar, older or newer. When a plugin was built for another version, Bazaar's log (`Bazaar.log`), the Plugins screen, and a notice in the game name the version that the plugin was built for and the version of the running Bazaar, and when a plugin was built for an older version they also say to rebuild the plugin with the running Bazaar's SDK. Bazaar also refuses a plugin that was built for a later release of its own version. When a plugin was built for a later release, the log, the Plugins screen, and the notice name the release that the plugin needs. When Bazaar loads a plugin, its log line names all three numbers, such as "built for API 0.6.3". Because Bazaar reads the version from the file first, a plugin that was built for a newer Bazaar and uses functions that the running, older Bazaar lacks is refused by its version before Windows ever tries to load it, so the player sees the version message instead of the Windows error that the missing functions would otherwise cause. A DLL without the line `CIV_PLUGIN_EXPORT_API_VERSION;` is refused as built for an older Bazaar. A DLL that has the version but no release number counts as built for its version's first release.
+Bazaar reads the version and the release number from your DLL file before running any of your plugin's code, and refuses a plugin that was built for another version of Bazaar, older or newer. When a plugin was built for another version, Bazaar's log (`Bazaar.log`), the Plugins screen, and a notice in the game name the version that the plugin was built for and the version of the running Bazaar, and when a plugin was built for an older version they also say to rebuild the plugin with the running Bazaar's SDK. Bazaar also refuses a plugin that was built for a later release of its own version. When a plugin was built for a later release, the log, the Plugins screen, and the notice name the release that the plugin needs. When Bazaar loads a plugin, its log line names all three numbers, such as "built for API 0.6.3". Because Bazaar reads the version from the file first, a plugin that was built for a newer Bazaar and uses functions that the running, older Bazaar lacks is refused by its version before Windows ever tries to load it, so the player sees the version message instead of the Windows error that the missing functions would otherwise cause. A DLL without the version of the plugin API is refused as built for an older Bazaar. A DLL that has the version but no release number counts as built for its version's first release.
 
 ### A build for a new Bazaar version
 

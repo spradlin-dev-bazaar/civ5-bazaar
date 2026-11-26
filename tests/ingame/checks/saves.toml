@@ -94,18 +94,18 @@ run = '''id = "b012c631-4178-4d68-99af-7c2fcf5d3701"
 p = Game.GetActivePlayer()
 me = Players[p]
 for unit in me:Units() do old = unit; break end
-oldCount = Game.GetPluginValue(id, "", "TurnsAlive", p, old:GetID())
+oldCount = Game.GetPluginValue(id, "Toy Saves", "TurnsAlive", p, old:GetID())
 newUnit = me:InitUnit(GameInfoTypes.UNIT_SPEARMAN, old:GetX(), old:GetY())
 newUnit:Convert(old, true)
-newCount = Game.GetPluginValue(id, "", "TurnsAlive", p, newUnit:GetID())
+newCount = Game.GetPluginValue(id, "Toy Saves", "TurnsAlive", p, newUnit:GetID())
 for i = GameDefines.MAX_MAJOR_CIVS, GameDefines.MAX_CIV_PLAYERS - 1 do
     if Players[i]:IsAlive() and Players[i]:GetCapitalCity() then cityState = i; break end
 end
 local city = Players[cityState]:GetCapitalCity()
-founderBefore = Game.GetPluginValue(id, "", "Founder", cityState, city:GetID())
+founderBefore = Game.GetPluginValue(id, "Toy Saves", "Founder", cityState, city:GetID())
 local x, y = city:GetX(), city:GetY()
 me:AcquireCity(city, true, false)
-founderAfter = Game.GetPluginValue(id, "", "Founder", p, Map.GetPlot(x, y):GetPlotCity():GetID())'''
+founderAfter = Game.GetPluginValue(id, "Toy Saves", "Founder", p, Map.GetPlot(x, y):GetPlotCity():GetID())'''
 
 [[steps]]
 lua = "oldCount > 0 and newCount == oldCount"
@@ -124,5 +124,5 @@ log = "Bazaar.log"
 has = '^\[Toy Saves\] city replaced: .+ founded by .+$'
 
 [[steps]]
-lua = 'Game.GetPluginValue("b012c631-4178-4d68-99af-7c2fcf5d3701", "", "TurnsAlive", Game.GetActivePlayer(), 0) == nil'
+lua = 'Game.GetPluginValue("b012c631-4178-4d68-99af-7c2fcf5d3701", "Toy Saves", "TurnsAlive", Game.GetActivePlayer(), 0) == nil'
 what = "a unit ID no unit has reads as nil"

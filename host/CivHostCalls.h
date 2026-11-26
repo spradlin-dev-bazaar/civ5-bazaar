@@ -9,7 +9,6 @@ struct CivEntryCall
 {
 	CivPluginEntryFn entry;
 	const CivHostInfo* host;
-	CivPluginInfo* info;
 	bool accepted;
 };
 
@@ -32,7 +31,6 @@ bool CivCallsHook(const CivHookEntry* e, int hookId, CivHookThunk thunk, void* c
 bool CivCallsEntry(CivEntryCall* call, unsigned int* code);
 // The plugin whose entry function is running, or -1.
 int CivCallsEntryPlugin();
-const CivPluginInfo* CivCallsEntryInfo();
 bool CivCallsShutDown(int plugin);
 bool CivCallsFunction(int plugin, int function, CivFunctionRunner run, void* args);
 // False, with nothing written, unless saving is the token of the save function running now.

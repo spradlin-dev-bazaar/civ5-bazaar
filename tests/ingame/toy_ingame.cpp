@@ -27,11 +27,8 @@ static void Log(const char* format, ...)
 	s_host->Log(s_host->pluginIndex, line);
 }
 
-static void Describe(CivPluginInfo* info, const char* name)
-{
-	info->name = name;
-	info->version = "1.0";
-}
+// Each toy is its own mod, so its name doubles as its plugin ID.
+#define TOY_DESCRIPTION(name) TOY_EXPORT const char CivPluginDescription[] = CIV_PLUGIN_DESCRIPTION_TEXT(name, name, "1.0")
 
 typedef int (*ScoreFn)(const CvPlayer*, bool, bool);
 
@@ -51,7 +48,7 @@ static bool BeforeDoTurn(CivHookCall& call, CvPlayer* self)
 	if (!self->isHuman())
 		return false;
 	Log("turn starting for %s with %d gold", self->getCivilizationShortDescription(), self->GetTreasury()->GetGold());
-	if (s_turnsPlayed.Find(s_host, "b012c631-4178-4d68-99af-7c2fcf5d3701", "", "TurnsPlayed"))
+	if (s_turnsPlayed.Find(s_host, "b012c631-4178-4d68-99af-7c2fcf5d3701", "Toy Saves", "TurnsPlayed"))
 	{
 		bool called = false;
 		const int turns = s_turnsPlayed.Call(&called);
@@ -73,10 +70,11 @@ static int ReplaceScore(ScoreFn original, const CvPlayer* self, bool bFinal, boo
 	return self->isHuman() ? 4242 : original(self, bFinal, bVictory);
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Gold");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Gold");
 	LogRegistered(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(s_host, &BeforeDoTurn), "before CvPlayer::doTurn");
 	LogRegistered(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(s_host, &AfterDoTurn), "after CvPlayer::doTurn");
 	LogRegistered(CivRegisterReplace<CivHooks::CvPlayer_GetScore>(s_host, &ReplaceScore), "replace CvPlayer::GetScore");
@@ -95,10 +93,11 @@ static int ReplaceScore(ScoreFn, const CvPlayer*, bool, bool)
 	return 1;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Rival");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Rival");
 	LogRegistered(CivRegisterReplace<CivHooks::CvPlayer_GetScore>(s_host, &ReplaceScore), "replace CvPlayer::GetScore");
 	return true;
 }
@@ -127,10 +126,11 @@ static void AfterRegisterGame(const CivHookCall&, lua_State* L)
 	lua_setfield(L, -2, "ToyCrashLua");
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Crash");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Crash");
 	LogRegistered(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(s_host, &AfterDoTurn), "after CvPlayer::doTurn");
 	LogRegistered(CivRegisterAfter<CivHooks::CvLuaGame_RegisterMembers>(s_host, &AfterRegisterGame), "after CvLuaGame::RegisterMembers");
 	return true;
@@ -138,10 +138,11 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
 
 #elif defined(TOY_NEWER)
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Newer");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Newer");
 	Log("this ran, so Bazaar did not refuse it by its version first");
 	return true;
 }
@@ -211,10 +212,11 @@ static void AfterRegisterGame(const CivHookCall&, lua_State* L)
 	lua_setfield(L, -2, "ToyHandRaise");
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Hand");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Hand");
 	RegisterHand(CIV_HAND_IS_PLUGIN_CONTROLLED_PLAYER, (void*)&PlaysPlayer, "IsPluginControlledPlayer");
 	RegisterHand(CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&KeepsSlot, "KeepDeadSlotOpen");
 	RegisterHand(CIV_HAND_POPUP_RAISED, (void*)&HeardPopup, "PopupRaised");
@@ -241,10 +243,11 @@ static int ReplaceAddNotification(AddNotificationFn original, CvNotifications* s
 	return original(self, type, message, summary, x, y, data1, data2);
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Hand Replace");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Hand Replace");
 	LogRegistered(CivRegisterReplace<CivHooks::CvNotifications_Add>(s_host, &ReplaceAddNotification), "replace CvNotifications::Add");
 	return true;
 }
@@ -320,10 +323,11 @@ static int TurnsPlayed()
 	return s_turns;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Saves");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Saves");
 	LogRegistered(host->RegisterSaveData(host->pluginIndex, &SaveData, &LoadData), "save data");
 	LogRegistered(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(s_host, &BeforeDoTurn), "before CvPlayer::doTurn");
 	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_UNIT_REPLACED, (void*)&UnitReplaced), "UnitReplaced");

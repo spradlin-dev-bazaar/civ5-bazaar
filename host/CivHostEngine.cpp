@@ -679,7 +679,7 @@ void CivHostOnDatabaseReady()
 int CivHostLuaGetPluginValue(lua_State* L)
 {
 	const char* modId = luaL_checkstring(L, 1);
-	const char* pluginId = luaL_optstring(L, 2, "");
+	const char* pluginId = luaL_checkstring(L, 2);
 	const char* name = luaL_checkstring(L, 3);
 	const int first = luaL_checkint(L, 4);
 	const int second = luaL_optint(L, 5, 0);

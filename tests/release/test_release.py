@@ -60,8 +60,8 @@ struct CivHostInfo
 {
 	int  size; // in bytes
 };
-typedef bool (*CivPluginEntryFn)(const CivHostInfo* host,
-	CivPluginInfo* plugin);
+typedef bool (*CivPluginEntryFn)(const
+	CivHostInfo* host);
 """
 
 
@@ -153,7 +153,7 @@ class DifferenceTest(unittest.TestCase):
             .replace("MINOR 3", "MINOR 4")
             .replace("RELEASE 0", "RELEASE 4")
             .replace("int  size;", "int size;")
-            .replace("host,\n\tCivPluginInfo* plugin);", "host, CivPluginInfo* plugin);")
+            .replace("const\n\tCivHostInfo* host);", "const CivHostInfo* host);")
         )
         self.assertEqual(api_change(edited), ("header", [], []))
 
