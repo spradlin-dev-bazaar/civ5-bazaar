@@ -843,11 +843,13 @@ class SourceContractTest(unittest.TestCase):
         for name in ("CivHostRuntime.cpp", "CivHostCalls.cpp"):
             with open(os.path.join(REPO, "host", name), encoding="latin-1") as f:
                 source += f.read()
-        self.assertEqual(source.count('Log("Plugin %s: %s", rec.name.c_str(), problem'), 2)
+        self.assertEqual(source.count('Log("Plugin %s: %s", rec.name.c_str(), problem'), 3)
         (fault,) = re.findall(r'"(Faulted \(code 0x%08X\) in %s\.)"', source)
         (refusal,) = re.findall(r'Format\("(It stopped working while loading [^"]*)"', source)
+        (dependent,) = re.findall(r'Format\("(Turned off because [^"]*)"', source)
         self.assertRegex("Plugin %s: %s" % ("Toy Fault", fault % (5, "doTurn")), runner.CRASH)
         self.assertRegex("Plugin %s: %s" % ("Toy Fault", refusal.replace("%08X", "%d") % 5), runner.CRASH)
+        self.assertNotRegex("Plugin %s: %s" % ("Toy Depends", dependent % "Toy Fault"), runner.CRASH)
         self.assertNotRegex("Plugin Template Plugin 1 loaded (built for API 0.6.2).", runner.CRASH)
 
     def test_the_status_words_a_checks_file_compares_are_the_ones_the_plugins_screen_shows(self):

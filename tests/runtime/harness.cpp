@@ -40,6 +40,9 @@ void TestSkippedOriginal();
 void TestReplacementsOnTwoThreads();
 void TestPaths();
 void TestDescriptions();
+void TestDependencyOrder();
+void TestDependencies();
+void TestDependentsTurnedOff();
 void TestModSwitch();
 void TestActiveMods();
 void TestFindingPlugins();
@@ -136,6 +139,9 @@ namespace
 		{"replacements on two threads", &TestReplacementsOnTwoThreads},
 		{"paths", &TestPaths},
 		{"descriptions", &TestDescriptions},
+		{"dependency order", &TestDependencyOrder},
+		{"dependencies", &TestDependencies},
+		{"dependents turned off", &TestDependentsTurnedOff},
 		{"mod switch fix", &TestModSwitch},
 		{"active mods", &TestActiveMods},
 		{"finding plugins", &TestFindingPlugins},

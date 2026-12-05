@@ -442,11 +442,29 @@ class BuildScriptTest(unittest.TestCase):
             ("id\tplugin\nname\t\nversion\t1\n", "gives its name empty or with an extra tab"),
             ("id\tplugin\nid\tother\nname\tPlugin\nversion\t1\n", "gives its id twice"),
             ("id\tplugin\nname\tMy\nPlugin\nversion\t1\n", "has a line with text but no tab"),
+            (
+                "id\tplugin\nname\tPlugin\nversion\t1\ndepends\t\t\n",
+                "gives a depends record that has no plugin ID, or that is missing a field or has an extra field",
+            ),
+            (
+                "id\tplugin\nname\tPlugin\nversion\t1\nconflicts\tstacking\n",
+                "gives a conflicts record that has no plugin ID, or that is missing a field or has an extra field",
+            ),
+            (
+                "id\tplugin\nname\tPlugin\nversion\t1\nevent\tA\tB\n",
+                "gives an event record that has no name, or that holds an extra tab",
+            ),
+            (
+                "id\tplugin\nname\tPlugin\nversion\t1\nevent\t\n",
+                "gives an event record that has no name, or that holds an extra tab",
+            ),
         ):
             with self.subTest(text=text):
                 problem = "the description in %s %s" % (DLL, words)
                 self.assert_problems(folder, self.build(folder, description=text), problem)
         self.assert_checked(self.build(folder, description="id\tplugin\nlater\tkind\n\nname\tPlugin\nversion\t\n"))
+        records = "id\tplugin\nname\tPlugin\nversion\t1\ndepends\t\tcore\nconflicts\t{M}\tx\nevent\tPluginFired\n"
+        self.assert_checked(self.build(folder, description=records))
 
     def test_a_plugin_dll_s_description_must_be_no_longer_than_bazaar_reads(self):
         folder = self.project()

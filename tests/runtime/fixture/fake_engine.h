@@ -7,6 +7,9 @@
 // A stand-in engine, hooked by the real generator at test time. Each function is a shape the
 // generator must handle.
 
+// An event the stand-in fires, as VMC names its own, so Bazaar reserves the name.
+#define GAMEEVENT_FakeUnitPromoted "FakeUnitPromoted", "ii"
+
 // Shares its name with FakeUnit's private Hidden, which Peek takes.
 struct Hidden
 {

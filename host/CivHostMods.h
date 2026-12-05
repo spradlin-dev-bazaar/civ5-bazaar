@@ -43,6 +43,10 @@ struct CivFoundPlugin
 	std::string version;
 	// Why Bazaar does not load it, or empty.
 	std::string notLoaded;
+	// The keys of the plugins its description says it depends on.
+	std::vector<std::string> dependsOn;
+	// Shown on its row on the Plugins screen, whether or not it loads.
+	std::string note;
 };
 
 // Every DLL that a mod lists and that holds Bazaar's plugin API version, in the mods' order and each mod's order of its

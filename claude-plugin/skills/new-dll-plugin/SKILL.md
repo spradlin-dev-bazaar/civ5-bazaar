@@ -56,9 +56,10 @@ When the user wants to publish, follow the guide's Publishing section: raise the
 When the user is turning a modified core DLL into a plugin:
 
 1. List every edit the mod made to the game's code, by comparing it with the code it was built from (Firaxis's, or VMC v97's).
-2. Map each edit to a hook:
+2. When the mod is large enough to ship as several plugins, split it into a core plugin and the plugins that depend on the core. Put what the parts share in the core plugin, the values that the other plugins read and the functions that they call, and make every other plugin depend on the core with `CIV_DEPENDS_ON("", "core")`. Give the port's event names the port's tag.
+3. Map each edit to a hook:
    - code at the start or end of a function becomes a before-hook or an after-hook, and a before-hook can change a value that is passed into the function; when the code at the end of a function uses something that the code at its start worked out, the before-hook leaves it in `call.note` for the after-hook, and an after-hook that must not act on a call that never happened checks `call.vetoed`;
    - code in the middle becomes a hand-placed hook if one exists, and otherwise a request for one or, as a last resort, a replacement;
    - `Game.*` Lua methods added in `CvLuaGame.cpp` become an after-hook on `CvLuaGame::RegisterMembers`, which pushes each one with `host->PushLuaFunction` so that it runs inside Bazaar's crash protection.
-3. Flag code that reads or writes private or protected members: a plugin cannot reach them yet, so it needs another route.
-4. Show the user the list of edits and the hook each one becomes before writing code. That list is the port's design.
+4. Flag code that reads or writes private or protected members: a plugin cannot reach them yet, so it needs another route.
+5. Show the user the list of edits and the hook each one becomes before writing code. That list is the port's design.

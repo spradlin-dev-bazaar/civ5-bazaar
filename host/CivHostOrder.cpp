@@ -1,6 +1,7 @@
 #include "CivHostOrder.h"
 #include "CivHostPath.h"
 #include "CivHostReport.h"
+#include "CivHostText.h"
 
 namespace
 {
@@ -13,23 +14,6 @@ namespace
 			if (CivSameText(keys[i], key))
 				return true;
 		return false;
-	}
-
-	std::vector<std::string> Split(const std::string& text, char separator)
-	{
-		std::vector<std::string> parts;
-		size_t start = 0;
-		for (;;)
-		{
-			const size_t end = text.find(separator, start);
-			if (end == std::string::npos)
-			{
-				parts.push_back(text.substr(start));
-				return parts;
-			}
-			parts.push_back(text.substr(start, end - start));
-			start = end + 1;
-		}
 	}
 
 	// Tabs and line breaks separate the saved fields, so none may appear inside one.
@@ -152,13 +136,13 @@ std::vector<CivOrderEntry> CivParseOrder(const std::string& text)
 {
 	std::vector<CivOrderEntry> order;
 	const char* const bom = "\xEF\xBB\xBF";
-	const std::vector<std::string> lines = Split(text.compare(0, 3, bom) == 0 ? text.substr(3) : text, '\n');
+	const std::vector<std::string> lines = CivSplit(text.compare(0, 3, bom) == 0 ? text.substr(3) : text, '\n');
 	for (size_t i = 0; i < lines.size(); ++i)
 	{
 		std::string line = lines[i];
 		if (!line.empty() && line[line.size() - 1] == '\r')
 			line.erase(line.size() - 1);
-		const std::vector<std::string> fields = Split(line, '\t');
+		const std::vector<std::string> fields = CivSplit(line, '\t');
 		if (fields.size() < 3 || fields[2].empty() || (fields[0] != kLoad && fields[0] != kSkip))
 			continue;
 		CivOrderEntry entry;
@@ -229,6 +213,8 @@ std::vector<CivPluginReportRow> CivOrderReportRows(const std::vector<CivPlacedPl
 		row.key = p.plugin.file.key;
 		row.file = CivFileName(p.plugin.file.path);
 		row.useBothWith = UseBothPartners(placed, p.plugin.file.key);
+		if (!p.plugin.note.empty())
+			row.problems += (row.problems.empty() ? "" : "\n") + p.plugin.note;
 		rows.push_back(row);
 	}
 	return rows;

@@ -169,6 +169,11 @@ class PluginOrderTest(unittest.TestCase):
             ("id\tcore\nid\tother\nname\tCore\nversion\t1\n", None),
             ("id\tcore\nname\t\nversion\t1\n", None),
             ("id\tcore\nname\tMy\nCore\nversion\t1\n", None),
+            ("id\tcore\nname\tCore\nversion\t1\ndepends\t\tbase\nconflicts\t{M}\tx\nevent\tCoreFired\n", "core"),
+            ("id\tcore\nname\tCore\nversion\t1\ndepends\t{M}\t\n", None),
+            ("id\tcore\nname\tCore\nversion\t1\nevent\t\n", None),
+            ("id\tcore\nname\tCore\nversion\t1\nevent\tA\tB\n", None),
+            ("id\tcore\nname\tCore\nversion\t1\nconflicts\tstacking\n", None),
         ):
             with self.subTest(text=text):
                 self.assertEqual(files.dlls.description_id(text), plugin)

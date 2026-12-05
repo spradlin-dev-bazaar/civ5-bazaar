@@ -122,7 +122,32 @@ The template's `.civ5proj` declares a dependency on Bazaar, so the game will not
 
 ### Load order and the Plugins screen
 
-When the game enables mods, Bazaar loads every plugin it finds among the switched-on mods' files, one after another, in the order shown on the **Plugins screen**. Bazaar puts that screen in place of the game's Advanced Setup (Mods > Single Player > Set Up Game > Advanced Setup). The order of its list, top first, is the **load order**, and it matters when two plugins hook the same function. On the screen, the player can move a plugin up or down, uncheck it to skip it without turning off its mod, and reload the plugins. Bazaar can't tell when the order of two plugins matters, so if yours must be above or below another, say so in your mod's description.
+When the game enables mods, Bazaar loads every plugin it finds among the switched-on mods' files, one after another, in the order shown on the **Plugins screen**. Bazaar puts that screen in place of the game's Advanced Setup (Mods > Single Player > Set Up Game > Advanced Setup). The order of its list, top first, is the **load order**, and it matters when two plugins hook the same function. On the screen, the player can move a plugin up or down, uncheck it to skip it without turning off its mod, and reload the plugins. Before it loads your plugins, Bazaar sorts them so that each one loads after the plugins that it depends on, and a plugin that others depend on moves up ahead of them, so the load order on the screen is that sorted order (see [Records after the description line](#records-after-the-description-line)). Bazaar still can't tell when the order of two plugins matters for a reason other than a dependency, so if yours must be above or below another plugin, say that in your mod's description.
+
+### Records after the description line
+
+After the description line, your plugin can write records, one record per line, with no commas between them and a single semicolon after the last one. Each record is a macro from `CivPluginApi.h`, and each kind of record may appear any number of times:
+
+- `CIV_DEPENDS_ON(modId, pluginId)` says that your plugin depends on another plugin.
+- `CIV_CONFLICTS_WITH(modId, pluginId)` says that your plugin and another plugin can't be used together.
+- `CIV_FIRES_EVENT(name)` names a Lua event that your plugin fires through GameEvents, the way VMC fires its own events.
+
+An empty mod ID, written as two double quotes `""`, names a plugin of your own mod. No argument may hold a tab or a line break. The template's one-line form, `CIV_PLUGIN_DESCRIPTION("TemplatePlugin", "Template Plugin", "1");`, still works when your plugin has no records.
+
+```cpp
+CIV_PLUGIN_DESCRIPTION("units", "My Port: Units", "1.2")
+    CIV_DEPENDS_ON("", "core")
+    CIV_CONFLICTS_WITH("<other mod's ID>", "stacking")
+    CIV_FIRES_EVENT("MyPortUnitPromoted");
+```
+
+**Dependencies.** Before it loads your plugins, Bazaar sorts them so that each one loads after the plugins that it depends on. Any other plugin keeps the place that the player gave it on the Plugins screen, and a plugin that others depend on moves up ahead of them. The Plugins screen shows the sorted order. When a plugin that yours depends on isn't loaded, Bazaar refuses your plugin before any of its code runs: when no switched-on mod holds the other plugin, when the player skipped it, or when Bazaar refused it or it crashed while loading. When two or more plugins depend on one another in a loop, they keep the player's order, and each one gets a note on the Plugins screen naming the others. Since each one depends on another plugin that isn't loaded yet when it loads, none of them loads. To split a big mod into a core plugin and plugins that depend on the core, see [Porting a big mod as several plugins](#porting-a-big-mod-as-several-plugins).
+
+**Conflicts.** Either of two plugins may name the other as a conflict. Bazaar refuses whichever of the two is lower in the load order, before any of its code runs, and the Plugins screen shows which plugin named the conflict. Conflict records are for conflicts that Bazaar can't find on its own, such as two plugins that each multiply the same reward.
+
+**Event names.** One plugin owns each event name. Bazaar refuses a plugin that fires an event that a plugin higher in the load order fires too, before any of the refused plugin's code runs. The names of the events that the game's code, VMC, and Bazaar itself fire are reserved, and Bazaar refuses a plugin that fires one of the reserved names. By convention, your plugin's own event names start with a short tag of your plugin's, such as `MyPort`.
+
+**A crash during play.** When your plugin crashes while the player is in a game, Bazaar turns it off and returns the player to the main menu. Bazaar also turns off every plugin that depends on yours, directly or through other plugins, for the rest of that game. Turning off those plugins matters when Bazaar's own pop-up doesn't load. The game's pop-up appears in its place, only closes, and the player can play on. Each plugin that Bazaar turned off this way shows "Turned off after a crash" on the Plugins screen, with a reason naming the plugin that stopped working. Going back to the main menu unloads every plugin, and the next game loads them all again, the crashed plugin included.
 
 ### The entry function: CivPluginEntry
 
@@ -145,7 +170,7 @@ PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 
 - **`PLUGIN_EXPORT`** is defined at the top of the template as `extern "C" __declspec(dllexport)`. It exports the function from your DLL under its plain name, `CivPluginEntry`, which is the name Bazaar looks up.
 - **`host`** (`const CivHostInfo* host`, a pointer to a read-only struct) is what Bazaar gives you: your plugin's index, `host->pluginIndex`, and function pointers for calling Bazaar: `host->RegisterHook`, `host->RegisterHandHook`, `host->PushLuaFunction` (see [Adding a Lua function](#adding-a-lua-function)), `host->Log`, the functions for saved games (see [Keeping data in saved games](#keeping-data-in-saved-games)), and the functions for calling other plugins (see [Calling another plugin's functions](#calling-another-plugins-functions)). (`host->Log` is the `Log` member of the struct that `host` points to.) The template saves `host` in `s_host` for its other functions.
-- **The description line** `CIV_PLUGIN_DESCRIPTION("TemplatePlugin", "Template Plugin", "1");`, near the top of `src/TemplatePlugin.cpp`, stores your plugin's ID, name, and version in the DLL, as a block of text called the plugin's description. `CIV_PLUGIN_DESCRIPTION` is a macro from `CivPluginApi.h`, a name that the compiler replaces with code. Write the line once, outside any function, in one of your `.cpp` files. Bazaar knows your plugin by your mod's ID and your plugin ID, so each plugin of a mod needs a plugin ID of its own, and the plugin ID must never change, because Bazaar keeps your plugin's saved data, and the values and functions that other plugins find, under your mod's ID and your plugin ID both (see [Keeping data in saved games](#keeping-data-in-saved-games)). The name is what the Plugins screen and Bazaar.log show, and it must not be empty. The version is your plugin's own version, shown beside its name. Change the version for each release of your plugin. None of the three may hold a tab or a line break. The line also stores the version of Bazaar's plugin API and the release number that your plugin was built against, and Bazaar reads the description from the DLL file before running any of your plugin's code, right after the version of the plugin API. See [Bazaar versions](#bazaar-versions).
+- **The description line** `CIV_PLUGIN_DESCRIPTION("TemplatePlugin", "Template Plugin", "1");`, near the top of `src/TemplatePlugin.cpp`, stores your plugin's ID, name, and version in the DLL, as a block of text called the plugin's description. `CIV_PLUGIN_DESCRIPTION` is a macro from `CivPluginApi.h`, a name that the compiler replaces with code. Write the line once, outside any function, in one of your `.cpp` files. Records can follow the description line (see [Records after the description line](#records-after-the-description-line)). Bazaar knows your plugin by your mod's ID and your plugin ID, so each plugin of a mod needs a plugin ID of its own, and the plugin ID must never change, because Bazaar keeps your plugin's saved data, and the values and functions that other plugins find, under your mod's ID and your plugin ID both (see [Keeping data in saved games](#keeping-data-in-saved-games)). The name is what the Plugins screen and Bazaar.log show, and it must not be empty. The version is your plugin's own version, shown beside its name. Change the version for each release of your plugin. None of the three may hold a tab or a line break. The line also stores the version of Bazaar's plugin API and the release number that your plugin was built against, and Bazaar reads the description from the DLL file before running any of your plugin's code, right after the version of the plugin API. See [Bazaar versions](#bazaar-versions).
 - **The `Check(...)` lines** register the hooks. `Check` is a helper in the template that logs a failed registration. `CivRegisterBefore<CivHooks::CvPlayer_doTurn>(host, &BeforeDoTurn)` registers `BeforeDoTurn` as a before-hook on `CvPlayer::doTurn`; [Registering a hook](#registering-a-hook) explains it. Hooks can only be registered from `CivPluginEntry`.
 - **The last three lines** keep the template's data in saved games; [Keeping data in saved games](#keeping-data-in-saved-games) explains them.
 - **Returning `true`** loads the plugin. Returning `false` tells Bazaar not to load it, and the Plugins screen shows it as Not loaded: "Declined to load."
@@ -564,6 +589,25 @@ Your plugin can call any function the game's headers declare, use the game's glo
 
 `GET_PLAYER` and `GET_TEAM` return references, so their members are reached with `.`; pointers such as `self` use `->`.
 
+## Porting a big mod as several plugins
+
+A big DLL mod can become several plugins that ship together in one mod. Put what the parts share in a core plugin: the values that the other plugins read, and the functions that they call. Make every other plugin depend on the core with `CIV_DEPENDS_ON("", "core")`, where the empty mod ID names your own mod.
+
+```cpp
+// in the core plugin
+CIV_PLUGIN_DESCRIPTION("core", "My Port: Core", "1.0");
+
+// in another plugin of the port
+CIV_PLUGIN_DESCRIPTION("units", "My Port: Units", "1.0")
+    CIV_DEPENDS_ON("", "core");
+```
+
+Because every part depends on the core, another mod's plugin can conflict with your whole port by naming the core. When Bazaar refuses the core, it refuses every part that depends on the core too. Another mod's plugin can conflict with one part by naming that part instead.
+
+Give all of your port's event names the port's tag, so that they stay apart from other plugins' event names. See [Records after the description line](#records-after-the-description-line) for the records themselves.
+
+A player can still skip one part on the Plugins screen.
+
 ## Testing a new build
 
 Windows does not let you replace a DLL while the game has it loaded. So each time you try a new build, close the game, then run `play.cmd` again: it builds the new version and starts the game with it.
@@ -579,7 +623,7 @@ After building, `build.cmd` checks the package in `Packages\` for mistakes that 
 - Every DLL in the package must be a 32-bit DLL.
 - The package must hold at least one DLL that stores the version of Bazaar's plugin API, because that is how Bazaar finds the plugin. The `CIV_PLUGIN_DESCRIPTION` line in the plugin's code stores the version in the DLL.
 - Each DLL that stores the version is a plugin DLL, and must be among the mod's files. A plugin DLL may sit in a subfolder of the mod.
-- Each plugin DLL's stored version and release number must be the same as those of the SDK that `build.cmd` used. `build.cmd` also checks that each plugin DLL has a description that is no longer than 65535 bytes and that Bazaar can read: an ID and a name that aren't empty, and a version, each given once.
+- Each plugin DLL's stored version and release number must be the same as those of the SDK that `build.cmd` used. `build.cmd` also checks that each plugin DLL has a description that is no longer than 65535 bytes and that Bazaar can read: an ID and a name that aren't empty, and a version, each given once. `build.cmd` also checks each record: a dependency or conflict record needs a plugin ID and exactly its two fields, and an event record needs a name and no extra tab.
 - No two of the mod's plugin DLLs may have the same plugin ID, comparing the IDs without regard to upper and lower case, as Bazaar compares them. Two copies of one DLL in two folders of the package count as two DLLs with the same plugin ID.
 
 `build.cmd` also issues a warning, but will still build, when the project still has the template's mod ID, name, author, or description. Two mods with the template's mod ID would be treated as a single mod by the game, and Bazaar would mix their saved data.

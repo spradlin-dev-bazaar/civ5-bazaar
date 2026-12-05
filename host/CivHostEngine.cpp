@@ -2,6 +2,7 @@
 #include "CvNotifications.h"
 
 #include "CivHostCalls.h"
+#include "CivHostDepends.h"
 #include "CivHostEngine.h"
 #include "CivHostLock.h"
 #include "CivHostMods.h"
@@ -337,7 +338,7 @@ namespace
 			WritePluginReport(CivWithNote(kModsUnreadable, CivWithNote(warning, CivHostReportRows())));
 			return false;
 		}
-		const std::vector<CivPlacedPlugin> placed = CivPlacePlugins(CivFindPlugins(mods), wanted);
+		const std::vector<CivPlacedPlugin> placed = CivSortByDependencies(CivPlacePlugins(CivFindPlugins(mods), wanted));
 
 		const CivPluginListResult result = CivHostSetPlugins(CivPluginsToLoad(placed), CivUseBothPairs(placed));
 		if (result == CIV_PLUGINS_BUSY)

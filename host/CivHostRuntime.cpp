@@ -150,6 +150,11 @@ namespace
 		rec.name = description.name;
 		rec.version = description.version;
 		rec.pluginId = description.id;
+		for (size_t i = 0; i < description.dependsOn.size(); ++i)
+			rec.dependsOn.push_back(CivResolveRef(description.dependsOn[i], rec.modId));
+		for (size_t i = 0; i < description.conflictsWith.size(); ++i)
+			rec.declaredConflicts.push_back(CivResolveRef(description.conflictsWith[i], rec.modId));
+		rec.events = description.events;
 		return false;
 	}
 
@@ -167,6 +172,47 @@ namespace
 			return true;
 		}
 		return false;
+	}
+
+	bool Running(const CivPluginRecord& rec)
+	{
+		return rec.status == CIV_PLUGIN_LOADED && !rec.quarantined;
+	}
+
+	// Plugins load after the plugins they depend on, so a dependency that is not running above this plugin will not run.
+	bool RefusedForMissingDependency(int plugin)
+	{
+		CivPluginRecord& rec = s_plugins[plugin];
+		for (size_t d = 0; d < rec.dependsOn.size(); ++d)
+		{
+			const CivPluginRef& needed = rec.dependsOn[d];
+			if (CivSameSaveKey(rec, needed.modId, needed.pluginId))
+				continue;
+			std::string name = needed.pluginId;
+			bool running = false;
+			for (int i = 0; i < plugin && !running; ++i)
+			{
+				if (!CivSameSaveKey(s_plugins[i], needed.modId, needed.pluginId))
+					continue;
+				name = s_plugins[i].name;
+				running = Running(s_plugins[i]);
+			}
+			if (running)
+				continue;
+			Refuse(rec, CIV_PLUGIN_DEPENDENCY_NOT_LOADED, CivHostFormat("It depends on %s, which is not loaded, so this plugin was not loaded.", name.c_str()));
+			return true;
+		}
+		return false;
+	}
+
+	bool RefusedForDeclaredConflict(int plugin)
+	{
+		CivPluginStatus status = CIV_PLUGIN_LOADED;
+		const std::string problem = CivConflictsDeclared(plugin, &status);
+		if (problem.empty())
+			return false;
+		Refuse(s_plugins[plugin], status, problem);
+		return true;
 	}
 
 	int AddRecord(const CivPluginFile& file)
@@ -197,7 +243,8 @@ namespace
 			return true;
 		}
 		const CivPluginImage image = CivImageReadPlugin(rec.path);
-		return RefusedForApiVersion(rec, image) || RefusedForDescription(rec, image) || RefusedForTakenId(plugin);
+		return RefusedForApiVersion(rec, image) || RefusedForDescription(rec, image) || RefusedForTakenId(plugin)
+			|| RefusedForMissingDependency(plugin) || RefusedForDeclaredConflict(plugin);
 	}
 
 	// When this is false, the plugin was refused and what it registered was discarded.
@@ -254,6 +301,13 @@ namespace
 		{
 			CivRegisterDiscard();
 			rec.status = verdict;
+			Unload(plugin);
+			return;
+		}
+		// A dependency can stop working while this plugin's entry function runs, in a call to one of its functions.
+		if (RefusedForMissingDependency(plugin))
+		{
+			CivRegisterDiscard();
 			Unload(plugin);
 			return;
 		}
@@ -364,6 +418,27 @@ bool CivSameSaveKey(const std::string& modIdA, const std::string& pluginIdA, con
 bool CivSameSaveKey(const CivPluginRecord& plugin, const std::string& modId, const std::string& pluginId)
 {
 	return CivSameSaveKey(plugin.modId, plugin.pluginId, modId, pluginId);
+}
+
+void CivHostTurnOffDependents(int plugin)
+{
+	const CivPluginRecord& stopped = s_plugins[plugin];
+	for (size_t i = 0; i < s_plugins.size(); ++i)
+	{
+		CivPluginRecord& rec = s_plugins[i];
+		if (!Running(rec))
+			continue;
+		bool depends = false;
+		for (size_t d = 0; d < rec.dependsOn.size() && !depends; ++d)
+			depends = CivSameSaveKey(stopped, rec.dependsOn[d].modId, rec.dependsOn[d].pluginId);
+		if (!depends)
+			continue;
+		rec.quarantined = true;
+		const std::string problem = CivHostFormat("Turned off because %s, which it depends on, stopped working.", stopped.name.c_str());
+		rec.problems.push_back(problem);
+		CivHostLog("Plugin %s: %s", rec.name.c_str(), problem.c_str());
+		CivHostTurnOffDependents((int)i);
+	}
 }
 
 std::vector<CivPluginReportRow> CivHostReportRows()

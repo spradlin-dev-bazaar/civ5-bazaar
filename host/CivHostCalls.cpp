@@ -86,6 +86,8 @@ namespace
 				return;
 			rec.quarantined = true;
 			rec.problems.push_back(problem);
+			if (!shuttingDown)
+				CivHostTurnOffDependents(plugin);
 		}
 		if (s_faultSink)
 			s_faultSink(plugin, rec.name.c_str(), shuttingDown, *code);

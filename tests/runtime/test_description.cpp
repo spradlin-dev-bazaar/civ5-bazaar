@@ -36,4 +36,25 @@ void TestDescriptions()
 		"a description that gives its name twice is refused");
 	Check(Problem("id\t\nname\tCore\nversion\t1\n") == "gives its id empty or with an extra tab", "a description with an empty ID is refused");
 	Check(Problem("id\tcore\nname\tMy\tCore\nversion\t1\n") == "gives its name empty or with an extra tab", "a name that holds a tab is refused");
+
+	Check(Reads(CIV_PLUGIN_DESCRIPTION_TEXT("units", "Units", "1") CIV_DEPENDS_ON("", "core") CIV_DEPENDS_ON("{OTHER}", "base")
+				  CIV_CONFLICTS_WITH("{OTHER}", "stacking") CIV_FIRES_EVENT("UnitsPromoted"), &d)
+			&& d.dependsOn.size() == 2 && d.dependsOn[0].modId.empty() && d.dependsOn[0].pluginId == "core" && d.dependsOn[1].modId == "{OTHER}"
+			&& d.conflictsWith.size() == 1 && d.conflictsWith[0].pluginId == "stacking" && d.events == std::vector<std::string>(1, "UnitsPromoted"),
+		"the records that CIV_DEPENDS_ON, CIV_CONFLICTS_WITH and CIV_FIRES_EVENT write read back, each as often as it is given");
+	Check(Reads("id\tcore\nname\tCore\nversion\t1\n", &d) && d.dependsOn.empty() && d.events.empty(),
+		"a description read into a description that held records leaves none of them");
+	const char* const head = "id\tunits\nname\tUnits\nversion\t1\n";
+	Check(Problem(std::string(head) + "depends\t{OTHER}\t\n") == "gives a depends record that has no plugin ID, or that is missing a field or has an extra field",
+		"a dependency without a plugin ID is refused");
+	Check(Problem(std::string(head) + "conflicts\tstacking\n") == "gives a conflicts record that has no plugin ID, or that is missing a field or has an extra field",
+		"a conflict with a field missing is refused");
+	Check(Problem(std::string(head) + "event\tA\tB\n") == "gives an event record that has no name, or that holds an extra tab",
+		"an event record with an extra tab is refused");
+	Check(Problem(std::string(head) + "event\t\n") == "gives an event record that has no name, or that holds an extra tab",
+		"an event record with no name is refused");
+	const CivPluginRef own = {"", "core"};
+	const CivPluginRef other = {"{OTHER}", "base"};
+	Check(CivResolveRef(own, "{MINE}").modId == "{MINE}" && CivResolveRef(other, "{MINE}").modId == "{OTHER}",
+		"an empty mod ID in a record names the describing plugin's own mod, and any other stays as it is");
 }

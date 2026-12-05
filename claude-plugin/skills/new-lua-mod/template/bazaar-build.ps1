@@ -280,6 +280,18 @@ function Get-DescriptionProblem([string] $text) {
         if ($fields.Count -lt 2) {
             return 'has a line with text but no tab'
         }
+        if (@('depends', 'conflicts') -ccontains $fields[0]) {
+            if ($fields.Count -ne 3 -or -not $fields[2]) {
+                return "gives a $($fields[0]) record that has no plugin ID, or that is missing a field or has an extra field"
+            }
+            continue
+        }
+        if ($fields[0] -ceq 'event') {
+            if ($fields.Count -ne 2 -or -not $fields[1]) {
+                return 'gives an event record that has no name, or that holds an extra tab'
+            }
+            continue
+        }
         if (@('id', 'name', 'version') -cnotcontains $fields[0]) {
             continue
         }

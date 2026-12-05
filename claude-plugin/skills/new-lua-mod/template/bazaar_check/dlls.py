@@ -57,6 +57,14 @@ def description_id(text):
         fields = line.split("\t")
         if len(fields) < 2:
             return None
+        if fields[0] in ("depends", "conflicts"):
+            if len(fields) != 3 or not fields[2]:
+                return None
+            continue
+        if fields[0] == "event":
+            if len(fields) != 2 or not fields[1]:
+                return None
+            continue
         if fields[0] not in ("id", "name", "version"):
             continue
         if fields[0] in seen or len(fields) != 2 or (not fields[1] and fields[0] != "version"):

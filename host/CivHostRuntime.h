@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CivHostDescription.h"
 #include "CivPluginApi.h"
 
 #include <string>
@@ -23,6 +24,10 @@ enum CivPluginStatus
 	CIV_PLUGIN_ID_TAKEN,
 	CIV_PLUGIN_NO_DESCRIPTION,
 	CIV_PLUGIN_BAD_DESCRIPTION,
+	CIV_PLUGIN_DEPENDENCY_NOT_LOADED,
+	CIV_PLUGIN_DECLARED_CONFLICT,
+	CIV_PLUGIN_EVENT_TAKEN,
+	CIV_PLUGIN_EVENT_RESERVED,
 };
 
 enum CivApiFit
@@ -69,6 +74,10 @@ struct CivPluginRecord
 	std::string pluginId;
 	std::string name;
 	std::string version;
+	// From its description, each with its mod's ID filled in.
+	std::vector<CivPluginRef> dependsOn;
+	std::vector<CivPluginRef> declaredConflicts;
+	std::vector<std::string> events;
 	int builtApiMajor;
 	int builtApiMinor;
 	int builtApiRelease;
@@ -138,6 +147,8 @@ CivApiFit CivApiFitOf(const CivApiNumbers& host, const CivApiNumbers& built);
 // use this, or data would mix.
 bool CivSameSaveKey(const std::string& modIdA, const std::string& pluginIdA, const std::string& modIdB, const std::string& pluginIdB);
 bool CivSameSaveKey(const CivPluginRecord& plugin, const std::string& modId, const std::string& pluginId);
+// Turns off every running plugin that depends on this one, directly or through others, when this one stops working.
+void CivHostTurnOffDependents(int plugin);
 // What the Plugins screen shows for each plugin record, in load order; problems are separated by "\n".
 std::vector<CivPluginReportRow> CivHostReportRows();
 

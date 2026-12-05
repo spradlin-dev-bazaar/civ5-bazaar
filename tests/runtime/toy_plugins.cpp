@@ -209,7 +209,8 @@ static void AfterName(const CivHookCall&, const FakeUnit*, const std::string*& r
 	result = &hooked;
 }
 
-CIV_PLUGIN_DESCRIPTION("Toy Basic", "Toy Basic", "1.0");
+CIV_PLUGIN_DESCRIPTION("Toy Basic", "Toy Basic", "1.0")
+	CIV_FIRES_EVENT("ToyBasicFired");
 
 TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
@@ -1706,6 +1707,55 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
 	CivPublishFunction(host, "Tripled", &Tripled);
+	return true;
+}
+
+#elif defined(TOY_DEPENDS) || defined(TOY_DEPENDS_MISSING) || defined(TOY_DEPENDS_ON_FAULT) || defined(TOY_CONFLICTS) \
+	|| defined(TOY_EVENT) || defined(TOY_EVENT_TWIN) || defined(TOY_EVENT_RESERVED) || defined(TOY_DEPENDS_ON_DEPENDENT) \
+	|| defined(TOY_DEPENDS_ON_KEPT) || defined(TOY_LOOP_A) || defined(TOY_LOOP_B)
+
+#if defined(TOY_DEPENDS)
+TOY_DESCRIPTION("Toy Depends") CIV_DEPENDS_ON("", "Toy Second");
+#elif defined(TOY_DEPENDS_MISSING)
+TOY_DESCRIPTION("Toy Depends Missing") CIV_DEPENDS_ON("{NOWHERE}", "Toy Ghost");
+#elif defined(TOY_DEPENDS_ON_FAULT)
+TOY_DESCRIPTION("Toy Depends On Fault") CIV_DEPENDS_ON("", "Toy Fault");
+#elif defined(TOY_CONFLICTS)
+TOY_DESCRIPTION("Toy Conflicts") CIV_CONFLICTS_WITH("", "Toy Second");
+#elif defined(TOY_EVENT)
+TOY_DESCRIPTION("Toy Event") CIV_FIRES_EVENT("ToyEvent");
+#elif defined(TOY_EVENT_TWIN)
+TOY_DESCRIPTION("Toy Event Twin") CIV_FIRES_EVENT("ToyEvent");
+#elif defined(TOY_DEPENDS_ON_DEPENDENT)
+TOY_DESCRIPTION("Toy Depends On Dependent") CIV_DEPENDS_ON("", "Toy Depends On Fault");
+#elif defined(TOY_DEPENDS_ON_KEPT)
+TOY_DESCRIPTION("Toy Depends On Kept") CIV_DEPENDS_ON("", "Toy Kept");
+#elif defined(TOY_LOOP_A)
+TOY_DESCRIPTION("Toy Loop A") CIV_DEPENDS_ON("", "Toy Loop B");
+#elif defined(TOY_LOOP_B)
+TOY_DESCRIPTION("Toy Loop B") CIV_DEPENDS_ON("", "Toy Loop A");
+#else
+TOY_DESCRIPTION("Toy Event Reserved") CIV_FIRES_EVENT("FakeUnitPromoted");
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	host->Log(host->pluginIndex, "a declaring toy ran");
+	return true;
+}
+
+#elif defined(TOY_DEPENDS_CALLS_CRASH)
+
+TOY_DESCRIPTION("Toy Depends Calls Crash") CIV_DEPENDS_ON("", "values");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	CivFunction<int (int)> crash;
+	bool called = false;
+	if (crash.Find(host, "{VALUES}", "values", "Crash"))
+		crash.Call(1, &called);
 	return true;
 }
 
