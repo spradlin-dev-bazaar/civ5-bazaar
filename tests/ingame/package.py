@@ -45,6 +45,8 @@ TOYS = [
     Toy("HAND", "ToyHand", "Toy Hand Plugin", "d6d32c6a-5f13-49b5-ab37-505f39e88adc"),
     Toy("HAND_REPLACE", "ToyHandReplace", "Toy Hand Replace Plugin", "2df335dd-943f-40dd-86a9-241903d92043"),
     Toy("SAVES", "ToySaves", "Toy Saves Plugin", "b012c631-4178-4d68-99af-7c2fcf5d3701"),
+    Toy("DEPENDS", "ToyDepends", "Toy Depends Plugin", "197949e3-a1f1-4cf1-9c2a-bb134f6af024"),
+    Toy("CONFLICTS", "ToyConflicts", "Toy Conflicts Plugin", "9add2a1b-6d2e-4463-919a-4e13343b6bad"),
 ]
 VMC_CHECK_ID = "a78808bb-cf9a-4543-9953-bc7b1ea3bed0"
 # Runs after VMC's CustomModOptions.xml has added the row only if the game orders it after VMC's files, because like

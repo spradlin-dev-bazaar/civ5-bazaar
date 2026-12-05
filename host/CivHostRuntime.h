@@ -131,7 +131,8 @@ typedef void (*CivHostLogSink)(const char* line);
 
 void CivHostSetLogSink(CivHostLogSink sink);
 
-// Adds plugins without unloading any; CivHostSetPlugins is the way to change the list.
+// Adds plugins without unloading any; CivHostSetPlugins is the way to change the list. Both take the list sorted so that
+// each plugin comes after the plugins it depends on, as CivSortByDependencies sorts it.
 void CivHostLoadPlugins(const std::vector<CivPluginFile>& files);
 // Replaces the loaded plugins with these, unless they are the ones already listed with the same useBoth. BUSY changes
 // nothing. A pair in useBoth loads despite a possible conflict between the two.
@@ -155,6 +156,10 @@ std::vector<CivPluginReportRow> CivHostReportRows();
 // For the host's other files, which share the plugin list and the log.
 CivPluginRecord& CivHostRecord(int plugin);
 bool CivHostAlive(int plugin);
+// Loaded, and not turned off since.
+bool CivHostRunning(const CivPluginRecord& rec);
+// Skips a text that texts already holds.
+void CivHostAddAndLog(CivPluginRecord& rec, std::vector<std::string>& texts, const std::string& text);
 const char* CivHostPluginName(int plugin);
 void CivHostLog(const char* format, ...);
 std::string CivHostFormat(const char* format, ...);

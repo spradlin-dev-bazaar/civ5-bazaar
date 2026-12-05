@@ -106,22 +106,57 @@ function Read-Project {
     }
 }
 
-function Read-PluginProject {
-    $file = Read-SingleProjectFile 'src' '.vcproj'
-    $release = $file.Xml.SelectSingleNode("/VisualStudioProject/Configurations/Configuration[@Name='Release|Win32']")
+function Read-PluginProject([string] $path) {
+    $xml = Read-Xml (Join-Path $root $path)
+    if ($xml -is [string]) {
+        Stop-Build "$path is not valid XML, so build.cmd cannot read the file's settings. The XML reader's error: $xml Open the file in a text editor and fix the XML."
+    }
+    $release = $xml.SelectSingleNode("/VisualStudioProject/Configurations/Configuration[@Name='Release|Win32']")
     $output = if ($release) { $release.SelectSingleNode("Tool[@Name='VCLinkerTool']/@OutputFile") } else { $null }
     $value = if ($output) { $output.Value.Trim() } else { '' }
     if ($value -notmatch '^\$\(OutDir\)[\\/]([^\\/$]+\.dll)$') {
-        Stop-Build ("$($file.Path) does not give the file name of the DLL that the project's Release|Win32 configuration builds. " +
+        Stop-Build ("$path does not give the file name of the DLL that the project's Release|Win32 configuration builds. " +
             'In Visual C++, set the linker''s Output File for Release|Win32 to $(OutDir)\ followed by the DLL''s file name, such as $(OutDir)\ScoreDoubler.dll.')
     }
     $dll = $Matches[1]
     $outDir = $release.GetAttribute('OutputDirectory').Trim()
     if ($outDir -notmatch '^\$\(ProjectDir\)[\\/]?out[\\/]?$') {
-        Stop-Build ("$($file.Path) does not set the Output Directory of the project's Release|Win32 configuration to src\out. " +
+        Stop-Build ("$path does not set the Output Directory of the project's Release|Win32 configuration to src\out. " +
             'In Visual C++, set the General page''s Output Directory for Release|Win32 to $(ProjectDir)out, which is the folder src\out.')
     }
-    return @{ Path = $file.Path; Dll = $dll }
+    $name = $xml.DocumentElement.GetAttribute('Name')
+    $intermediate = $release.GetAttribute('IntermediateDirectory').Trim()
+    # Visual C++ reads $(ProjectName) in any case.
+    $byName = $intermediate -imatch [regex]::Escape('$(ProjectName)')
+    $intermediate = $intermediate -ireplace [regex]::Escape('$(ProjectName)'), $name.Replace('$', '$$')
+    return @{ Path = $path; Dll = $dll; Name = $name; ByName = $byName; Intermediate = $intermediate.TrimEnd('\', '/') }
+}
+
+function Read-PluginProjects {
+    [string[]] $names = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.vcproj' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+    if (-not $names.Count) {
+        Stop-Build 'Found no .vcproj file in the src folder. Each plugin of the mod has its own Visual C++ project there.'
+    }
+    [Array]::Sort($names, [StringComparer]::OrdinalIgnoreCase)
+    $dlls = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
+    $intermediates = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($name in $names) {
+        $project = Read-PluginProject "src\$name"
+        if ($dlls.ContainsKey($project.Dll)) {
+            Stop-Build "$($dlls[$project.Dll]) and $($project.Path) both build $($project.Dll). Give each project's DLL its own file name."
+        }
+        $other = if ($intermediates.ContainsKey($project.Intermediate)) { $intermediates[$project.Intermediate] } else { $null }
+        if ($other -and $other.ByName -and $project.ByName) {
+            Stop-Build "$($other.Path) and $($project.Path) are both named $($project.Name), so they keep their intermediate files in the same folder, and building one overwrites the other's. Give each project its own name, on the Name line of its .vcproj file."
+        }
+        if ($other) {
+            Stop-Build ("$($other.Path) and $($project.Path) keep their intermediate files in the same folder, so building one overwrites the other's. " +
+                'In Visual C++, set each project''s Intermediate Directory for Release|Win32 to $(ProjectDir)out\obj\$(ProjectName).')
+        }
+        $dlls[$project.Dll] = $project.Path
+        $intermediates[$project.Intermediate] = $project
+        $project
+    }
 }
 
 function Get-BazaarVersion($project) {
@@ -228,6 +263,10 @@ function Get-BazaarExports([byte[]] $data) {
     }
     $exportTable = & $toFilePosition $exportTableAddress
     $nameCount = [BitConverter]::ToUInt32($data, $exportTable + 24)
+    # A DLL that exports only by ordinal may give 0 as the names' address, which no section holds.
+    if ($nameCount -eq 0) {
+        return $found
+    }
     $functions = & $toFilePosition ([BitConverter]::ToUInt32($data, $exportTable + 28))
     $names = & $toFilePosition ([BitConverter]::ToUInt32($data, $exportTable + 32))
     $ordinals = & $toFilePosition ([BitConverter]::ToUInt32($data, $exportTable + 36))
@@ -328,7 +367,7 @@ function Get-FullPathOrText([string] $path) {
     }
 }
 
-function Get-UnpackedModProblems([string] $folder, [bool] $isPlugin, [string] $sdkApi) {
+function Get-UnpackedModProblems([string] $folder, [bool] $isPlugin, [string] $sdkApi, [string[]] $projectDlls) {
     $problems = New-Object 'System.Collections.Generic.List[string]'
     $modinfo = @(Get-ChildItem -LiteralPath $folder -Filter '*.modinfo' -File)
     if ($modinfo.Count -ne 1) {
@@ -373,7 +412,15 @@ function Get-UnpackedModProblems([string] $folder, [bool] $isPlugin, [string] $s
             $plugins++
         }
     }
-    if ($isPlugin -and -not $plugins) {
+    $packed = @($dlls | ForEach-Object { Split-Path $_ -Leaf })
+    $lacking = 0
+    foreach ($dll in $projectDlls) {
+        if (-not ($packed | Where-Object { $_ -ieq $dll })) {
+            $lacking++
+            $problems.Add("it lacks $dll, which a project in src builds, so Bazaar would not find that plugin. Add a <Content> entry for $dll to the .civ5proj")
+        }
+    }
+    if ($isPlugin -and -not $plugins -and -not $lacking) {
         $problems.Add('none of its DLLs stores the version of the plugin API, so Bazaar would not find the plugin. Add a CIV_PLUGIN_DESCRIPTION line to one of the plugin''s .cpp files')
     }
     if ($plugins -and -not $affectsSaves) {
@@ -419,14 +466,14 @@ function Add-DllProblems([string] $folder, [string] $dll, [string[]] $listed, [s
     return $true
 }
 
-function Get-PackageProblems([string] $package, [bool] $isPlugin, [string] $sdkApi) {
+function Get-PackageProblems([string] $package, [bool] $isPlugin, [string] $sdkApi, [string[]] $projectDlls) {
     $unpacked = Join-Path ([IO.Path]::GetTempPath()) ('bazaar-build-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $unpacked | Out-Null
     try {
         if ((Invoke-Program $tar "-xf `"$package`" -C `"$unpacked`"") -ne 0) {
             return "Windows' tar could not unpack the package"
         }
-        return (Get-UnpackedModProblems $unpacked $isPlugin $sdkApi)
+        return (Get-UnpackedModProblems $unpacked $isPlugin $sdkApi $projectDlls)
     } finally {
         Remove-Item -LiteralPath $unpacked -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -457,9 +504,10 @@ if ($Step -eq 'start') {
     $found = [ordered]@{}
     if ($Plugin) {
         $found.SDK = Find-Sdk (Get-BazaarVersion $project)
-        $pluginProject = Read-PluginProject
-        $found.VCPROJ = $pluginProject.Path
-        $found.DLL = $pluginProject.Dll
+        $pluginProjects = @(Read-PluginProjects)
+        # Quoted, so that build.cmd's for loops keep a name with spaces whole.
+        $found.VCPROJS = ($pluginProjects | ForEach-Object { "`"$($_.Path)`"" }) -join ' '
+        $found.DLLS = ($pluginProjects | ForEach-Object { "`"$($_.Dll)`"" }) -join ' '
     }
     $found.NAME = $project.Name
     $found.PROJECT = $project.Path
@@ -477,7 +525,8 @@ if ($built.Count -ne 1) {
 }
 # build.cmd sets BAZAAR_SDK to the SDK start found, and the plugin's .vcproj builds with that same variable.
 $sdkApi = if ($Plugin) { Get-SdkApi $env:BAZAAR_SDK } else { $null }
-$problems = @(Get-PackageProblems $built[0].FullName $Plugin.IsPresent $sdkApi)
+$projectDlls = if ($Plugin) { @(Read-PluginProjects | ForEach-Object { $_.Dll }) } else { @() }
+$problems = @(Get-PackageProblems $built[0].FullName $Plugin.IsPresent $sdkApi $projectDlls)
 foreach ($leftover in Get-TemplateLeftovers $project) {
     Write-Output "build: warning: $leftover."
 }

@@ -38,6 +38,8 @@ def exports(data):
         return {}
     table = place(table_address)
     name_count, functions, names, ordinals = struct.unpack_from("<IIII", data, table + 24)
+    if not name_count:
+        return {}
     functions, names, ordinals = place(functions), place(names), place(ordinals)
     found = {}
     for i in range(name_count):

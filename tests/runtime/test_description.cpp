@@ -8,14 +8,14 @@ namespace
 	bool Reads(const std::string& text, CivPluginDescription* description)
 	{
 		std::string problem;
-		return CivReadDescription(text, description, &problem);
+		return CivReadDescription(text, "{MINE}", description, &problem);
 	}
 
 	std::string Problem(const std::string& text)
 	{
 		CivPluginDescription description;
 		std::string problem;
-		return CivReadDescription(text, &description, &problem) ? std::string("(read)") : problem;
+		return CivReadDescription(text, "{MINE}", &description, &problem) ? std::string("(read)") : problem;
 	}
 }
 
@@ -39,22 +39,28 @@ void TestDescriptions()
 
 	Check(Reads(CIV_PLUGIN_DESCRIPTION_TEXT("units", "Units", "1") CIV_DEPENDS_ON("", "core") CIV_DEPENDS_ON("{OTHER}", "base")
 				  CIV_CONFLICTS_WITH("{OTHER}", "stacking") CIV_FIRES_EVENT("UnitsPromoted"), &d)
-			&& d.dependsOn.size() == 2 && d.dependsOn[0].modId.empty() && d.dependsOn[0].pluginId == "core" && d.dependsOn[1].modId == "{OTHER}"
+			&& d.dependsOn.size() == 2 && d.dependsOn[0].pluginId == "core" && d.dependsOn[1].modId == "{OTHER}"
 			&& d.conflictsWith.size() == 1 && d.conflictsWith[0].pluginId == "stacking" && d.events == std::vector<std::string>(1, "UnitsPromoted"),
 		"the records that CIV_DEPENDS_ON, CIV_CONFLICTS_WITH and CIV_FIRES_EVENT write read back, each as often as it is given");
+	Check(d.dependsOn.size() == 2 && d.conflictsWith.size() == 1 && d.dependsOn[0].modId == "{MINE}" && d.dependsOn[1].modId == "{OTHER}"
+			&& d.conflictsWith[0].modId == "{OTHER}",
+		"an empty mod ID in a record names the describing plugin's own mod, and any other stays as it is");
+	Check(Reads(CIV_PLUGIN_DESCRIPTION_TEXT("units", "Units", "1") CIV_CONFLICTS_WITH("", "stacking"), &d) && d.conflictsWith.size() == 1
+			&& d.conflictsWith[0].modId == "{MINE}",
+		"a conflict record with an empty mod ID names the describing plugin's own mod");
 	Check(Reads("id\tcore\nname\tCore\nversion\t1\n", &d) && d.dependsOn.empty() && d.events.empty(),
 		"a description read into a description that held records leaves none of them");
 	const char* const head = "id\tunits\nname\tUnits\nversion\t1\n";
 	Check(Problem(std::string(head) + "depends\t{OTHER}\t\n") == "gives a depends record that has no plugin ID, or that is missing a field or has an extra field",
 		"a dependency without a plugin ID is refused");
+	Check(Problem(std::string(head) + "depends\t\tcore\textra\n") == "gives a depends record that has no plugin ID, or that is missing a field or has an extra field",
+		"a dependency with an extra field is refused");
+	Check(Problem("id\tcore\nname\tCore\nversion\t1\tx\n") == "gives its version empty or with an extra tab",
+		"a version that holds a tab is refused");
 	Check(Problem(std::string(head) + "conflicts\tstacking\n") == "gives a conflicts record that has no plugin ID, or that is missing a field or has an extra field",
 		"a conflict with a field missing is refused");
 	Check(Problem(std::string(head) + "event\tA\tB\n") == "gives an event record that has no name, or that holds an extra tab",
 		"an event record with an extra tab is refused");
 	Check(Problem(std::string(head) + "event\t\n") == "gives an event record that has no name, or that holds an extra tab",
 		"an event record with no name is refused");
-	const CivPluginRef own = {"", "core"};
-	const CivPluginRef other = {"{OTHER}", "base"};
-	Check(CivResolveRef(own, "{MINE}").modId == "{MINE}" && CivResolveRef(other, "{MINE}").modId == "{OTHER}",
-		"an empty mod ID in a record names the describing plugin's own mod, and any other stays as it is");
 }

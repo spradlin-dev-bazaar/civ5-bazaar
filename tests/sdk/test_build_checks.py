@@ -102,6 +102,11 @@ def dependency_on(group, mod_id):
     return found
 
 
+def quoted(names):
+    """The names in a line that start prints for build.cmd's for loops, each in quotes."""
+    return re.findall(r'"([^"]+)"', names)
+
+
 class BuildScriptTest(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -166,7 +171,7 @@ class BuildScriptTest(unittest.TestCase):
         """start, the fake build and check, as build.cmd runs them, with the SDK given to a plugin's build.cmd. The
         fake build packs the DLL start named, declaring the SDK's API version, unless fake says otherwise."""
         found = self.start(folder, plugin, **({"BAZAAR_SDK_GIVEN": self.sdk} if plugin else {}))
-        fake.setdefault("dlls", [found["DLL"]] if plugin else [])
+        fake.setdefault("dlls", quoted(found["DLLS"]) if plugin else [])
         fake.setdefault("api", self.version)
         fake_build.Build(**fake).pack(folder)
         return self.check(folder, found, plugin)
@@ -276,8 +281,8 @@ class BuildScriptTest(unittest.TestCase):
         found = self.start(self.project(), BAZAAR_SDK_GIVEN=self.sdk)
         self.assert_sdk(found)
         expected = {
-            "VCPROJ": "src\\TemplatePlugin.vcproj",
-            "DLL": DLL,
+            "VCPROJS": '"src\\TemplatePlugin.vcproj"',
+            "DLLS": '"%s"' % DLL,
             "NAME": NAME,
             "PROJECT": "mod\\TemplatePlugin.civ5proj",
         }
@@ -288,7 +293,7 @@ class BuildScriptTest(unittest.TestCase):
         self.assertEqual((lua.returncode, lua.stderr), (0, ""))
         self.assertEqual(lua.stdout.splitlines(), ["NAME=" + NAME, "PROJECT=mod\\TemplateLuaMod.civ5proj"])
 
-    def test_a_plugin_needs_one_vcproj_that_names_its_dll(self):
+    def test_a_plugin_needs_a_vcproj_that_names_its_dll(self):
         folder = self.project()
         vcproj = os.path.join(folder, "src", "TemplatePlugin.vcproj")
         text = read(vcproj)
@@ -305,7 +310,7 @@ class BuildScriptTest(unittest.TestCase):
             BAZAAR_SDK_GIVEN=self.sdk,
         )
         os.remove(vcproj)
-        words = ["Expected exactly one .vcproj file in the src folder, but found 0."]
+        words = ["Found no .vcproj file in the src folder."]
         self.assert_start_stops(folder, words, BAZAAR_SDK_GIVEN=self.sdk)
 
     def test_start_removes_a_package_an_earlier_build_left(self):
@@ -401,7 +406,11 @@ class BuildScriptTest(unittest.TestCase):
         folder = self.project()
         none = "none of its DLLs stores the version of the plugin API"
         self.assert_problems(folder, self.build(folder, api=None), none)
-        self.assert_problems(folder, self.build(folder, skip_dll=DLL), none)
+        lacking = self.build(folder, skip_dll=DLL)
+        self.assert_problems(folder, lacking, "it lacks %s, which a project in src builds" % DLL)
+        self.assertNotIn(
+            none, lacking.stderr, "a missing DLL gets only the problem that says to add its <Content> entry"
+        )
 
     def test_an_xml_database_update_must_be_valid_xml(self):
         folder = self.project()
@@ -441,9 +450,15 @@ class BuildScriptTest(unittest.TestCase):
             ("name\tPlugin\nversion\t1\n", "gives no id"),
             ("id\tplugin\nname\t\nversion\t1\n", "gives its name empty or with an extra tab"),
             ("id\tplugin\nid\tother\nname\tPlugin\nversion\t1\n", "gives its id twice"),
+            ("id\tplugin\nname\tMy\tPlugin\nversion\t1\n", "gives its name empty or with an extra tab"),
+            ("ID\tplugin\nname\tPlugin\nversion\t1\n", "gives no id"),
             ("id\tplugin\nname\tMy\nPlugin\nversion\t1\n", "has a line with text but no tab"),
             (
                 "id\tplugin\nname\tPlugin\nversion\t1\ndepends\t\t\n",
+                "gives a depends record that has no plugin ID, or that is missing a field or has an extra field",
+            ),
+            (
+                "id\tplugin\nname\tPlugin\nversion\t1\ndepends\t\tcore\textra\n",
                 "gives a depends record that has no plugin ID, or that is missing a field or has an extra field",
             ),
             (
@@ -476,6 +491,36 @@ class BuildScriptTest(unittest.TestCase):
         self.assert_checked(self.build(folder, description=longest))
         too_long = "the description in %s is longer than the %d bytes that Bazaar reads" % (DLL, limit)
         self.assert_problems(folder, self.build(folder, description=longest[:-1] + "x\n"), too_long)
+
+    def test_each_vcproj_in_src_builds_one_of_the_mod_s_dlls(self):
+        folder = self.project()
+        vcproj = os.path.join(folder, "src", "TemplatePlugin.vcproj")
+        text = read(vcproj)
+        second = os.path.join(folder, "src", "Second.vcproj")
+        write(second, text.replace('Name="TemplatePlugin"', 'Name="Second"').replace(DLL, "Second.dll"))
+        found = self.start(folder, BAZAAR_SDK_GIVEN=self.sdk)
+        self.assertEqual(found["VCPROJS"], '"src\\Second.vcproj" "src\\TemplatePlugin.vcproj"', "in name order")
+        self.assertEqual(quoted(found["DLLS"]), ["Second.dll", DLL])
+        self.assert_checked(self.build(folder))
+        lacks = "it lacks Second.dll, which a project in src builds"
+        self.assert_problems(folder, self.build(folder, skip_dll="Second.dll", unlisted_dll="Second.dll"), lacks)
+        write(second, text.replace('Name="TemplatePlugin"', 'Name="Second"'))
+        words = ["src\\Second.vcproj and src\\TemplatePlugin.vcproj both build " + DLL]
+        self.assert_start_stops(folder, words, BAZAAR_SDK_GIVEN=self.sdk)
+        write(second, text.replace(DLL, "Second.dll"))
+        named = "src\\Second.vcproj and src\\TemplatePlugin.vcproj are both named TemplatePlugin"
+        self.assert_start_stops(folder, [named], BAZAAR_SDK_GIVEN=self.sdk)
+        lower = text.replace("$(ProjectName)", "$(projectname)")
+        write(second, lower.replace('Name="TemplatePlugin"', 'Name="Second"').replace(DLL, "Second.dll"))
+        self.assertEqual(quoted(self.start(folder, BAZAAR_SDK_GIVEN=self.sdk)["DLLS"]), ["Second.dll", DLL])
+        write(vcproj, text.replace("$(ProjectDir)out\\obj\\$(ProjectName)", "$(ProjectDir)out\\obj"))
+        write(second, read(vcproj).replace('Name="TemplatePlugin"', 'Name="Second"').replace(DLL, "Second.dll"))
+        words = ["src\\Second.vcproj and src\\TemplatePlugin.vcproj keep their intermediate files in the same folder"]
+        self.assert_start_stops(folder, words, BAZAAR_SDK_GIVEN=self.sdk)
+
+    def test_a_dll_that_exports_only_by_ordinal_is_not_a_plugin_and_not_a_problem(self):
+        folder = self.project()
+        self.assert_checked(self.build(folder, ordinal_only="Helper.dll"))
 
     def test_two_plugin_dlls_of_one_mod_must_not_share_a_plugin_id(self):
         folder = self.project()

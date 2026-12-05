@@ -1734,8 +1734,10 @@ TOY_DESCRIPTION("Toy Depends On Kept") CIV_DEPENDS_ON("", "Toy Kept");
 TOY_DESCRIPTION("Toy Loop A") CIV_DEPENDS_ON("", "Toy Loop B");
 #elif defined(TOY_LOOP_B)
 TOY_DESCRIPTION("Toy Loop B") CIV_DEPENDS_ON("", "Toy Loop A");
-#else
+#elif defined(TOY_EVENT_RESERVED)
 TOY_DESCRIPTION("Toy Event Reserved") CIV_FIRES_EVENT("FakeUnitPromoted");
+#else
+#error Give the TOY_* variant its description here.
 #endif
 
 TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)

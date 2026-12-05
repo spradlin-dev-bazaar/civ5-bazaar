@@ -161,6 +161,9 @@ class PluginOrderTest(unittest.TestCase):
         with self.assertRaisesRegex(files.CheckError, "No Description"):
             files.plugin_keys([folder])
 
+    def test_a_dll_that_exports_only_by_ordinal_has_no_named_exports(self):
+        self.assertEqual(files.dlls.exports(fake_build.ordinal_only_dll()), {})
+
     def test_a_description_is_read_by_bazaar_s_rules(self):
         for text, plugin in (
             ("id\tcore\nname\tCore\nversion\t\n", "core"),
@@ -168,9 +171,14 @@ class PluginOrderTest(unittest.TestCase):
             ("name\tCore\nversion\t1\n", None),
             ("id\tcore\nid\tother\nname\tCore\nversion\t1\n", None),
             ("id\tcore\nname\t\nversion\t1\n", None),
+            ("id\tcore\tx\nname\tCore\nversion\t1\n", None),
+            ("id\tcore\nname\tMy\tCore\nversion\t1\n", None),
+            ("id\tcore\nname\tCore\nversion\t1\tx\n", None),
+            ("ID\tcore\nname\tCore\nversion\t1\n", None),
             ("id\tcore\nname\tMy\nCore\nversion\t1\n", None),
             ("id\tcore\nname\tCore\nversion\t1\ndepends\t\tbase\nconflicts\t{M}\tx\nevent\tCoreFired\n", "core"),
             ("id\tcore\nname\tCore\nversion\t1\ndepends\t{M}\t\n", None),
+            ("id\tcore\nname\tCore\nversion\t1\ndepends\t\tbase\tx\n", None),
             ("id\tcore\nname\tCore\nversion\t1\nevent\t\n", None),
             ("id\tcore\nname\tCore\nversion\t1\nevent\tA\tB\n", None),
             ("id\tcore\nname\tCore\nversion\t1\nconflicts\tstacking\n", None),

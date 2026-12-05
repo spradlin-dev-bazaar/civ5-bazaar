@@ -7,10 +7,6 @@
 
 #include <algorithm>
 
-// Generated from the game's, VMC's and Bazaar's source with the hook table.
-extern const char* const g_CivReservedEventNames[];
-extern const int g_CivReservedEventNameCount;
-
 namespace
 {
 	// Which of the two plugins replaces the function, and whether the other one has a hand-placed hook there or only
@@ -87,14 +83,6 @@ namespace
 			texts.push_back(text);
 	}
 
-	void AddAndLog(int plugin, std::vector<std::string>& texts, const std::string& text)
-	{
-		if (HasText(texts, text))
-			return;
-		texts.push_back(text);
-		CivHostLog("Plugin %s: %s", CivHostRecord(plugin).name.c_str(), text.c_str());
-	}
-
 	// A replacement that never calls the original skips the hand-placed hooks inside it, so the plugin lower in the list
 	// is held back unless the player chose to use both.
 	bool HeldBack(const CivPluginRecord& rec)
@@ -156,9 +144,9 @@ namespace
 			const std::string function = CivHookShortName(c.hookPoint);
 			AddOnce(rec.conflictsWith, other.key);
 			if (UseBoth(rec.key, other.key))
-				AddAndLog(plugin, rec.notes, ChosenNote(c, other.name.c_str(), function));
+				CivHostAddAndLog(rec, rec.notes, ChosenNote(c, other.name.c_str(), function));
 			else
-				AddAndLog(plugin, rec.problems, HeldBackProblem(c, other.name.c_str(), function));
+				CivHostAddAndLog(rec, rec.problems, HeldBackProblem(c, other.name.c_str(), function));
 		}
 	}
 
@@ -286,7 +274,7 @@ std::string CivConflictsDeclared(int plugin, CivPluginStatus* status)
 	for (int i = 0; i < plugin; ++i)
 	{
 		const CivPluginRecord& other = CivHostRecord(i);
-		if (other.status != CIV_PLUGIN_LOADED || other.quarantined)
+		if (!CivHostRunning(other))
 			continue;
 		const bool thisNames = Names(rec.declaredConflicts, other);
 		if (thisNames || Names(other.declaredConflicts, rec))

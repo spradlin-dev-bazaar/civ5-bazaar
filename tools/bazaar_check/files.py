@@ -161,6 +161,10 @@ def plugin_keys(folders):
     return keys
 
 
+def shared_name_problem(dll):
+    return "names %s, which two plugin DLLs share, whether in two mods or in two folders of one mod" % dll
+
+
 def order_line(entry, keys):
     if isinstance(entry, str):
         entry = {"file": entry}
@@ -170,10 +174,7 @@ def order_line(entry, keys):
         if key is False:
             raise CheckError("plugin_order names %s, which no checked mod holds as a plugin" % dll)
         if key is None:
-            raise CheckError(
-                "plugin_order names %s, which two plugin DLLs share, whether in two mods or in two folders of one mod"
-                % dll
-            )
+            raise CheckError("plugin_order " + shared_name_problem(dll))
         fields += list(key)
     return "\t".join(fields) + "\r\n"
 

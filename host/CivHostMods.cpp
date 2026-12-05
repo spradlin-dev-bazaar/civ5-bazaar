@@ -69,15 +69,12 @@ std::vector<CivFoundPlugin> CivFindPlugins(const std::vector<CivActiveMod>& mods
 				continue;
 			CivPluginDescription description;
 			std::string problem;
-			const bool described = image.descriptionRead == CIV_EXPORT_FOUND && CivReadDescription(image.description, &description, &problem);
+			const bool described = image.descriptionRead == CIV_EXPORT_FOUND && CivReadDescription(image.description, mods[m].id, &description, &problem);
 			CivFoundPlugin plugin(CivPluginFile(path, mods[m].id, described ? CivPluginKey(mods[m].id, description.id) : std::string()));
 			plugin.name = described ? description.name : fileName;
 			plugin.version = described ? description.version : std::string();
 			for (size_t d = 0; described && d < description.dependsOn.size(); ++d)
-			{
-				const CivPluginRef needed = CivResolveRef(description.dependsOn[d], mods[m].id);
-				plugin.dependsOn.push_back(CivPluginKey(needed.modId, needed.pluginId));
-			}
+				plugin.dependsOn.push_back(CivPluginKey(description.dependsOn[d].modId, description.dependsOn[d].pluginId));
 			if (!mods[m].affectsSavedGames)
 				plugin.notLoaded = CIV_REPORT_NOT_IN_SAVES;
 			found.push_back(plugin);

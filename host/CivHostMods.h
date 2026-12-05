@@ -50,5 +50,6 @@ struct CivFoundPlugin
 };
 
 // Every DLL that a mod lists and that holds Bazaar's plugin API version, in the mods' order and each mod's order of its
-// files. A game loaded from a save keeps the plugins of only the mods that affect saved games.
+// files. Bazaar refuses the plugins of a mod that does not affect saved games, in every game, because they would be
+// missing from games loaded from a save.
 std::vector<CivFoundPlugin> CivFindPlugins(const std::vector<CivActiveMod>& mods);

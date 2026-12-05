@@ -19,7 +19,7 @@
 		<Configuration
 			Name="Release|Win32"
 			OutputDirectory="$(ProjectDir)out"
-			IntermediateDirectory="$(ProjectDir)out\obj"
+			IntermediateDirectory="$(ProjectDir)out\obj\$(ProjectName)"
 			ConfigurationType="2"
 			InheritedPropertySheets="$(BAZAAR_SDK)\CivPlugin.vsprops"
 			CharacterSet="2"

@@ -12,6 +12,7 @@
 #include "CivHostValues.h"
 
 #include <windows.h>
+#include <algorithm>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -60,8 +61,7 @@ namespace
 	void Refuse(CivPluginRecord& rec, CivPluginStatus status, const std::string& problem)
 	{
 		rec.status = status;
-		rec.problems.push_back(problem);
-		CivHostLog("Plugin %s: %s", rec.name.c_str(), problem.c_str());
+		CivHostAddAndLog(rec, rec.problems, problem);
 	}
 
 	bool ListedAbove(int plugin)
@@ -126,7 +126,7 @@ namespace
 		return true;
 	}
 
-	bool RefusedForDescription(CivPluginRecord& rec, const CivPluginImage& image)
+	bool RefusedForDescription(CivPluginRecord& rec, const CivPluginImage& image, CivPluginDescription* description)
 	{
 		if (image.descriptionRead == CIV_EXPORT_TOO_LONG)
 		{
@@ -140,22 +140,23 @@ namespace
 				". It was probably built for an older Bazaar, or it is not a plugin.");
 			return true;
 		}
-		CivPluginDescription description;
 		std::string problem;
-		if (!CivReadDescription(image.description, &description, &problem))
+		if (!CivReadDescription(image.description, rec.modId, description, &problem))
 		{
 			Refuse(rec, CIV_PLUGIN_BAD_DESCRIPTION, "Bazaar could not read its description, which " + problem + ".");
 			return true;
 		}
+		return false;
+	}
+
+	void Describe(CivPluginRecord& rec, const CivPluginDescription& description)
+	{
 		rec.name = description.name;
 		rec.version = description.version;
 		rec.pluginId = description.id;
-		for (size_t i = 0; i < description.dependsOn.size(); ++i)
-			rec.dependsOn.push_back(CivResolveRef(description.dependsOn[i], rec.modId));
-		for (size_t i = 0; i < description.conflictsWith.size(); ++i)
-			rec.declaredConflicts.push_back(CivResolveRef(description.conflictsWith[i], rec.modId));
+		rec.dependsOn = description.dependsOn;
+		rec.declaredConflicts = description.conflictsWith;
 		rec.events = description.events;
-		return false;
 	}
 
 	bool RefusedForTakenId(int plugin)
@@ -174,11 +175,6 @@ namespace
 		return false;
 	}
 
-	bool Running(const CivPluginRecord& rec)
-	{
-		return rec.status == CIV_PLUGIN_LOADED && !rec.quarantined;
-	}
-
 	// Plugins load after the plugins they depend on, so a dependency that is not running above this plugin will not run.
 	bool RefusedForMissingDependency(int plugin)
 	{
@@ -195,7 +191,7 @@ namespace
 				if (!CivSameSaveKey(s_plugins[i], needed.modId, needed.pluginId))
 					continue;
 				name = s_plugins[i].name;
-				running = Running(s_plugins[i]);
+				running = CivHostRunning(s_plugins[i]);
 			}
 			if (running)
 				continue;
@@ -243,8 +239,11 @@ namespace
 			return true;
 		}
 		const CivPluginImage image = CivImageReadPlugin(rec.path);
-		return RefusedForApiVersion(rec, image) || RefusedForDescription(rec, image) || RefusedForTakenId(plugin)
-			|| RefusedForMissingDependency(plugin) || RefusedForDeclaredConflict(plugin);
+		CivPluginDescription description;
+		if (RefusedForApiVersion(rec, image) || RefusedForDescription(rec, image, &description))
+			return true;
+		Describe(rec, description);
+		return RefusedForTakenId(plugin) || RefusedForMissingDependency(plugin) || RefusedForDeclaredConflict(plugin);
 	}
 
 	// When this is false, the plugin was refused and what it registered was discarded.
@@ -364,6 +363,19 @@ bool CivHostAlive(int plugin)
 	return plugin >= 0 && plugin < (int)s_plugins.size() && !s_plugins[plugin].quarantined;
 }
 
+bool CivHostRunning(const CivPluginRecord& rec)
+{
+	return rec.status == CIV_PLUGIN_LOADED && !rec.quarantined;
+}
+
+void CivHostAddAndLog(CivPluginRecord& rec, std::vector<std::string>& texts, const std::string& text)
+{
+	if (std::find(texts.begin(), texts.end(), text) != texts.end())
+		return;
+	texts.push_back(text);
+	CivHostLog("Plugin %s: %s", rec.name.c_str(), text.c_str());
+}
+
 CivPluginRecord& CivHostRecord(int plugin)
 {
 	return s_plugins[plugin];
@@ -426,7 +438,7 @@ void CivHostTurnOffDependents(int plugin)
 	for (size_t i = 0; i < s_plugins.size(); ++i)
 	{
 		CivPluginRecord& rec = s_plugins[i];
-		if (!Running(rec))
+		if (!CivHostRunning(rec))
 			continue;
 		bool depends = false;
 		for (size_t d = 0; d < rec.dependsOn.size() && !depends; ++d)
@@ -434,9 +446,7 @@ void CivHostTurnOffDependents(int plugin)
 		if (!depends)
 			continue;
 		rec.quarantined = true;
-		const std::string problem = CivHostFormat("Turned off because %s, which it depends on, stopped working.", stopped.name.c_str());
-		rec.problems.push_back(problem);
-		CivHostLog("Plugin %s: %s", rec.name.c_str(), problem.c_str());
+		CivHostAddAndLog(rec, rec.problems, CivHostFormat("Turned off because %s, which it depends on, stopped working.", stopped.name.c_str()));
 		CivHostTurnOffDependents((int)i);
 	}
 }
@@ -452,7 +462,7 @@ std::vector<CivPluginReportRow> CivHostReportRows()
 		row.file = CivFileName(p.path);
 		row.name = p.name;
 		row.version = p.version;
-		row.failed = p.status != CIV_PLUGIN_LOADED || p.quarantined;
+		row.failed = !CivHostRunning(p);
 		if (p.quarantined)
 			row.status = CIV_REPORT_TURNED_OFF;
 		else if (row.failed)

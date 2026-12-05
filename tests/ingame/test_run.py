@@ -29,6 +29,11 @@ def checks_names():
     return sorted(name[: -len(".toml")] for name in os.listdir(run.CHECKS) if name.endswith(".toml"))
 
 
+def named_dlls(checks):
+    named = [entry if isinstance(entry, str) else entry["file"] for entry in checks.plugin_order]
+    return named + [step["plugin"] for step in checks.steps if "plugin" in step]
+
+
 class ChecksFilesTest(unittest.TestCase):
     def test_every_checks_file_reads_and_names_only_what_package_py_builds(self):
         out = os.path.normpath(os.path.join(run.HERE, "out", "MODS"))
@@ -39,9 +44,15 @@ class ChecksFilesTest(unittest.TestCase):
                 listed = list(checks.mods) + list(checks.mods_off)
                 self.assertEqual({os.path.dirname(mod) for mod in listed}, {out})
                 self.assertLessEqual({os.path.basename(mod) for mod in listed}, LAID_OUT)
-                named = [entry if isinstance(entry, str) else entry["file"] for entry in checks.plugin_order]
-                named += [step["plugin"] for step in checks.steps if "plugin" in step]
-                self.assertLessEqual(set(named), PLUGINS)
+                self.assertLessEqual(set(named_dlls(checks)), PLUGINS)
+
+    def test_every_plugin_a_checks_file_names_is_in_a_mod_the_file_switches_on(self):
+        folder_of = {toy.dll_name + ".dll": "%s (v 1)" % toy.mod_name for toy in run.package.TOYS}
+        for name in checks_names():
+            with self.subTest(name=name):
+                checks = runner.read_checks(run.checks_path(name))
+                switched_on = {os.path.basename(mod) for mod in checks.mods}
+                self.assertLessEqual({folder_of[dll] for dll in named_dlls(checks)}, switched_on)
 
     def test_the_mod_ids_in_checks_files_are_those_of_the_mods_package_py_lays_out(self):
         laid_out = {toy.mod_id for toy in run.package.TOYS} | {mods.HOST_ID, run.package.EARLIER_BAZAAR_ID}

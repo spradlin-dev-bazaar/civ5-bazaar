@@ -84,4 +84,12 @@ void TestFindingPlugins()
 	Check(found[2].file.key == CivPluginKey("{UNSAVED}", "Toy Second") && found[2].notLoaded == CIV_REPORT_NOT_IN_SAVES,
 		"a plugin whose mod does not affect saved games is not loaded, since a game loaded from a save would lack it");
 	Check(found[3].file.key == CivPluginKey("{OTHER}", "Toy Basic"), "a DLL that two mods hold is a plugin of each");
+
+	CivActiveMod depending = Mod("{OWN}");
+	Add(&depending, OutFile("toy_depends.dll"), false);
+	Add(&depending, OutFile("toy_depends_missing.dll"), false);
+	const std::vector<CivFoundPlugin> dependents = CivFindPlugins(std::vector<CivActiveMod>(1, depending));
+	Check(dependents.size() == 2 && dependents[0].dependsOn == std::vector<std::string>(1, CivPluginKey("{OWN}", "Toy Second"))
+			&& dependents[1].dependsOn == std::vector<std::string>(1, CivPluginKey("{NOWHERE}", "Toy Ghost")),
+		"a dependency is found by the key of the plugin it names, in the plugin's own mod when the record gives no mod ID");
 }

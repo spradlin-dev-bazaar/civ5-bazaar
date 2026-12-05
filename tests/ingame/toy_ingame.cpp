@@ -340,6 +340,24 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	return true;
 }
 
+#elif defined(TOY_DEPENDS) || defined(TOY_CONFLICTS)
+
+// Toy Gold's mod ID, from package.py.
+#if defined(TOY_DEPENDS)
+TOY_DESCRIPTION("Toy Depends") CIV_DEPENDS_ON("c411a905-2f0d-471c-848b-357ccf98ab4b", "Toy Gold");
+#elif defined(TOY_CONFLICTS)
+TOY_DESCRIPTION("Toy Conflicts") CIV_CONFLICTS_WITH("c411a905-2f0d-471c-848b-357ccf98ab4b", "Toy Gold");
+#else
+#error Give the TOY_* variant its description here.
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	Log("entry ran");
+	return true;
+}
+
 #else
 #error Define one TOY_* variant.
 #endif

@@ -555,7 +555,7 @@ struct CivApiVersion
 #define CIV_DEPENDS_ON(modId, pluginId) "depends\t" modId "\t" pluginId "\n"
 // Bazaar refuses whichever of the two loads second; either plugin may name the other.
 #define CIV_CONFLICTS_WITH(modId, pluginId) "conflicts\t" modId "\t" pluginId "\n"
-// A Lua event this plugin fires through GameEvents. One plugin owns each name, and the game's and VMC's are reserved.
+// A Lua event this plugin fires through GameEvents. One plugin owns each name, and the game's, VMC's and Bazaar's are reserved.
 #define CIV_FIRES_EVENT(name) "event\t" name "\n"
 
 typedef bool (*CivPluginEntryFn)(const CivHostInfo* host);

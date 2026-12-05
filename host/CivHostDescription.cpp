@@ -22,13 +22,7 @@ namespace
 	}
 }
 
-CivPluginRef CivResolveRef(const CivPluginRef& ref, const std::string& ownModId)
-{
-	const CivPluginRef resolved = {ref.modId.empty() ? ownModId : ref.modId, ref.pluginId};
-	return resolved;
-}
-
-bool CivReadDescription(const std::string& text, CivPluginDescription* description, std::string* problem)
+bool CivReadDescription(const std::string& text, const std::string& ownModId, CivPluginDescription* description, std::string* problem)
 {
 	*description = CivPluginDescription();
 	Field fields[] = {
@@ -55,7 +49,7 @@ bool CivReadDescription(const std::string& text, CivPluginDescription* descripti
 				*problem = "gives a " + parts[0] + " record that has no plugin ID, or that is missing a field or has an extra field";
 				return false;
 			}
-			const CivPluginRef ref = {parts[1], parts[2]};
+			const CivPluginRef ref = {parts[1].empty() ? ownModId : parts[1], parts[2]};
 			refs->push_back(ref);
 			continue;
 		}

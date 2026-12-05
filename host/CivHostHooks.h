@@ -82,6 +82,10 @@ struct CivHandHookSite
 extern const CivHandHookSite g_CivHandHookSites[];
 extern const int g_CivHandHookSiteCount;
 
+// Generated from the game's, VMC's and Bazaar's source: the events that a plugin may not fire as its own.
+extern const char* const g_CivReservedEventNames[];
+extern const int g_CivReservedEventNameCount;
+
 bool CivHookRunBefore(const CivHookPoint& hp, int id, CivHookThunk thunk, void* ctx);
 // False when there is no replacement or it faulted; the wrapper then runs the original.
 bool CivHookRunReplace(const CivHookPoint& hp, int id, CivHookThunk thunk, void* ctx);

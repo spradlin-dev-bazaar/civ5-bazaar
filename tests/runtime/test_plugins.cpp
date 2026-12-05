@@ -182,7 +182,7 @@ void TestLoading()
 	Check(CivApiFitOf(host, Api(0, 5, 9)) == CIV_API_OLDER_VERSION, "a plugin built for an earlier minor version does not run, whatever its release");
 	Check(CivApiFitOf(Api(1, 1, 0), Api(1, 0, 5)) == CIV_API_OLDER_VERSION, "a plugin built for an earlier version of the same major version does not run");
 	Check(CivApiFitOf(Api(1, 0, 0), Api(0, 9, 9)) == CIV_API_OLDER_VERSION, "a plugin built for an earlier major version does not run");
-	Check(HasStatus("toy_no_version.dll", CIV_PLUGIN_NO_API_VERSION), "a plugin that does not export its API version is refused");
+	Check(HasStatus("toy_no_version.dll", CIV_PLUGIN_NO_API_VERSION), "a DLL that does not export its API version is refused if it reaches loading, as when it changed after Bazaar found the plugins");
 	Check(ReportRow("toy_no_version.dll").problems.find("which Bazaar") != std::string::npos, "the Plugins screen says the plugin does not say which Bazaar it was built for");
 	Check(!LogHas("[Toy No Version]"), "a plugin that does not export its API version never runs");
 	Check(HasStatus("toy_newer_imports.dll", CIV_PLUGIN_NEWER_API), "a plugin built for a newer host that uses a function this host lacks is refused by its version, not by a Windows load error");
@@ -199,13 +199,13 @@ void TestLoading()
 	Check(LogHas(LoadedLine("Toy Ordinals", CIV_HOST_API_MAJOR, CIV_HOST_API_MINOR, 0).c_str()),
 		"a plugin that exports no release counts as built for the version's first release");
 	Check(HasStatus("toy_no_entry.dll", CIV_PLUGIN_NO_ENTRY), "a DLL without the entry point is refused");
-	Check(HasStatus("toy_missing.dll", CIV_PLUGIN_FILE_NOT_LOADED), "a missing file is reported, not ignored");
+	Check(HasStatus("toy_missing.dll", CIV_PLUGIN_FILE_NOT_LOADED), "a file that is gone by the time it loads is reported, not ignored");
 	Check(HasStatus("toy_load_fails.dll", CIV_PLUGIN_FILE_NOT_LOADED)
 			&& ReportRow("toy_load_fails.dll").problems.find("Windows could not load the file (error 126).") != std::string::npos,
 		"a current plugin Windows cannot load, here for a DLL it imports from that is missing, is refused with Windows' error");
 	Check(HasStatus("toy_64bit.dll", CIV_PLUGIN_FILE_NOT_LOADED)
 			&& ReportRow("toy_64bit.dll").problems.find("It is a 64-bit DLL") != std::string::npos,
-		"a 64-bit DLL is refused as one, not as a DLL built for another Bazaar");
+		"a 64-bit DLL that reaches loading is refused as one, not as a DLL built for another Bazaar");
 	Check(HasStatus("toy_no_description.dll", CIV_PLUGIN_NO_DESCRIPTION)
 			&& ReportRow("toy_no_description.dll").problems.find(CIV_PLUGIN_DESCRIPTION_NAME) != std::string::npos,
 		"a DLL with no description is refused, and the Plugins screen says it has none");
@@ -223,6 +223,23 @@ void TestLoading()
 			&& ReportRow("toy_long_description.dll").problems.find(tooLong) != std::string::npos,
 		"a plugin whose description is longer than Bazaar reads is refused, and the Plugins screen says so");
 	Check(!LogHas("a refused description ran"), "a plugin refused for its description never runs");
+	std::string longBytes;
+	CivReadFile(OutFile("toy_long_description.dll"), &longBytes);
+	const size_t longAt = longBytes.find(std::string(CIV_IMAGE_TEXT_LIMIT + 1, 'x') + '\0');
+	std::string longest = CIV_PLUGIN_DESCRIPTION_TEXT("Toy Longest", "Toy Longest", "1");
+	longest.resize(CIV_IMAGE_TEXT_LIMIT, '\n');
+	const std::string longestPath = OutFile("toy_longest_description.dll");
+	FILE* longestFile = 0;
+	if (longAt != std::string::npos && _wfopen_s(&longestFile, CivWide(longestPath).c_str(), L"wb") == 0 && longestFile)
+	{
+		longBytes.replace(longAt, CIV_IMAGE_TEXT_LIMIT + 2, longest + std::string(2, '\0'));
+		fwrite(longBytes.data(), 1, longBytes.size(), longestFile);
+		fclose(longestFile);
+	}
+	const CivPluginImage longestImage = CivImageReadPlugin(longestPath);
+	Check(longestImage.descriptionRead == CIV_EXPORT_FOUND && longestImage.description == longest,
+		"a description exactly as long as Bazaar reads is read whole");
+	DeleteFileW(CivWide(longestPath).c_str());
 	Check(Find("toy_basic.dll") && Find("toy_basic.dll")->name == "Toy Basic" && Find("toy_basic.dll")->version == "1.0"
 			&& Find("toy_basic.dll")->pluginId == "Toy Basic",
 		"a plugin's name, version and plugin ID come from the description that CIV_PLUGIN_DESCRIPTION writes");

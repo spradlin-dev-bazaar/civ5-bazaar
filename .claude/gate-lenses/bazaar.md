@@ -54,6 +54,15 @@ Everything under `sdk/` and `claude-plugin/` ships to plugin authors. Flag:
 - a script that breaks in a folder whose path has spaces or parentheses (`Program Files (x86)`);
 - a tool only this machine has.
 
+## Copies that change together
+
+Some facts live in more than one file, and only tests tie the copies together. Flag a change to one copy that the others don't get:
+- Three readers read a plugin's description by the same rules: Bazaar's, in `host/CivHostDescription.cpp`; the in-game checker's, in `tools/bazaar_check/dlls.py`; and the template's build check, in `sdk/plugin-template/bazaar-build.ps1`.
+- `tools/bazaar_check/files.py` writes the plugin order file, whose name is in `host/CivHostEngine.cpp` and whose format `host/CivHostOrder.cpp` reads, so the name and the format must match in both places.
+- The status words that the Plugins screen shows are in `host/CivHostReport.h`, and the checker compares them from `STATUSES` in `tools/bazaar_check/runner.py`.
+- The generator finds the events that a plugin may not fire with the two patterns `EVENT_DEFINE` and `EVENT_CALL` in `tools/generator/generate.py`, so a new way of firing a Lua event in the engine or in Bazaar must match one of the patterns.
+- `tools/sync_checker.py` copies `tools/bazaar_check/` into both mod templates, and a change to the checker that is not followed by a run of that script leaves the templates with the old checker.
+
 ## Where tests go
 
 What a plugin can observe of Bazaar (loading, refusals, hook order, vetoes, crashes) is tested in `tests/runtime` against a fake engine; a change to it needs a test there. What only the game shows (the Plugins screen, mod load order, SQL, notifications) is checked by the checks files in `tests/ingame/checks`, which `tests/ingame/run.py` plays: a change to it needs a step in one of them, and the finding names the step.

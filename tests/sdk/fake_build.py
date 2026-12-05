@@ -45,6 +45,14 @@ def fake_dll(exports, magic=0x10B):
     return bytes(headers + bytes(0x200) + body)
 
 
+def ordinal_only_dll():
+    """A DLL whose export table names nothing and gives 0 as the address of the names, as a DLL that exports its
+    functions only by ordinal may."""
+    data = bytearray(fake_dll({}))
+    struct.pack_into("<II", data, 0x400 + 32, 0, 0)
+    return bytes(data)
+
+
 def fake_plugin(description, bits=32):
     """A plugin DLL: it stores a version of the plugin API and the description text."""
     exports = {"CivPluginApiVersion": struct.pack("<ii", 0, 6), "CivPluginDescription": description.encode() + bytes(1)}
@@ -82,8 +90,8 @@ class Build:
     sits in dll_folder, with a second listed copy in copy_in when that is given, and carries description, or its entry
     for the DLL when description is a {dll: text} dict, with {id} replaced by the DLL's name without .dll, or none when
     it is None. skip_dll is left out of the package and unlisted_dll out of the mod's file list, which lists each DLL
-    after listed_prefix, such as "Bin/", when that is not None, else in dll_folder; saves is what the mod description's
-    <Properties> holds."""
+    after listed_prefix, such as "Bin/", when that is not None, else in dll_folder; ordinal_only is packed and listed as
+    ordinal_only_dll() makes it; saves is what the mod description's <Properties> holds."""
 
     dlls: tuple = ()
     dll_folder: str = ""
@@ -94,6 +102,7 @@ class Build:
     skip_dll: str | None = None
     unlisted_dll: str | None = None
     listed_prefix: str | None = None
+    ordinal_only: str | None = None
     saves: str = SAVES
     broken_modinfo: bool = False
     two_modinfo: bool = False
@@ -113,6 +122,10 @@ class Build:
         prefix = self.dll_folder + "\\" if self.dll_folder else ""
         prefix = prefix if self.listed_prefix is None else self.listed_prefix
         files = updates + [prefix + dll for dll in listed]
+        if self.ordinal_only:
+            with open(os.path.join(stage, self.ordinal_only), "wb") as f:
+                f.write(ordinal_only_dll())
+            files.append(self.ordinal_only)
         if self.copy_in:
             os.makedirs(os.path.join(stage, self.copy_in))
             for dll in self.dlls:

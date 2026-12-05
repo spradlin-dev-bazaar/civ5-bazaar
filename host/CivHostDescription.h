@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-// Another plugin that a description names: its mod's ID, empty for the describing plugin's own mod, and its plugin ID.
+// Another plugin that a description names, by its mod's ID and its plugin ID.
 struct CivPluginRef
 {
 	std::string modId;
@@ -21,8 +21,7 @@ struct CivPluginDescription
 	std::vector<std::string> events;
 };
 
-CivPluginRef CivResolveRef(const CivPluginRef& ref, const std::string& ownModId);
-
 // False, with problem saying why, when the text has a line without a tab, lacks a record a description needs, holds one
-// twice, or holds one with the wrong number of fields or an empty ID, name, plugin ID or event name.
-bool CivReadDescription(const std::string& text, CivPluginDescription* description, std::string* problem);
+// twice, or holds one with the wrong number of fields or an empty ID, name, plugin ID or event name. A record that names
+// another plugin with an empty mod ID names a plugin of ownModId, the describing plugin's mod.
+bool CivReadDescription(const std::string& text, const std::string& ownModId, CivPluginDescription* description, std::string* problem);

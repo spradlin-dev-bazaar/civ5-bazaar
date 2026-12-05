@@ -523,6 +523,12 @@ class PlayTest(FolderTest):
         self.assertEqual(results[3].found, "it does not list Missing.dll")
         self.assertEqual(results[3].what, "the Plugins screen lists Missing.dll")
 
+    def test_a_plugin_check_fails_when_two_plugins_share_its_file_name(self):
+        rows = [("Twin.dll", "Loaded", ""), ("twin.dll", "Not loaded", "It needs API 0.7.")]
+        _, results = self.play([{"plugin": "Twin.dll", "status": "Loaded"}], plugins=rows)
+        self.assertFalse(results[0].passed)
+        self.assertIn("Twin.dll, which two plugin DLLs share", results[0].found)
+
     def test_a_description_must_match_whole(self):
         step = {"description_of": "bazaar", "version": 7, "is": "Bazaar 0.6.0."}
         for description, passed in (("Bazaar 0.6.0.\n", True), ("Bazaar 0.5.0.", False), (None, False)):
@@ -843,7 +849,7 @@ class SourceContractTest(unittest.TestCase):
         for name in ("CivHostRuntime.cpp", "CivHostCalls.cpp"):
             with open(os.path.join(REPO, "host", name), encoding="latin-1") as f:
                 source += f.read()
-        self.assertEqual(source.count('Log("Plugin %s: %s", rec.name.c_str(), problem'), 3)
+        self.assertEqual(source.count('Log("Plugin %s: %s", rec.name.c_str(), '), 2)
         (fault,) = re.findall(r'"(Faulted \(code 0x%08X\) in %s\.)"', source)
         (refusal,) = re.findall(r'Format\("(It stopped working while loading [^"]*)"', source)
         (dependent,) = re.findall(r'Format\("(Turned off because [^"]*)"', source)
@@ -858,12 +864,16 @@ class SourceContractTest(unittest.TestCase):
         for status in runner.STATUSES:
             self.assertIn('"%s"' % status, source)
 
-    def test_the_plugins_screen_s_table_has_the_columns_the_checker_reads(self):
+    def test_the_plugins_screen_s_table_has_the_columns_the_checker_and_the_screen_read(self):
         with open(os.path.join(REPO, "host", "CivHostEngine.cpp"), encoding="latin-1") as f:
             (columns,) = re.findall(r"CREATE TABLE BazaarPlugins \(([^)]*)\)", f.read())
         made = {column.split()[0] for column in columns.split(",")}
-        read, order = re.search(r"SELECT (.+?) FROM BazaarPlugins ORDER BY (\w+)", game.PLUGINS).groups()
-        self.assertLessEqual({column.strip() for column in read.split(",")} | {order}, made)
+        with open(os.path.join(REPO, "frontend", "AdvancedSetup.lua"), encoding="latin-1") as f:
+            screen = f.read()
+        for reader, source in (("the checker", game.PLUGINS), ("AdvancedSetup.lua", screen)):
+            with self.subTest(reader=reader):
+                read, order = re.search(r"SELECT (.+?) FROM BazaarPlugins ORDER BY (\w+)", source).groups()
+                self.assertLessEqual({column.strip() for column in read.split(",")} | {order}, made)
 
 
 if __name__ == "__main__":
