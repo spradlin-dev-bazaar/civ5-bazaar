@@ -386,9 +386,9 @@ public:
 
 	// Culture stuff
 
-	int GetJONSCultureStored() const;
-	void SetJONSCultureStored(int iValue);
-	void ChangeJONSCultureStored(int iChange);
+	int GetJONSCultureStoredTimes100() const;
+	void SetJONSCultureStoredTimes100(int iValue);
+	void ChangeJONSCultureStoredTimes100(int iChange);
 
 	int GetJONSCultureLevel() const;
 	void SetJONSCultureLevel(int iValue);
@@ -396,7 +396,7 @@ public:
 	void DoJONSCultureLevelIncrease();
 	int GetJONSCultureThreshold() const;
 
-	int getJONSCulturePerTurn() const;
+	int getJONSCulturePerTurnTimes100() const;
 
 	int GetBaseJONSCulturePerTurn() const;
 
@@ -428,7 +428,7 @@ public:
 	void changeTourismRateModifier(int iChange);
 #endif
 
-	int GetFaithPerTurn() const;
+	int GetFaithPerTurnTimes100() const;
 	int GetFaithPerTurnFromBuildings() const;
 	void ChangeFaithPerTurnFromBuildings(int iChange);
 
@@ -989,7 +989,7 @@ protected:
 	FAutoVariable<int, CvCity> m_iNumGreatPeople;
 	FAutoVariable<int, CvCity> m_iBaseGreatPeopleRate;
 	FAutoVariable<int, CvCity> m_iGreatPeopleRateModifier;
-	FAutoVariable<int, CvCity> m_iJONSCultureStored;
+	FAutoVariable<int, CvCity> m_iJONSCultureStoredTimes100;
 	FAutoVariable<int, CvCity> m_iJONSCultureLevel;
 	FAutoVariable<int, CvCity> m_iJONSCulturePerTurnFromBuildings;
 	FAutoVariable<int, CvCity> m_iJONSCulturePerTurnFromPolicies;

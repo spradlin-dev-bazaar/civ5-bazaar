@@ -8600,10 +8600,10 @@ bool CvUnit::DoSpreadReligion()
 									kPlayer.GetTreasury()->ChangeGold(iYieldBonus);
 									break;
 								case YIELD_CULTURE:
-									kPlayer.changeJONSCulture(iYieldBonus);
+									kPlayer.changeJONSCultureTimes100(iYieldBonus * 100);
 									break;
 								case YIELD_FAITH:
-									kPlayer.ChangeFaith(iYieldBonus);
+									kPlayer.ChangeFaithTimes100(iYieldBonus * 100);
 									break;
 								case YIELD_GOLDEN_AGE_POINTS:
 									kPlayer.ChangeGoldenAgeProgressMeter(iYieldBonus);
@@ -10105,7 +10105,7 @@ bool CvUnit::givePolicies()
 	int iCultureBonus = getGivePoliciesCulture();
 	if (iCultureBonus != 0)
 	{
-		kPlayer.changeJONSCulture(iCultureBonus);
+		kPlayer.changeJONSCultureTimes100(iCultureBonus * 100);
 		// Refresh - we might get to pick a policy this turn
 	}
 

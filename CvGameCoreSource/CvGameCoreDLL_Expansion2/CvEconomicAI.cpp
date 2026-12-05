@@ -1374,10 +1374,10 @@ void CvEconomicAI::LogMonitor(void)
 			AppendToLog(strHeader, strLog, "Science", m_pPlayer->calculateTotalYield((YieldTypes)ui));
 			break;
 		case YIELD_CULTURE:
-			AppendToLog(strHeader, strLog, "Culture", m_pPlayer->GetTotalJONSCulturePerTurn());
+			AppendToLog(strHeader, strLog, "Culture", m_pPlayer->GetTotalJONSCulturePerTurnTimes100() / 100);
 			break;
 		case YIELD_FAITH:
-			AppendToLog(strHeader, strLog, "Faith", m_pPlayer->GetTotalFaithPerTurn());
+			AppendToLog(strHeader, strLog, "Faith", m_pPlayer->GetTotalFaithPerTurnTimes100() / 100);
 			break;
 #if defined(MOD_API_UNIFIED_YIELDS_TOURISM)
 		case YIELD_TOURISM:
@@ -1401,10 +1401,10 @@ void CvEconomicAI::LogMonitor(void)
 #else
 	AppendToLog(strHeader, strLog, "Policies", GetPlayer()->GetPlayerPolicies()->GetNumPoliciesOwned());
 #endif
-	AppendToLog(strHeader, strLog, "Culture (lifetime)", GetPlayer()->GetJONSCultureEverGenerated());
+	AppendToLog(strHeader, strLog, "Culture (lifetime)", (int)(GetPlayer()->GetJONSCultureEverGeneratedTimes100() / 100));
 
 	// Faith
-	AppendToLog(strHeader, strLog, "Faith", GetPlayer()->GetFaith());
+	AppendToLog(strHeader, strLog, "Faith", GetPlayer()->GetFaithTimes100() / 100);
 
 	// workers
 	int iWorkerCount = 0;

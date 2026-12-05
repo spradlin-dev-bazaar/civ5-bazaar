@@ -2330,7 +2330,7 @@ void CvPlayerCulture::DoArchaeologyChoice (ArchaeologyChoiceType eChoice)
 				iValue *= GC.getGame().getGameSpeedInfo().getCulturePercent();
 				iValue /= 100;
 
-				m_pPlayer->changeJONSCulture(iValue);
+				m_pPlayer->changeJONSCultureTimes100(iValue * 100);
 
 				pPlot->setImprovementType(NO_IMPROVEMENT);
 				pUnit->kill(true);
@@ -2807,7 +2807,7 @@ InfluenceLevelTypes CvPlayerCulture::GetInfluenceLevel(PlayerTypes ePlayer) cons
 	else
 	{
 		int iInfluenceOn = GetInfluenceOn(ePlayer);
-		int iLifetimeCulture = kOtherPlayer.GetJONSCultureEverGenerated();
+		int iLifetimeCulture = (int)(kOtherPlayer.GetJONSCultureEverGeneratedTimes100() / 100);
 		int iPercent = 0;
 
 		if (iLifetimeCulture > 0)
@@ -2854,9 +2854,10 @@ InfluenceLevelTrend CvPlayerCulture::GetInfluenceTrend(PlayerTypes ePlayer) cons
 	
 	// So if looking at is PctT2 > PctT1, can see if  (InfluenceT2 * LifetimeCultureT1) > (InfluenceT1 * LifetimeCultureT2)
 	int iLHS = GetInfluenceOn(ePlayer) * kOtherPlayer.GetCulture()->GetLastTurnLifetimeCulture();
-	int iRHS = GetLastTurnInfluenceOn(ePlayer) * kOtherPlayer.GetJONSCultureEverGenerated();
+	int iLifetimeCulture = (int)(kOtherPlayer.GetJONSCultureEverGeneratedTimes100() / 100);
+	int iRHS = GetLastTurnInfluenceOn(ePlayer) * iLifetimeCulture;
 
-	if (kOtherPlayer.GetCulture()->GetLastTurnLifetimeCulture() > 0 && kOtherPlayer.GetJONSCultureEverGenerated() > 0)
+	if (kOtherPlayer.GetCulture()->GetLastTurnLifetimeCulture() > 0 && iLifetimeCulture > 0)
 	{
 		if (iLHS > iRHS)
 		{
@@ -2885,8 +2886,8 @@ int CvPlayerCulture::GetTurnsToInfluential(PlayerTypes ePlayer) const
 	{
 		int iInfluence = GetInfluenceOn(ePlayer);
 		int iInflPerTurn = GetInfluencePerTurn(ePlayer);
-		int iCulture = kOtherPlayer.GetJONSCultureEverGenerated();
-		int iCultPerTurn = kOtherPlayer.GetTotalJONSCulturePerTurn();
+		int iCulture = (int)(kOtherPlayer.GetJONSCultureEverGeneratedTimes100() / 100);
+		int iCultPerTurn = kOtherPlayer.GetTotalJONSCulturePerTurnTimes100() / 100;
 
 		int iNumerator = (GC.getCULTURE_LEVEL_INFLUENTIAL() * iCulture / 100) -  iInfluence;
 		int iDivisor = iInflPerTurn - (GC.getCULTURE_LEVEL_INFLUENTIAL() * iCultPerTurn / 100);
@@ -2958,7 +2959,7 @@ PlayerTypes CvPlayerCulture::GetCivLowestInfluence(bool bCheckOpenBorders) const
 			if (!bCheckOpenBorders || kTeam.IsAllowsOpenBordersToTeam(m_pPlayer->getTeam()))
 			{
 				int iInfluenceOn = GetInfluenceOn((PlayerTypes)iLoopPlayer);
-				int iLifetimeCulture = kPlayer.GetJONSCultureEverGenerated();
+				int iLifetimeCulture = (int)(kPlayer.GetJONSCultureEverGeneratedTimes100() / 100);
 				int iPercent = 0;
 
 				if (iLifetimeCulture > 0)

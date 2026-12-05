@@ -224,10 +224,13 @@ void CvLuaPlayer::PushMethods(lua_State* L, int t)
 	// Culture
 
 	Method(GetTotalJONSCulturePerTurn);
+	Method(GetTotalJONSCulturePerTurnTimes100);
 
 	Method(GetJONSCulturePerTurnFromCities);
+	Method(GetJONSCulturePerTurnFromCitiesTimes100);
 
 	Method(GetJONSCulturePerTurnFromExcessHappiness);
+	Method(GetJONSCulturePerTurnFromExcessHappinessTimes100);
 	Method(GetJONSCulturePerTurnFromTraits);
 
 	Method(GetCultureWonderMultiplier);
@@ -241,14 +244,20 @@ void CvLuaPlayer::PushMethods(lua_State* L, int t)
 	Method(GetCulturePerTurnFromMinor);
 
 	Method(GetCulturePerTurnFromReligion);
+	Method(GetCulturePerTurnFromReligionTimes100);
 	Method(GetCulturePerTurnFromBonusTurns);
+	Method(GetCulturePerTurnFromBonusTurnsTimes100);
 	Method(GetCultureCityModifier);
 
 	Method(GetJONSCulture);
+	Method(GetJONSCultureTimes100);
 	Method(SetJONSCulture);
+	Method(SetJONSCultureTimes100);
 	Method(ChangeJONSCulture);
+	Method(ChangeJONSCultureTimes100);
 
 	Method(GetJONSCultureEverGenerated);
+	Method(GetJONSCultureEverGeneratedTimes100);
 
 	Method(GetLastTurnLifetimeCulture);
 	Method(GetInfluenceOn);
@@ -290,10 +299,15 @@ void CvLuaPlayer::PushMethods(lua_State* L, int t)
 	// Faith
 
 	Method(GetFaith);
+	Method(GetFaithTimes100);
 	Method(SetFaith);
+	Method(SetFaithTimes100);
 	Method(ChangeFaith);
+	Method(ChangeFaithTimes100);
 	Method(GetTotalFaithPerTurn);
+	Method(GetTotalFaithPerTurnTimes100);
 	Method(GetFaithPerTurnFromCities);
+	Method(GetFaithPerTurnFromCitiesTimes100);
 	Method(GetFaithPerTurnFromMinorCivs);
 	Method(GetFaithPerTurnFromReligion);
 	Method(HasCreatedPantheon);
@@ -2424,19 +2438,48 @@ int CvLuaPlayer::lGetGoldPerTurnFromTraits(lua_State* L)
 //int GetTotalJONSCulturePerTurn();
 int CvLuaPlayer::lGetTotalJONSCulturePerTurn(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetTotalJONSCulturePerTurn);
+	CvPlayerAI* pkPlayer = GetInstance(L);
+	int iTotalTimes100 = pkPlayer->GetTotalJONSCulturePerTurnTimes100();
+	// The game's top panel shows this total minus the whole-number parts as culture from a golden age, so the fraction
+	// of every part kept in hundredths is left out, or that line would show outside golden ages. A total of 0, in anarchy, stays 0.
+	if(iTotalTimes100 != 0)
+	{
+		iTotalTimes100 -= pkPlayer->GetJONSCulturePerTurnFromCitiesTimes100() % 100
+			+ pkPlayer->GetJONSCulturePerTurnFromExcessHappinessTimes100() % 100
+			+ pkPlayer->GetCulturePerTurnFromReligionTimes100() % 100
+			+ pkPlayer->GetCulturePerTurnFromBonusTurnsTimes100() % 100;
+	}
+	lua_pushinteger(L, iTotalTimes100 / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetTotalJONSCulturePerTurnTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::GetTotalJONSCulturePerTurnTimes100);
 }
 //------------------------------------------------------------------------------
 //int getJONSCulturePerTurnFromCities();
 int CvLuaPlayer::lGetJONSCulturePerTurnFromCities(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetJONSCulturePerTurnFromCities);
+	lua_pushinteger(L, GetInstance(L)->GetJONSCulturePerTurnFromCitiesTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetJONSCulturePerTurnFromCitiesTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::GetJONSCulturePerTurnFromCitiesTimes100);
 }
 //------------------------------------------------------------------------------
 //int getJONSCulturePerTurnFromExcessHappiness();
 int CvLuaPlayer::lGetJONSCulturePerTurnFromExcessHappiness(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetJONSCulturePerTurnFromExcessHappiness);
+	lua_pushinteger(L, GetInstance(L)->GetJONSCulturePerTurnFromExcessHappinessTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetJONSCulturePerTurnFromExcessHappinessTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::GetJONSCulturePerTurnFromExcessHappinessTimes100);
 }
 //------------------------------------------------------------------------------
 //int getJONSCulturePerTurnFromTraits();
@@ -2492,13 +2535,25 @@ int CvLuaPlayer::lGetCulturePerTurnFromMinor(lua_State* L)
 //int GetCulturePerTurnFromReligion();
 int CvLuaPlayer::lGetCulturePerTurnFromReligion(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetCulturePerTurnFromReligion);
+	lua_pushinteger(L, GetInstance(L)->GetCulturePerTurnFromReligionTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetCulturePerTurnFromReligionTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::GetCulturePerTurnFromReligionTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetCulturePerTurnFromBonusTurns();
 int CvLuaPlayer::lGetCulturePerTurnFromBonusTurns(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetCulturePerTurnFromBonusTurns);
+	lua_pushinteger(L, GetInstance(L)->GetCulturePerTurnFromBonusTurnsTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetCulturePerTurnFromBonusTurnsTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::GetCulturePerTurnFromBonusTurnsTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetCultureCityModifier();
@@ -2511,25 +2566,50 @@ int CvLuaPlayer::lGetCultureCityModifier(lua_State* L)
 //int getJONSCulture();
 int CvLuaPlayer::lGetJONSCulture(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::getJONSCulture);
+	lua_pushinteger(L, GetInstance(L)->getJONSCultureTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetJONSCultureTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::getJONSCultureTimes100);
 }
 //------------------------------------------------------------------------------
 //void setJONSCulture(int iNewValue);
 int CvLuaPlayer::lSetJONSCulture(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::setJONSCulture);
+	GetInstance(L)->setJONSCultureTimes100(lua_tointeger(L, 2) * 100);
+	return 0;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lSetJONSCultureTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::setJONSCultureTimes100);
 }
 //------------------------------------------------------------------------------
 //void changeJONSCulture(int iChange);
 int CvLuaPlayer::lChangeJONSCulture(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::changeJONSCulture);
+	GetInstance(L)->changeJONSCultureTimes100(lua_tointeger(L, 2) * 100);
+	return 0;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lChangeJONSCultureTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::changeJONSCultureTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetJONSCultureEverGenerated();
 int CvLuaPlayer::lGetJONSCultureEverGenerated(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetJONSCultureEverGenerated);
+	lua_pushinteger(L, (int)(GetInstance(L)->GetJONSCultureEverGeneratedTimes100() / 100));
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetJONSCultureEverGeneratedTimes100(lua_State* L)
+{
+	lua_pushnumber(L, (lua_Number)GetInstance(L)->GetJONSCultureEverGeneratedTimes100());
+	return 1;
 }
 //------------------------------------------------------------------------------
 //int GetLastTurnLifetimeCulture();
@@ -2870,31 +2950,61 @@ int CvLuaPlayer::lGetNumGreatWorkSlots(lua_State* L)
 //int GetFaith();
 int CvLuaPlayer::lGetFaith(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetFaith);
+	lua_pushinteger(L, GetInstance(L)->GetFaithTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetFaithTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::GetFaithTimes100);
 }
 //------------------------------------------------------------------------------
 //void SetFaith(int iNewValue);
 int CvLuaPlayer::lSetFaith(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::SetFaith);
+	GetInstance(L)->SetFaithTimes100(lua_tointeger(L, 2) * 100);
+	return 0;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lSetFaithTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::SetFaithTimes100);
 }
 //------------------------------------------------------------------------------
 //void ChangeFaith(int iNewValue);
 int CvLuaPlayer::lChangeFaith(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::ChangeFaith);
+	GetInstance(L)->ChangeFaithTimes100(lua_tointeger(L, 2) * 100);
+	return 0;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lChangeFaithTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::ChangeFaithTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetTotalFaithPerTurn();
 int CvLuaPlayer::lGetTotalFaithPerTurn(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetTotalFaithPerTurn);
+	lua_pushinteger(L, GetInstance(L)->GetTotalFaithPerTurnTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetTotalFaithPerTurnTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::GetTotalFaithPerTurnTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetFaithPerTurnFromCities();
 int CvLuaPlayer::lGetFaithPerTurnFromCities(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvPlayerAI::GetFaithPerTurnFromCities);
+	lua_pushinteger(L, GetInstance(L)->GetFaithPerTurnFromCitiesTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaPlayer::lGetFaithPerTurnFromCitiesTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvPlayerAI::GetFaithPerTurnFromCitiesTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetFaithPerTurnFromMinorCivs();

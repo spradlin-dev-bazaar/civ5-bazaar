@@ -1714,7 +1714,7 @@ bool CvNotifications::IsNotificationExpired(int iIndex)
 		}
 		else
 		{
-			if((GET_PLAYER(m_ePlayer).getJONSCulture() < GET_PLAYER(m_ePlayer).getNextPolicyCost() && GET_PLAYER(m_ePlayer).GetNumFreePolicies() == 0 && GET_PLAYER(m_ePlayer).GetNumFreeTenets() == 0))
+			if((GET_PLAYER(m_ePlayer).getJONSCultureTimes100() < GET_PLAYER(m_ePlayer).getNextPolicyCost() * 100 && GET_PLAYER(m_ePlayer).GetNumFreePolicies() == 0 && GET_PLAYER(m_ePlayer).GetNumFreeTenets() == 0))
 				return true;
 		}
 	}
@@ -1749,7 +1749,7 @@ bool CvNotifications::IsNotificationExpired(int iIndex)
 
 	case NOTIFICATION_POLICY:
 	{
-		if(GET_PLAYER(m_ePlayer).getJONSCulture() < GET_PLAYER(m_ePlayer).getNextPolicyCost() && GET_PLAYER(m_ePlayer).GetNumFreePolicies() == 0 && GET_PLAYER(m_ePlayer).GetNumFreeTenets() == 0)
+		if(GET_PLAYER(m_ePlayer).getJONSCultureTimes100() < GET_PLAYER(m_ePlayer).getNextPolicyCost() * 100 && GET_PLAYER(m_ePlayer).GetNumFreePolicies() == 0 && GET_PLAYER(m_ePlayer).GetNumFreeTenets() == 0)
 		{
 			return true;
 		}
@@ -1792,7 +1792,7 @@ bool CvNotifications::IsNotificationExpired(int iIndex)
 			}
 
 			// if the city has choosen a tile (probably by cycling the cities after the first notification)
-			if (pCity->GetJONSCultureStored() < pCity->GetJONSCultureThreshold()) {
+			if (pCity->GetJONSCultureStoredTimes100() < pCity->GetJONSCultureThreshold() * 100) {
 				// we no longer need the notification
 				return true;
 			}

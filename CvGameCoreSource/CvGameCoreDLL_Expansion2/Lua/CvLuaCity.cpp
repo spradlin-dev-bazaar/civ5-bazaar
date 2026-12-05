@@ -238,8 +238,11 @@ void CvLuaCity::PushMethods(lua_State* L, int t)
 	Method(GetGreatPeopleRateModifier);
 
 	Method(GetJONSCultureStored);
+	Method(GetJONSCultureStoredTimes100);
 	Method(SetJONSCultureStored);
+	Method(SetJONSCultureStoredTimes100);
 	Method(ChangeJONSCultureStored);
+	Method(ChangeJONSCultureStoredTimes100);
 	Method(GetJONSCultureLevel);
 	Method(SetJONSCultureLevel);
 	Method(ChangeJONSCultureLevel);
@@ -247,6 +250,7 @@ void CvLuaCity::PushMethods(lua_State* L, int t)
 	Method(GetJONSCultureThreshold);
 
 	Method(GetJONSCulturePerTurn);
+	Method(GetJONSCulturePerTurnTimes100);
 
 	Method(GetBaseJONSCulturePerTurn);
 	Method(GetJONSCulturePerTurnFromBuildings);
@@ -286,6 +290,7 @@ void CvLuaCity::PushMethods(lua_State* L, int t)
 	Method(GetThemingTooltip);
 
 	Method(GetFaithPerTurn);
+	Method(GetFaithPerTurnTimes100);
 	Method(GetFaithPerTurnFromBuildings);
 	Method(GetFaithPerTurnFromPolicies);
 	Method(GetFaithPerTurnFromTraits);
@@ -1003,7 +1008,7 @@ int CvLuaCity::lGetFaithPurchaseUnitTooltip(lua_State* L)
 	}
 
 	// Not enough faith
-	if(pkCity->GetFaithPurchaseCost(eUnit, true) > GET_PLAYER(pkCity->getOwner()).GetFaith())
+	if(pkCity->GetFaithPurchaseCost(eUnit, true) * 100 > GET_PLAYER(pkCity->getOwner()).GetFaithTimes100())
 	{
 		Localization::String localizedText = Localization::Lookup("TXT_KEY_CANNOT_PURCHASE_NO_FAITH");
 
@@ -1067,7 +1072,7 @@ int CvLuaCity::lGetFaithPurchaseBuildingTooltip(lua_State* L)
 #endif
 
 	// Not enough faith
-	if(pkCity->GetFaithPurchaseCost(eBuilding) > GET_PLAYER(pkCity->getOwner()).GetFaith())
+	if(pkCity->GetFaithPurchaseCost(eBuilding) * 100 > GET_PLAYER(pkCity->getOwner()).GetFaithTimes100())
 	{
 		Localization::String localizedText = Localization::Lookup("TXT_KEY_CANNOT_PURCHASE_NO_FAITH");
 
@@ -2228,19 +2233,37 @@ int CvLuaCity::lGetGreatPeopleRateModifier(lua_State* L)
 //int GetJONSCultureStored() const;
 int CvLuaCity::lGetJONSCultureStored(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvCity::GetJONSCultureStored);
+	lua_pushinteger(L, GetInstance(L)->GetJONSCultureStoredTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaCity::lGetJONSCultureStoredTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvCity::GetJONSCultureStoredTimes100);
 }
 //------------------------------------------------------------------------------
 //void SetJONSCultureStored(int iValue);
 int CvLuaCity::lSetJONSCultureStored(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvCity::SetJONSCultureStored);
+	GetInstance(L)->SetJONSCultureStoredTimes100(lua_tointeger(L, 2) * 100);
+	return 0;
+}
+//------------------------------------------------------------------------------
+int CvLuaCity::lSetJONSCultureStoredTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvCity::SetJONSCultureStoredTimes100);
 }
 //------------------------------------------------------------------------------
 //void ChangeJONSCultureStored(int iChange);
 int CvLuaCity::lChangeJONSCultureStored(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvCity::ChangeJONSCultureStored);
+	GetInstance(L)->ChangeJONSCultureStoredTimes100(lua_tointeger(L, 2) * 100);
+	return 0;
+}
+//------------------------------------------------------------------------------
+int CvLuaCity::lChangeJONSCultureStoredTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvCity::ChangeJONSCultureStoredTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetJONSCultureLevel() const;
@@ -2277,7 +2300,13 @@ int CvLuaCity::lGetJONSCultureThreshold(lua_State* L)
 //int getJONSCulturePerTurn() const;
 int CvLuaCity::lGetJONSCulturePerTurn(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvCity::getJONSCulturePerTurn);
+	lua_pushinteger(L, GetInstance(L)->getJONSCulturePerTurnTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaCity::lGetJONSCulturePerTurnTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvCity::getJONSCulturePerTurnTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetBaseJONSCulturePerTurn() const;
@@ -2505,7 +2534,13 @@ int CvLuaCity::lGetThemingTooltip(lua_State* L)
 //int GetFaithPerTurn() const;
 int CvLuaCity::lGetFaithPerTurn(lua_State* L)
 {
-	return BasicLuaMethod(L, &CvCity::GetFaithPerTurn);
+	lua_pushinteger(L, GetInstance(L)->GetFaithPerTurnTimes100() / 100);
+	return 1;
+}
+//------------------------------------------------------------------------------
+int CvLuaCity::lGetFaithPerTurnTimes100(lua_State* L)
+{
+	return BasicLuaMethod(L, &CvCity::GetFaithPerTurnTimes100);
 }
 //------------------------------------------------------------------------------
 //int GetFaithPerTurnFromBuildings() const;

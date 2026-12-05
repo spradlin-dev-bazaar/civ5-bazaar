@@ -29630,7 +29630,7 @@ class CvCity	size(3100):
 220	| ?$FAutoVariable@HVCvCity@@ m_iNumGreatPeople
 232	| ?$FAutoVariable@HVCvCity@@ m_iBaseGreatPeopleRate
 244	| ?$FAutoVariable@HVCvCity@@ m_iGreatPeopleRateModifier
-256	| ?$FAutoVariable@HVCvCity@@ m_iJONSCultureStored
+256	| ?$FAutoVariable@HVCvCity@@ m_iJONSCultureStoredTimes100
 268	| ?$FAutoVariable@HVCvCity@@ m_iJONSCultureLevel
 280	| ?$FAutoVariable@HVCvCity@@ m_iJONSCulturePerTurnFromBuildings
 292	| ?$FAutoVariable@HVCvCity@@ m_iJONSCulturePerTurnFromPolicies
@@ -29793,7 +29793,7 @@ class CvCityAI	size(3752):
 220	| | ?$FAutoVariable@HVCvCity@@ m_iNumGreatPeople
 232	| | ?$FAutoVariable@HVCvCity@@ m_iBaseGreatPeopleRate
 244	| | ?$FAutoVariable@HVCvCity@@ m_iGreatPeopleRateModifier
-256	| | ?$FAutoVariable@HVCvCity@@ m_iJONSCultureStored
+256	| | ?$FAutoVariable@HVCvCity@@ m_iJONSCultureStoredTimes100
 268	| | ?$FAutoVariable@HVCvCity@@ m_iJONSCultureLevel
 280	| | ?$FAutoVariable@HVCvCity@@ m_iJONSCulturePerTurnFromBuildings
 292	| | ?$FAutoVariable@HVCvCity@@ m_iJONSCulturePerTurnFromPolicies
@@ -34949,755 +34949,755 @@ class CvPathNodeCacheData	size(12):
  8	| iUnitPlotLimit
 	+---
 
-class CvPlayer	size(63260):
+class CvPlayer	size(63264):
 	+---
  0	| {vfptr}
- 4	| ?$FAutoArchiveClassContainer@VCvPlayer@@ m_syncArchive
-40	| ?$FAutoVariable@W4PlayerTypes@@VCvPlayer@@ m_eID
-52	| ?$FAutoVariable@W4LeaderHeadTypes@@VCvPlayer@@ m_ePersonalityType
-64	| ?$FAutoVariable@HVCvPlayer@@ m_iStartingX
-76	| ?$FAutoVariable@HVCvPlayer@@ m_iStartingY
-88	| ?$FAutoVariable@HVCvPlayer@@ m_iTotalPopulation
-100	| ?$FAutoVariable@HVCvPlayer@@ m_iTotalLand
-112	| ?$FAutoVariable@HVCvPlayer@@ m_iTotalLandScored
-124	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulturePerTurnForFree
-136	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulturePerTurnFromMinorCivs
-148	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCultureCityModifier
-160	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulture
-172	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCultureEverGenerated
+ 8	| ?$FAutoArchiveClassContainer@VCvPlayer@@ m_syncArchive
+44	| ?$FAutoVariable@W4PlayerTypes@@VCvPlayer@@ m_eID
+56	| ?$FAutoVariable@W4LeaderHeadTypes@@VCvPlayer@@ m_ePersonalityType
+68	| ?$FAutoVariable@HVCvPlayer@@ m_iStartingX
+80	| ?$FAutoVariable@HVCvPlayer@@ m_iStartingY
+92	| ?$FAutoVariable@HVCvPlayer@@ m_iTotalPopulation
+104	| ?$FAutoVariable@HVCvPlayer@@ m_iTotalLand
+116	| ?$FAutoVariable@HVCvPlayer@@ m_iTotalLandScored
+128	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulturePerTurnForFree
+140	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulturePerTurnFromMinorCivs
+152	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCultureCityModifier
+164	| ?$FAutoVariable@HVCvPlayer@@ m_iJONSCultureTimes100
+176	| m_lJONSCultureEverGeneratedTimes100
 184	| ?$FAutoVariable@HVCvPlayer@@ m_iCulturePerWonder
 196	| ?$FAutoVariable@HVCvPlayer@@ m_iCultureWonderMultiplier
 208	| ?$FAutoVariable@HVCvPlayer@@ m_iCulturePerTechResearched
-220	| m_iFaith
-224	| m_iFaithEverGenerated
-228	| ?$FAutoVariable@HVCvPlayer@@ m_iHappiness
-240	| ?$FAutoVariable@HVCvPlayer@@ m_iUprisingCounter
-252	| ?$FAutoVariable@HVCvPlayer@@ m_iExtraHappinessPerLuxury
-264	| ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessFromUnits
-276	| ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessFromUnitsMod
-288	| ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessMod
-300	| ?$FAutoVariable@HVCvPlayer@@ m_iCityCountUnhappinessMod
-312	| ?$FAutoVariable@HVCvPlayer@@ m_iOccupiedPopulationUnhappinessMod
-324	| ?$FAutoVariable@HVCvPlayer@@ m_iCapitalUnhappinessMod
-336	| ?$FAutoVariable@HVCvPlayer@@ m_iCityRevoltCounter
-348	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerGarrisonedUnitCount
-360	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerTradeRouteCount
-372	| m_iHappinessPerXPopulation
-376	| m_iHappinessFromLeagues
-380	| ?$FAutoVariable@HVCvPlayer@@ m_iSpecialPolicyBuildingHappiness
-392	| ?$FAutoVariable@HVCvPlayer@@ m_iWoundedUnitDamageMod
-404	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitUpgradeCostMod
-416	| ?$FAutoVariable@HVCvPlayer@@ m_iBarbarianCombatBonus
-428	| ?$FAutoVariable@HVCvPlayer@@ m_iAlwaysSeeBarbCampsCount
-440	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessFromBuildings
-452	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerCity
-464	| m_iHappinessPerXPolicies
-468	| m_iEspionageModifier
-472	| m_iSpyStartingRank
-476	| m_iConversionModifier
-480	| m_iExtraLeagueVotes
-484	| ?$FAutoVariable@HVCvPlayer@@ m_iAdvancedStartPoints
-496	| ?$FAutoVariable@HVCvPlayer@@ m_iAttackBonusTurns
-508	| m_iCultureBonusTurns
-512	| m_iTourismBonusTurns
-516	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeProgressMeter
-528	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeMeterMod
-540	| ?$FAutoVariable@HVCvPlayer@@ m_iNumGoldenAges
-552	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeTurns
-564	| ?$FAutoVariable@HVCvPlayer@@ m_iNumUnitGoldenAges
-576	| ?$FAutoVariable@HVCvPlayer@@ m_iStrikeTurns
-588	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeModifier
-600	| m_iFreeGreatPeopleCreated
-604	| m_iFreeGreatGeneralsCreated
-608	| m_iFreeGreatAdmiralsCreated
-612	| m_iFreeGreatMerchantsCreated
-616	| m_iFreeGreatScientistsCreated
-620	| m_iFreeGreatEngineersCreated
-624	| m_iFreeGreatWritersCreated
-628	| m_iFreeGreatArtistsCreated
-632	| m_iFreeGreatMusiciansCreated
-636	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleCreated
-648	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralsCreated
-660	| m_iGreatAdmiralsCreated
-664	| m_iGreatMerchantsCreated
-668	| m_iGreatScientistsCreated
-672	| m_iGreatEngineersCreated
-676	| m_iGreatWritersCreated
-680	| m_iGreatArtistsCreated
-684	| m_iGreatMusiciansCreated
-688	| m_iMerchantsFromFaith
-692	| m_iScientistsFromFaith
-696	| m_iWritersFromFaith
-700	| m_iArtistsFromFaith
-704	| m_iMusiciansFromFaith
-708	| m_iGeneralsFromFaith
-712	| m_iAdmiralsFromFaith
-716	| m_iEngineersFromFaith
-720	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleThresholdModifier
-732	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralsThresholdModifier
-744	| m_iGreatAdmiralsThresholdModifier
-748	| m_iGreatGeneralCombatBonus
-752	| ?$FAutoVariable@HVCvPlayer@@ m_iAnarchyNumTurns
-764	| ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostModifier
-776	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleRateModifier
-788	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleRateModFromBldgs
-800	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralRateModifier
-812	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralRateModFromBldgs
-824	| ?$FAutoVariable@HVCvPlayer@@ m_iDomesticGreatGeneralRateModifier
-836	| ?$FAutoVariable@HVCvPlayer@@ m_iDomesticGreatGeneralRateModFromBldgs
-848	| m_iGreatAdmiralRateModifier
-852	| m_iGreatWriterRateModifier
-856	| m_iGreatArtistRateModifier
-860	| m_iGreatMusicianRateModifier
-864	| m_iGreatMerchantRateModifier
-868	| m_iGreatScientistRateModifier
-872	| m_iGreatScientistBeakerModifier
-876	| m_iGreatEngineerRateModifier
-880	| m_iGreatPersonExpendGold
-884	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxGlobalBuildingProductionModifier
-896	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxTeamBuildingProductionModifier
-908	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxPlayerBuildingProductionModifier
-920	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperience
-932	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperienceFromBldgs
-944	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperienceFromMinors
-956	| ?$FAutoVariable@HVCvPlayer@@ m_iFeatureProductionModifier
-968	| ?$FAutoVariable@HVCvPlayer@@ m_iWorkerSpeedModifier
-980	| ?$FAutoVariable@HVCvPlayer@@ m_iImprovementCostModifier
-992	| ?$FAutoVariable@HVCvPlayer@@ m_iImprovementUpgradeRateModifier
-1004	| ?$FAutoVariable@HVCvPlayer@@ m_iSpecialistProductionModifier
-1016	| ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryProductionModifier
-1028	| ?$FAutoVariable@HVCvPlayer@@ m_iSpaceProductionModifier
-1040	| ?$FAutoVariable@HVCvPlayer@@ m_iCityDefenseModifier
-1052	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitFortificationModifier
-1064	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitBaseHealModifier
-1076	| ?$FAutoVariable@HVCvPlayer@@ m_iWonderProductionModifier
-1088	| ?$FAutoVariable@HVCvPlayer@@ m_iSettlerProductionModifier
-1100	| ?$FAutoVariable@HVCvPlayer@@ m_iCapitalSettlerProductionModifier
-1112	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitProductionMaintenanceMod
-1124	| ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostBuildingModifier
-1136	| ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostMinorCivModifier
-1148	| m_iInfluenceSpreadModifier
-1152	| m_iExtraVotesPerDiplomat
-1156	| ?$FAutoVariable@HVCvPlayer@@ m_iNumNukeUnits
-1168	| ?$FAutoVariable@HVCvPlayer@@ m_iNumOutsideUnits
-1180	| ?$FAutoVariable@HVCvPlayer@@ m_iBaseFreeUnits
-1192	| ?$FAutoVariable@HVCvPlayer@@ m_iBaseFreeMilitaryUnits
-1204	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeUnitsPopulationPercent
-1216	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeMilitaryUnitsPopulationPercent
-1228	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldPerUnit
-1240	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldPerMilitaryUnit
-1252	| ?$FAutoVariable@HVCvPlayer@@ m_iRouteGoldMaintenanceMod
-1264	| ?$FAutoVariable@HVCvPlayer@@ m_iBuildingGoldMaintenanceMod
-1276	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitGoldMaintenanceMod
-1288	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitSupplyMod
-1300	| ?$FAutoVariable@HVCvPlayer@@ m_iExtraUnitCost
-1312	| ?$FAutoVariable@HVCvPlayer@@ m_iNumMilitaryUnits
-1324	| ?$FAutoVariable@HVCvPlayer@@ m_iHappyPerMilitaryUnit
-1336	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessToCulture
-1348	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessToScience
-1360	| ?$FAutoVariable@HVCvPlayer@@ m_iHalfSpecialistUnhappinessCount
-1372	| ?$FAutoVariable@HVCvPlayer@@ m_iHalfSpecialistFoodCount
-1384	| ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryFoodProductionCount
-1396	| m_iGoldenAgeCultureBonusDisabledCount
-1400	| m_iSecondReligionPantheonCount
-1404	| m_iEnablesSSPartHurryCount
-1408	| m_iEnablesSSPartPurchaseCount
-1412	| ?$FAutoVariable@HVCvPlayer@@ m_iConscriptCount
-1424	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxConscript
-1436	| ?$FAutoVariable@HVCvPlayer@@ m_iHighestUnitLevel
-1448	| ?$FAutoVariable@HVCvPlayer@@ m_iOverflowResearch
-1460	| ?$FAutoVariable@HVCvPlayer@@ m_iExpModifier
-1472	| ?$FAutoVariable@HVCvPlayer@@ m_iExpInBorderModifier
-1484	| ?$FAutoVariable@HVCvPlayer@@ m_iLevelExperienceModifier
-1496	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorQuestFriendshipMod
-1508	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorGoldFriendshipMod
-1520	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorFriendshipMinimum
-1532	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorFriendshipDecayMod
-1544	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorScienceAlliesCount
-1556	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorResourceBonusCount
-1568	| m_iAbleToAnnexCityStatesCount
-1572	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeSpecialist
-1584	| ?$FAutoVariable@HVCvPlayer@@ m_iCultureBombTimer
-1596	| ?$FAutoVariable@HVCvPlayer@@ m_iConversionTimer
-1608	| ?$FAutoVariable@HVCvPlayer@@ m_iCapitalCityID
-1620	| ?$FAutoVariable@HVCvPlayer@@ m_iCitiesLost
-1632	| ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryMight
-1644	| ?$FAutoVariable@HVCvPlayer@@ m_iEconomicMight
-1656	| ?$FAutoVariable@HVCvPlayer@@ m_iTurnMightRecomputed
-1668	| ?$FAutoVariable@HVCvPlayer@@ m_iNewCityExtraPopulation
-1680	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeFoodBox
-1692	| ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore1
-1704	| ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore2
-1716	| ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore3
-1728	| ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore4
-1740	| ?$FAutoVariable@HVCvPlayer@@ m_iScoreFromFutureTech
-1752	| ?$FAutoVariable@HVCvPlayer@@ m_iCombatExperience
-1764	| m_iLifetimeCombatExperience
-1768	| m_iNavalCombatExperience
-1772	| m_iCombatExperienceTimes100
-1776	| m_iLifetimeCombatExperienceTimes100
-1780	| m_iNavalCombatExperienceTimes100
-1784	| m_iBorderObstacleCount
-1788	| ?$FAutoVariable@HVCvPlayer@@ m_iPopRushHurryCount
-1800	| ?$FAutoVariable@HVCvPlayer@@ m_iTotalImprovementsBuilt
-1812	| ?$FAutoVariable@HVCvPlayer@@ m_iNextOperationID
-1824	| ?$FAutoVariable@HVCvPlayer@@ m_iCostNextPolicy
-1836	| ?$FAutoVariable@HVCvPlayer@@ m_iNumBuilders
-1848	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxNumBuilders
-1860	| ?$FAutoVariable@HVCvPlayer@@ m_iCityStrengthMod
-1872	| ?$FAutoVariable@HVCvPlayer@@ m_iCityGrowthMod
-1884	| ?$FAutoVariable@HVCvPlayer@@ m_iCapitalGrowthMod
-1896	| ?$FAutoVariable@HVCvPlayer@@ m_iNumPlotsBought
-1908	| ?$FAutoVariable@HVCvPlayer@@ m_iPlotGoldCostMod
-1920	| m_iCityWorkingChange
-1924	| m_iCityAutomatonWorkersChange
-1928	| ?$FAutoVariable@HVCvPlayer@@ m_iPlotCultureCostModifier
-1940	| m_iPlotCultureExponentModifier
-1944	| m_iNumCitiesPolicyCostDiscount
-1948	| m_iGarrisonedCityRangeStrikeModifier
-1952	| m_iGarrisonFreeMaintenanceCount
-1956	| m_iNumCitiesFreeCultureBuilding
-1960	| m_iNumCitiesFreeFoodBuilding
-1964	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitPurchaseCostModifier
-1976	| ?$FAutoVariable@HVCvPlayer@@ m_iAllFeatureProduction
-1988	| ?$FAutoVariable@HVCvPlayer@@ m_iCityDistanceHighwaterMark
-2000	| ?$FAutoVariable@HVCvPlayer@@ m_iOriginalCapitalX
-2012	| ?$FAutoVariable@HVCvPlayer@@ m_iOriginalCapitalY
-2024	| ?$FAutoVariable@HVCvPlayer@@ m_iNumWonders
-2036	| ?$FAutoVariable@HVCvPlayer@@ m_iNumPolicies
-2048	| ?$FAutoVariable@HVCvPlayer@@ m_iNumGreatPeople
-2060	| ?$FAutoVariable@HVCvPlayer@@ m_iCityConnectionHappiness
-2072	| ?$FAutoVariable@HVCvPlayer@@ m_iHolyCityID
-2084	| ?$FAutoVariable@HVCvPlayer@@ m_iTurnsSinceSettledLastCity
-2096	| ?$FAutoVariable@HVCvPlayer@@ m_iNumNaturalWondersDiscoveredInArea
-2108	| ?$FAutoVariable@HVCvPlayer@@ m_iStrategicResourceMod
-2120	| ?$FAutoVariable@HVCvPlayer@@ m_iSpecialistCultureChange
-2132	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleSpawnCounter
-2144	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeTechCount
-2156	| m_iMedianTechPercentage
-2160	| ?$FAutoVariable@HVCvPlayer@@ m_iNumFreePolicies
-2172	| ?$FAutoVariable@HVCvPlayer@@ m_iNumFreePoliciesEver
-2184	| m_iNumFreeTenets
-2188	| m_iMaxEffectiveCities
-2192	| m_iLastSliceMoved
-2196	| ?$FAutoVariable@IVCvPlayer@@ m_uiStartTime
-2208	| ?$FAutoVariable@_NVCvPlayer@@ m_bHasBetrayedMinorCiv
-2220	| ?$FAutoVariable@_NVCvPlayer@@ m_bAlive
-2232	| ?$FAutoVariable@_NVCvPlayer@@ m_bEverAlive
-2244	| m_bBeingResurrected
+220	| m_iFaithTimes100
+224	| m_lFaithEverGeneratedTimes100
+232	| ?$FAutoVariable@HVCvPlayer@@ m_iHappiness
+244	| ?$FAutoVariable@HVCvPlayer@@ m_iUprisingCounter
+256	| ?$FAutoVariable@HVCvPlayer@@ m_iExtraHappinessPerLuxury
+268	| ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessFromUnits
+280	| ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessFromUnitsMod
+292	| ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessMod
+304	| ?$FAutoVariable@HVCvPlayer@@ m_iCityCountUnhappinessMod
+316	| ?$FAutoVariable@HVCvPlayer@@ m_iOccupiedPopulationUnhappinessMod
+328	| ?$FAutoVariable@HVCvPlayer@@ m_iCapitalUnhappinessMod
+340	| ?$FAutoVariable@HVCvPlayer@@ m_iCityRevoltCounter
+352	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerGarrisonedUnitCount
+364	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerTradeRouteCount
+376	| m_iHappinessPerXPopulation
+380	| m_iHappinessFromLeagues
+384	| ?$FAutoVariable@HVCvPlayer@@ m_iSpecialPolicyBuildingHappiness
+396	| ?$FAutoVariable@HVCvPlayer@@ m_iWoundedUnitDamageMod
+408	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitUpgradeCostMod
+420	| ?$FAutoVariable@HVCvPlayer@@ m_iBarbarianCombatBonus
+432	| ?$FAutoVariable@HVCvPlayer@@ m_iAlwaysSeeBarbCampsCount
+444	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessFromBuildings
+456	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerCity
+468	| m_iHappinessPerXPolicies
+472	| m_iEspionageModifier
+476	| m_iSpyStartingRank
+480	| m_iConversionModifier
+484	| m_iExtraLeagueVotes
+488	| ?$FAutoVariable@HVCvPlayer@@ m_iAdvancedStartPoints
+500	| ?$FAutoVariable@HVCvPlayer@@ m_iAttackBonusTurns
+512	| m_iCultureBonusTurns
+516	| m_iTourismBonusTurns
+520	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeProgressMeter
+532	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeMeterMod
+544	| ?$FAutoVariable@HVCvPlayer@@ m_iNumGoldenAges
+556	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeTurns
+568	| ?$FAutoVariable@HVCvPlayer@@ m_iNumUnitGoldenAges
+580	| ?$FAutoVariable@HVCvPlayer@@ m_iStrikeTurns
+592	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeModifier
+604	| m_iFreeGreatPeopleCreated
+608	| m_iFreeGreatGeneralsCreated
+612	| m_iFreeGreatAdmiralsCreated
+616	| m_iFreeGreatMerchantsCreated
+620	| m_iFreeGreatScientistsCreated
+624	| m_iFreeGreatEngineersCreated
+628	| m_iFreeGreatWritersCreated
+632	| m_iFreeGreatArtistsCreated
+636	| m_iFreeGreatMusiciansCreated
+640	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleCreated
+652	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralsCreated
+664	| m_iGreatAdmiralsCreated
+668	| m_iGreatMerchantsCreated
+672	| m_iGreatScientistsCreated
+676	| m_iGreatEngineersCreated
+680	| m_iGreatWritersCreated
+684	| m_iGreatArtistsCreated
+688	| m_iGreatMusiciansCreated
+692	| m_iMerchantsFromFaith
+696	| m_iScientistsFromFaith
+700	| m_iWritersFromFaith
+704	| m_iArtistsFromFaith
+708	| m_iMusiciansFromFaith
+712	| m_iGeneralsFromFaith
+716	| m_iAdmiralsFromFaith
+720	| m_iEngineersFromFaith
+724	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleThresholdModifier
+736	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralsThresholdModifier
+748	| m_iGreatAdmiralsThresholdModifier
+752	| m_iGreatGeneralCombatBonus
+756	| ?$FAutoVariable@HVCvPlayer@@ m_iAnarchyNumTurns
+768	| ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostModifier
+780	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleRateModifier
+792	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleRateModFromBldgs
+804	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralRateModifier
+816	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralRateModFromBldgs
+828	| ?$FAutoVariable@HVCvPlayer@@ m_iDomesticGreatGeneralRateModifier
+840	| ?$FAutoVariable@HVCvPlayer@@ m_iDomesticGreatGeneralRateModFromBldgs
+852	| m_iGreatAdmiralRateModifier
+856	| m_iGreatWriterRateModifier
+860	| m_iGreatArtistRateModifier
+864	| m_iGreatMusicianRateModifier
+868	| m_iGreatMerchantRateModifier
+872	| m_iGreatScientistRateModifier
+876	| m_iGreatScientistBeakerModifier
+880	| m_iGreatEngineerRateModifier
+884	| m_iGreatPersonExpendGold
+888	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxGlobalBuildingProductionModifier
+900	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxTeamBuildingProductionModifier
+912	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxPlayerBuildingProductionModifier
+924	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperience
+936	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperienceFromBldgs
+948	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperienceFromMinors
+960	| ?$FAutoVariable@HVCvPlayer@@ m_iFeatureProductionModifier
+972	| ?$FAutoVariable@HVCvPlayer@@ m_iWorkerSpeedModifier
+984	| ?$FAutoVariable@HVCvPlayer@@ m_iImprovementCostModifier
+996	| ?$FAutoVariable@HVCvPlayer@@ m_iImprovementUpgradeRateModifier
+1008	| ?$FAutoVariable@HVCvPlayer@@ m_iSpecialistProductionModifier
+1020	| ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryProductionModifier
+1032	| ?$FAutoVariable@HVCvPlayer@@ m_iSpaceProductionModifier
+1044	| ?$FAutoVariable@HVCvPlayer@@ m_iCityDefenseModifier
+1056	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitFortificationModifier
+1068	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitBaseHealModifier
+1080	| ?$FAutoVariable@HVCvPlayer@@ m_iWonderProductionModifier
+1092	| ?$FAutoVariable@HVCvPlayer@@ m_iSettlerProductionModifier
+1104	| ?$FAutoVariable@HVCvPlayer@@ m_iCapitalSettlerProductionModifier
+1116	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitProductionMaintenanceMod
+1128	| ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostBuildingModifier
+1140	| ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostMinorCivModifier
+1152	| m_iInfluenceSpreadModifier
+1156	| m_iExtraVotesPerDiplomat
+1160	| ?$FAutoVariable@HVCvPlayer@@ m_iNumNukeUnits
+1172	| ?$FAutoVariable@HVCvPlayer@@ m_iNumOutsideUnits
+1184	| ?$FAutoVariable@HVCvPlayer@@ m_iBaseFreeUnits
+1196	| ?$FAutoVariable@HVCvPlayer@@ m_iBaseFreeMilitaryUnits
+1208	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeUnitsPopulationPercent
+1220	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeMilitaryUnitsPopulationPercent
+1232	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldPerUnit
+1244	| ?$FAutoVariable@HVCvPlayer@@ m_iGoldPerMilitaryUnit
+1256	| ?$FAutoVariable@HVCvPlayer@@ m_iRouteGoldMaintenanceMod
+1268	| ?$FAutoVariable@HVCvPlayer@@ m_iBuildingGoldMaintenanceMod
+1280	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitGoldMaintenanceMod
+1292	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitSupplyMod
+1304	| ?$FAutoVariable@HVCvPlayer@@ m_iExtraUnitCost
+1316	| ?$FAutoVariable@HVCvPlayer@@ m_iNumMilitaryUnits
+1328	| ?$FAutoVariable@HVCvPlayer@@ m_iHappyPerMilitaryUnit
+1340	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessToCulture
+1352	| ?$FAutoVariable@HVCvPlayer@@ m_iHappinessToScience
+1364	| ?$FAutoVariable@HVCvPlayer@@ m_iHalfSpecialistUnhappinessCount
+1376	| ?$FAutoVariable@HVCvPlayer@@ m_iHalfSpecialistFoodCount
+1388	| ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryFoodProductionCount
+1400	| m_iGoldenAgeCultureBonusDisabledCount
+1404	| m_iSecondReligionPantheonCount
+1408	| m_iEnablesSSPartHurryCount
+1412	| m_iEnablesSSPartPurchaseCount
+1416	| ?$FAutoVariable@HVCvPlayer@@ m_iConscriptCount
+1428	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxConscript
+1440	| ?$FAutoVariable@HVCvPlayer@@ m_iHighestUnitLevel
+1452	| ?$FAutoVariable@HVCvPlayer@@ m_iOverflowResearch
+1464	| ?$FAutoVariable@HVCvPlayer@@ m_iExpModifier
+1476	| ?$FAutoVariable@HVCvPlayer@@ m_iExpInBorderModifier
+1488	| ?$FAutoVariable@HVCvPlayer@@ m_iLevelExperienceModifier
+1500	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorQuestFriendshipMod
+1512	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorGoldFriendshipMod
+1524	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorFriendshipMinimum
+1536	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorFriendshipDecayMod
+1548	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorScienceAlliesCount
+1560	| ?$FAutoVariable@HVCvPlayer@@ m_iMinorResourceBonusCount
+1572	| m_iAbleToAnnexCityStatesCount
+1576	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeSpecialist
+1588	| ?$FAutoVariable@HVCvPlayer@@ m_iCultureBombTimer
+1600	| ?$FAutoVariable@HVCvPlayer@@ m_iConversionTimer
+1612	| ?$FAutoVariable@HVCvPlayer@@ m_iCapitalCityID
+1624	| ?$FAutoVariable@HVCvPlayer@@ m_iCitiesLost
+1636	| ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryMight
+1648	| ?$FAutoVariable@HVCvPlayer@@ m_iEconomicMight
+1660	| ?$FAutoVariable@HVCvPlayer@@ m_iTurnMightRecomputed
+1672	| ?$FAutoVariable@HVCvPlayer@@ m_iNewCityExtraPopulation
+1684	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeFoodBox
+1696	| ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore1
+1708	| ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore2
+1720	| ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore3
+1732	| ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore4
+1744	| ?$FAutoVariable@HVCvPlayer@@ m_iScoreFromFutureTech
+1756	| ?$FAutoVariable@HVCvPlayer@@ m_iCombatExperience
+1768	| m_iLifetimeCombatExperience
+1772	| m_iNavalCombatExperience
+1776	| m_iCombatExperienceTimes100
+1780	| m_iLifetimeCombatExperienceTimes100
+1784	| m_iNavalCombatExperienceTimes100
+1788	| m_iBorderObstacleCount
+1792	| ?$FAutoVariable@HVCvPlayer@@ m_iPopRushHurryCount
+1804	| ?$FAutoVariable@HVCvPlayer@@ m_iTotalImprovementsBuilt
+1816	| ?$FAutoVariable@HVCvPlayer@@ m_iNextOperationID
+1828	| ?$FAutoVariable@HVCvPlayer@@ m_iCostNextPolicy
+1840	| ?$FAutoVariable@HVCvPlayer@@ m_iNumBuilders
+1852	| ?$FAutoVariable@HVCvPlayer@@ m_iMaxNumBuilders
+1864	| ?$FAutoVariable@HVCvPlayer@@ m_iCityStrengthMod
+1876	| ?$FAutoVariable@HVCvPlayer@@ m_iCityGrowthMod
+1888	| ?$FAutoVariable@HVCvPlayer@@ m_iCapitalGrowthMod
+1900	| ?$FAutoVariable@HVCvPlayer@@ m_iNumPlotsBought
+1912	| ?$FAutoVariable@HVCvPlayer@@ m_iPlotGoldCostMod
+1924	| m_iCityWorkingChange
+1928	| m_iCityAutomatonWorkersChange
+1932	| ?$FAutoVariable@HVCvPlayer@@ m_iPlotCultureCostModifier
+1944	| m_iPlotCultureExponentModifier
+1948	| m_iNumCitiesPolicyCostDiscount
+1952	| m_iGarrisonedCityRangeStrikeModifier
+1956	| m_iGarrisonFreeMaintenanceCount
+1960	| m_iNumCitiesFreeCultureBuilding
+1964	| m_iNumCitiesFreeFoodBuilding
+1968	| ?$FAutoVariable@HVCvPlayer@@ m_iUnitPurchaseCostModifier
+1980	| ?$FAutoVariable@HVCvPlayer@@ m_iAllFeatureProduction
+1992	| ?$FAutoVariable@HVCvPlayer@@ m_iCityDistanceHighwaterMark
+2004	| ?$FAutoVariable@HVCvPlayer@@ m_iOriginalCapitalX
+2016	| ?$FAutoVariable@HVCvPlayer@@ m_iOriginalCapitalY
+2028	| ?$FAutoVariable@HVCvPlayer@@ m_iNumWonders
+2040	| ?$FAutoVariable@HVCvPlayer@@ m_iNumPolicies
+2052	| ?$FAutoVariable@HVCvPlayer@@ m_iNumGreatPeople
+2064	| ?$FAutoVariable@HVCvPlayer@@ m_iCityConnectionHappiness
+2076	| ?$FAutoVariable@HVCvPlayer@@ m_iHolyCityID
+2088	| ?$FAutoVariable@HVCvPlayer@@ m_iTurnsSinceSettledLastCity
+2100	| ?$FAutoVariable@HVCvPlayer@@ m_iNumNaturalWondersDiscoveredInArea
+2112	| ?$FAutoVariable@HVCvPlayer@@ m_iStrategicResourceMod
+2124	| ?$FAutoVariable@HVCvPlayer@@ m_iSpecialistCultureChange
+2136	| ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleSpawnCounter
+2148	| ?$FAutoVariable@HVCvPlayer@@ m_iFreeTechCount
+2160	| m_iMedianTechPercentage
+2164	| ?$FAutoVariable@HVCvPlayer@@ m_iNumFreePolicies
+2176	| ?$FAutoVariable@HVCvPlayer@@ m_iNumFreePoliciesEver
+2188	| m_iNumFreeTenets
+2192	| m_iMaxEffectiveCities
+2196	| m_iLastSliceMoved
+2200	| ?$FAutoVariable@IVCvPlayer@@ m_uiStartTime
+2212	| ?$FAutoVariable@_NVCvPlayer@@ m_bHasBetrayedMinorCiv
+2224	| ?$FAutoVariable@_NVCvPlayer@@ m_bAlive
+2236	| ?$FAutoVariable@_NVCvPlayer@@ m_bEverAlive
+2248	| m_bBeingResurrected
   	| <alignment member> (size=3)
-2248	| ?$FAutoVariable@_NVCvPlayer@@ m_bTurnActive
-2260	| ?$FAutoVariable@_NVCvPlayer@@ m_bAutoMoves
-2272	| m_bProcessedAutoMoves
+2252	| ?$FAutoVariable@_NVCvPlayer@@ m_bTurnActive
+2264	| ?$FAutoVariable@_NVCvPlayer@@ m_bAutoMoves
+2276	| m_bProcessedAutoMoves
   	| <alignment member> (size=3)
-2276	| ?$FAutoVariable@_NVCvPlayer@@ m_bEndTurn
-2288	| m_bDynamicTurnsSimultMode
+2280	| ?$FAutoVariable@_NVCvPlayer@@ m_bEndTurn
+2292	| m_bDynamicTurnsSimultMode
   	| <alignment member> (size=3)
-2292	| ?$FAutoVariable@_NVCvPlayer@@ m_bPbemNewTurn
-2304	| ?$FAutoVariable@_NVCvPlayer@@ m_bExtendedGame
-2316	| ?$FAutoVariable@_NVCvPlayer@@ m_bFoundedFirstCity
-2328	| m_iNumCitiesFounded
-2332	| ?$FAutoVariable@_NVCvPlayer@@ m_bStrike
-2344	| ?$FAutoVariable@_NVCvPlayer@@ m_bCramped
-2356	| ?$FAutoVariable@_NVCvPlayer@@ m_bLostCapital
-2368	| PlayerTypes m_eConqueror
-2372	| ?$FAutoVariable@_NVCvPlayer@@ m_bHasAdoptedStateReligion
-2384	| ?$FAutoVariable@_NVCvPlayer@@ m_bAlliesGreatPersonBiasApplied
-2396	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCityYieldChange
-2436	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCoastalCityYieldChange
-2476	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldChange
-2516	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldPerPopChange
-2556	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiSeaPlotYield
-2596	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiYieldRateModifier
-2636	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldRateModifier
-2676	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiExtraYieldThreshold
-2716	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiSpecialistExtraYield
-2756	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiProximityToPlayer
-2796	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiResearchAgreementCounter
-2836	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiIncomingUnitTypes
-2876	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiIncomingUnitCountdowns
-2916	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiMinorFriendshipAnchors
-2956	| ?$vector@HV?$allocator@H@std@@ m_aiSiphonLuxuryCount
-2972	| ?$vector@HV?$allocator@H@std@@ m_aiGreatWorkYieldChange
-2988	| ?$FAutoVariable@V?$vector@U?$pair@IH@std@@V?$allocator@U?$pair@IH@std@@@2@@std@@VCvPlayer@@ m_aOptions
-3028	| ?$FAutoVariable@VCvString@@VCvPlayer@@ m_strReligionKey
-3064	| ?$FAutoVariable@VCvString@@VCvPlayer@@ m_strScriptData
-3100	| CvString m_strEmbarkedGraphicOverride
-3128	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiNumResourceUsed
-3168	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiNumResourceTotal
-3208	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceGiftedToMinors
-3248	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceExport
-3288	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceImport
-3328	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceFromMinors
-3368	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourcesSiphoned
-3408	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiImprovementCount
-3448	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiFreeBuildingCount
-3488	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiFreePromotionCount
-3528	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitCombatProductionModifiers
-3568	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitCombatFreeExperiences
-3608	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitClassCount
-3648	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitClassMaking
-3688	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiBuildingClassCount
-3728	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiBuildingClassMaking
-3768	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiProjectMaking
-3808	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiHurryCount
-3848	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiHurryModifier
-3888	| ?$FAutoVariable@V?$vector@_NV?$allocator@_N@std@@@std@@VCvPlayer@@ m_pabLoyalMember
-3932	| ?$FAutoVariable@V?$vector@_NV?$allocator@_N@std@@@std@@VCvPlayer@@ m_pabGetsScienceFromPlayer
-3976	| ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiSpecialistExtraYield
-4016	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiPlotYieldChange
-4032	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiFeatureYieldChange
-4048	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiResourceYieldChange
-4064	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiTerrainYieldChange
-4080	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiTradeRouteYieldChange
-4096	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiSpecialistYieldChange
-4112	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiGreatPersonExpendedYield
-4128	| ?$vector@HV?$allocator@H@std@@ m_piGoldenAgeGreatPersonRateModifier
-4144	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiUnimprovedFeatureYieldChange
-4160	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiCityYieldFromUnimprovedFeature
-4176	| ?$vector@HV?$allocator@H@std@@ m_piYieldFromKills
-4192	| ?$vector@HV?$allocator@H@std@@ m_piYieldFromBarbarianKills
-4208	| ?$vector@HV?$allocator@H@std@@ m_piYieldChangeTradeRoute
-4224	| ?$vector@HV?$allocator@H@std@@ m_piYieldChangesNaturalWonder
-4240	| ?$vector@HV?$allocator@H@std@@ m_piYieldChangeWorldWonder
-4256	| ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppiBuildingClassYieldChange
-4296	| ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiImprovementYieldChange
-4336	| ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiBuildingClassYieldMod
-4376	| CvUnitCycler m_UnitCycle
-4396	| ?$FAutoVariable@_NVCvPlayer@@ m_bEverPoppedGoody
-4408	| ?$FAutoVariable@_NVCvPlayer@@ m_bEverTrainedBuilder
-4420	| EndTurnBlockingTypes m_eEndTurnBlockingType
-4424	| m_iEndTurnBlockingNotificationIndex
-4428	| ?$CLinkList@W4TechTypes@@ m_researchQueue
-4444	| ?$CLinkList@VCvString@@ m_cityNames
-4460	| ?$FFreeListTrashArray@VCvCityAI@@ m_cities
-4488	| ?$FFreeListTrashArray@VCvUnit@@ m_units
-4516	| ?$FFreeListTrashArray@VCvArmyAI@@ m_armyAIs
-4544	| ?$map@HPAVCvAIOperation@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHPAVCvAIOperation@@@std@@@3@ m_AIOperations
-4556	| iterator m_CurrentOperation
-4560	| ?$vector@U?$pair@HW4PlayerVoteTypes@@@std@@V?$allocator@U?$pair@HW4PlayerVoteTypes@@@std@@@2@ m_aVote
-4576	| ?$vector@U?$pair@W4UnitClassTypes@@H@std@@V?$allocator@U?$pair@W4UnitClassTypes@@H@std@@@2@ m_aUnitExtraCosts
-4592	| ?$vector@VCvString@@V?$allocator@VCvString@@@std@@ m_ReplayDataSets
-4608	| ?$vector@V?$map@IHU?$less@I@std@@V?$allocator@U?$pair@$$CBIH@std@@@2@@std@@V?$allocator@V?$map@IHU?$less@I@std@@V?$allocator@U?$pair@$$CBIH@std@@@2@@std@@@2@ m_ReplayDataSetValues
-4624	| m_pDangerPlots
-4628	| m_pPlayerPolicies
-4632	| m_pEconomicAI
-4636	| m_pMilitaryAI
-4640	| m_pCitySpecializationAI
-4644	| m_pWonderProductionAI
-4648	| m_pGrandStrategyAI
-4652	| m_pDiplomacyAI
-4656	| m_pReligions
-4660	| m_pReligionAI
-4664	| m_pTacticalAI
-4668	| m_pHomelandAI
-4672	| m_pPlayerTechs
-4676	| m_pFlavorManager
-4680	| m_pMinorCivAI
-4684	| m_pDealAI
-4688	| m_pBuilderTaskingAI
-4692	| m_pCityConnections
-4696	| m_pEspionage
-4700	| m_pEspionageAI
-4704	| m_pTrade
-4708	| m_pTradeAI
-4712	| m_pLeagueAI
-4716	| m_pCulture
-4720	| m_pNotifications
-4724	| m_pDiplomacyLog
-4728	| m_pMilitaryLog
-4732	| m_pDiplomacyRequests
-4736	| ?$FStaticVector@H$0DJAA@$00$0BCJ@$0A@ m_aiPlots
-63120	| m_pTreasury
-63124	| m_pTraits
-63128	| m_activeWaitingForEndTurnMessage
+2296	| ?$FAutoVariable@_NVCvPlayer@@ m_bPbemNewTurn
+2308	| ?$FAutoVariable@_NVCvPlayer@@ m_bExtendedGame
+2320	| ?$FAutoVariable@_NVCvPlayer@@ m_bFoundedFirstCity
+2332	| m_iNumCitiesFounded
+2336	| ?$FAutoVariable@_NVCvPlayer@@ m_bStrike
+2348	| ?$FAutoVariable@_NVCvPlayer@@ m_bCramped
+2360	| ?$FAutoVariable@_NVCvPlayer@@ m_bLostCapital
+2372	| PlayerTypes m_eConqueror
+2376	| ?$FAutoVariable@_NVCvPlayer@@ m_bHasAdoptedStateReligion
+2388	| ?$FAutoVariable@_NVCvPlayer@@ m_bAlliesGreatPersonBiasApplied
+2400	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCityYieldChange
+2440	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCoastalCityYieldChange
+2480	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldChange
+2520	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldPerPopChange
+2560	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiSeaPlotYield
+2600	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiYieldRateModifier
+2640	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldRateModifier
+2680	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiExtraYieldThreshold
+2720	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiSpecialistExtraYield
+2760	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiProximityToPlayer
+2800	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiResearchAgreementCounter
+2840	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiIncomingUnitTypes
+2880	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiIncomingUnitCountdowns
+2920	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiMinorFriendshipAnchors
+2960	| ?$vector@HV?$allocator@H@std@@ m_aiSiphonLuxuryCount
+2976	| ?$vector@HV?$allocator@H@std@@ m_aiGreatWorkYieldChange
+2992	| ?$FAutoVariable@V?$vector@U?$pair@IH@std@@V?$allocator@U?$pair@IH@std@@@2@@std@@VCvPlayer@@ m_aOptions
+3032	| ?$FAutoVariable@VCvString@@VCvPlayer@@ m_strReligionKey
+3068	| ?$FAutoVariable@VCvString@@VCvPlayer@@ m_strScriptData
+3104	| CvString m_strEmbarkedGraphicOverride
+3132	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiNumResourceUsed
+3172	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiNumResourceTotal
+3212	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceGiftedToMinors
+3252	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceExport
+3292	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceImport
+3332	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceFromMinors
+3372	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourcesSiphoned
+3412	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiImprovementCount
+3452	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiFreeBuildingCount
+3492	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiFreePromotionCount
+3532	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitCombatProductionModifiers
+3572	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitCombatFreeExperiences
+3612	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitClassCount
+3652	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitClassMaking
+3692	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiBuildingClassCount
+3732	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiBuildingClassMaking
+3772	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiProjectMaking
+3812	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiHurryCount
+3852	| ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiHurryModifier
+3892	| ?$FAutoVariable@V?$vector@_NV?$allocator@_N@std@@@std@@VCvPlayer@@ m_pabLoyalMember
+3936	| ?$FAutoVariable@V?$vector@_NV?$allocator@_N@std@@@std@@VCvPlayer@@ m_pabGetsScienceFromPlayer
+3980	| ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiSpecialistExtraYield
+4020	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiPlotYieldChange
+4036	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiFeatureYieldChange
+4052	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiResourceYieldChange
+4068	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiTerrainYieldChange
+4084	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiTradeRouteYieldChange
+4100	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiSpecialistYieldChange
+4116	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiGreatPersonExpendedYield
+4132	| ?$vector@HV?$allocator@H@std@@ m_piGoldenAgeGreatPersonRateModifier
+4148	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiUnimprovedFeatureYieldChange
+4164	| ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiCityYieldFromUnimprovedFeature
+4180	| ?$vector@HV?$allocator@H@std@@ m_piYieldFromKills
+4196	| ?$vector@HV?$allocator@H@std@@ m_piYieldFromBarbarianKills
+4212	| ?$vector@HV?$allocator@H@std@@ m_piYieldChangeTradeRoute
+4228	| ?$vector@HV?$allocator@H@std@@ m_piYieldChangesNaturalWonder
+4244	| ?$vector@HV?$allocator@H@std@@ m_piYieldChangeWorldWonder
+4260	| ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppiBuildingClassYieldChange
+4300	| ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiImprovementYieldChange
+4340	| ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiBuildingClassYieldMod
+4380	| CvUnitCycler m_UnitCycle
+4400	| ?$FAutoVariable@_NVCvPlayer@@ m_bEverPoppedGoody
+4412	| ?$FAutoVariable@_NVCvPlayer@@ m_bEverTrainedBuilder
+4424	| EndTurnBlockingTypes m_eEndTurnBlockingType
+4428	| m_iEndTurnBlockingNotificationIndex
+4432	| ?$CLinkList@W4TechTypes@@ m_researchQueue
+4448	| ?$CLinkList@VCvString@@ m_cityNames
+4464	| ?$FFreeListTrashArray@VCvCityAI@@ m_cities
+4492	| ?$FFreeListTrashArray@VCvUnit@@ m_units
+4520	| ?$FFreeListTrashArray@VCvArmyAI@@ m_armyAIs
+4548	| ?$map@HPAVCvAIOperation@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHPAVCvAIOperation@@@std@@@3@ m_AIOperations
+4560	| iterator m_CurrentOperation
+4564	| ?$vector@U?$pair@HW4PlayerVoteTypes@@@std@@V?$allocator@U?$pair@HW4PlayerVoteTypes@@@std@@@2@ m_aVote
+4580	| ?$vector@U?$pair@W4UnitClassTypes@@H@std@@V?$allocator@U?$pair@W4UnitClassTypes@@H@std@@@2@ m_aUnitExtraCosts
+4596	| ?$vector@VCvString@@V?$allocator@VCvString@@@std@@ m_ReplayDataSets
+4612	| ?$vector@V?$map@IHU?$less@I@std@@V?$allocator@U?$pair@$$CBIH@std@@@2@@std@@V?$allocator@V?$map@IHU?$less@I@std@@V?$allocator@U?$pair@$$CBIH@std@@@2@@std@@@2@ m_ReplayDataSetValues
+4628	| m_pDangerPlots
+4632	| m_pPlayerPolicies
+4636	| m_pEconomicAI
+4640	| m_pMilitaryAI
+4644	| m_pCitySpecializationAI
+4648	| m_pWonderProductionAI
+4652	| m_pGrandStrategyAI
+4656	| m_pDiplomacyAI
+4660	| m_pReligions
+4664	| m_pReligionAI
+4668	| m_pTacticalAI
+4672	| m_pHomelandAI
+4676	| m_pPlayerTechs
+4680	| m_pFlavorManager
+4684	| m_pMinorCivAI
+4688	| m_pDealAI
+4692	| m_pBuilderTaskingAI
+4696	| m_pCityConnections
+4700	| m_pEspionage
+4704	| m_pEspionageAI
+4708	| m_pTrade
+4712	| m_pTradeAI
+4716	| m_pLeagueAI
+4720	| m_pCulture
+4724	| m_pNotifications
+4728	| m_pDiplomacyLog
+4732	| m_pMilitaryLog
+4736	| m_pDiplomacyRequests
+4740	| ?$FStaticVector@H$0DJAA@$00$0BCJ@$0A@ m_aiPlots
+63124	| m_pTreasury
+63128	| m_pTraits
+63132	| m_activeWaitingForEndTurnMessage
   	| <alignment member> (size=3)
-63132	| m_endTurnBusyUnitUpdatesLeft
-63136	| m_lastGameTurnInitialAIProcessed
-63140	| ConqueredByBoolField m_bfEverConqueredBy
-63156	| m_iNumFreeGreatPeople
-63160	| m_iNumMayaBoosts
-63164	| m_iNumFaithGreatPeople
-63168	| m_iNumArchaeologyChoices
-63172	| FaithPurchaseTypes m_eFaithPurchaseType
-63176	| m_iFaithPurchaseIndex
-63180	| CvPlayerAchievements m_kPlayerAchievements
+63136	| m_endTurnBusyUnitUpdatesLeft
+63140	| m_lastGameTurnInitialAIProcessed
+63144	| ConqueredByBoolField m_bfEverConqueredBy
+63160	| m_iNumFreeGreatPeople
+63164	| m_iNumMayaBoosts
+63168	| m_iNumFaithGreatPeople
+63172	| m_iNumArchaeologyChoices
+63176	| FaithPurchaseTypes m_eFaithPurchaseType
+63180	| m_iFaithPurchaseIndex
+63184	| CvPlayerAchievements m_kPlayerAchievements
 	+---
 
-class CvPlayerAI	size(63260):
+class CvPlayerAI	size(63264):
 	+---
 	| +--- (base class CvPlayer)
  0	| | {vfptr}
- 4	| | ?$FAutoArchiveClassContainer@VCvPlayer@@ m_syncArchive
-40	| | ?$FAutoVariable@W4PlayerTypes@@VCvPlayer@@ m_eID
-52	| | ?$FAutoVariable@W4LeaderHeadTypes@@VCvPlayer@@ m_ePersonalityType
-64	| | ?$FAutoVariable@HVCvPlayer@@ m_iStartingX
-76	| | ?$FAutoVariable@HVCvPlayer@@ m_iStartingY
-88	| | ?$FAutoVariable@HVCvPlayer@@ m_iTotalPopulation
-100	| | ?$FAutoVariable@HVCvPlayer@@ m_iTotalLand
-112	| | ?$FAutoVariable@HVCvPlayer@@ m_iTotalLandScored
-124	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulturePerTurnForFree
-136	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulturePerTurnFromMinorCivs
-148	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCultureCityModifier
-160	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulture
-172	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCultureEverGenerated
+ 8	| | ?$FAutoArchiveClassContainer@VCvPlayer@@ m_syncArchive
+44	| | ?$FAutoVariable@W4PlayerTypes@@VCvPlayer@@ m_eID
+56	| | ?$FAutoVariable@W4LeaderHeadTypes@@VCvPlayer@@ m_ePersonalityType
+68	| | ?$FAutoVariable@HVCvPlayer@@ m_iStartingX
+80	| | ?$FAutoVariable@HVCvPlayer@@ m_iStartingY
+92	| | ?$FAutoVariable@HVCvPlayer@@ m_iTotalPopulation
+104	| | ?$FAutoVariable@HVCvPlayer@@ m_iTotalLand
+116	| | ?$FAutoVariable@HVCvPlayer@@ m_iTotalLandScored
+128	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulturePerTurnForFree
+140	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCulturePerTurnFromMinorCivs
+152	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCultureCityModifier
+164	| | ?$FAutoVariable@HVCvPlayer@@ m_iJONSCultureTimes100
+176	| | m_lJONSCultureEverGeneratedTimes100
 184	| | ?$FAutoVariable@HVCvPlayer@@ m_iCulturePerWonder
 196	| | ?$FAutoVariable@HVCvPlayer@@ m_iCultureWonderMultiplier
 208	| | ?$FAutoVariable@HVCvPlayer@@ m_iCulturePerTechResearched
-220	| | m_iFaith
-224	| | m_iFaithEverGenerated
-228	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappiness
-240	| | ?$FAutoVariable@HVCvPlayer@@ m_iUprisingCounter
-252	| | ?$FAutoVariable@HVCvPlayer@@ m_iExtraHappinessPerLuxury
-264	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessFromUnits
-276	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessFromUnitsMod
-288	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessMod
-300	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityCountUnhappinessMod
-312	| | ?$FAutoVariable@HVCvPlayer@@ m_iOccupiedPopulationUnhappinessMod
-324	| | ?$FAutoVariable@HVCvPlayer@@ m_iCapitalUnhappinessMod
-336	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityRevoltCounter
-348	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerGarrisonedUnitCount
-360	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerTradeRouteCount
-372	| | m_iHappinessPerXPopulation
-376	| | m_iHappinessFromLeagues
-380	| | ?$FAutoVariable@HVCvPlayer@@ m_iSpecialPolicyBuildingHappiness
-392	| | ?$FAutoVariable@HVCvPlayer@@ m_iWoundedUnitDamageMod
-404	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitUpgradeCostMod
-416	| | ?$FAutoVariable@HVCvPlayer@@ m_iBarbarianCombatBonus
-428	| | ?$FAutoVariable@HVCvPlayer@@ m_iAlwaysSeeBarbCampsCount
-440	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessFromBuildings
-452	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerCity
-464	| | m_iHappinessPerXPolicies
-468	| | m_iEspionageModifier
-472	| | m_iSpyStartingRank
-476	| | m_iConversionModifier
-480	| | m_iExtraLeagueVotes
-484	| | ?$FAutoVariable@HVCvPlayer@@ m_iAdvancedStartPoints
-496	| | ?$FAutoVariable@HVCvPlayer@@ m_iAttackBonusTurns
-508	| | m_iCultureBonusTurns
-512	| | m_iTourismBonusTurns
-516	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeProgressMeter
-528	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeMeterMod
-540	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumGoldenAges
-552	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeTurns
-564	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumUnitGoldenAges
-576	| | ?$FAutoVariable@HVCvPlayer@@ m_iStrikeTurns
-588	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeModifier
-600	| | m_iFreeGreatPeopleCreated
-604	| | m_iFreeGreatGeneralsCreated
-608	| | m_iFreeGreatAdmiralsCreated
-612	| | m_iFreeGreatMerchantsCreated
-616	| | m_iFreeGreatScientistsCreated
-620	| | m_iFreeGreatEngineersCreated
-624	| | m_iFreeGreatWritersCreated
-628	| | m_iFreeGreatArtistsCreated
-632	| | m_iFreeGreatMusiciansCreated
-636	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleCreated
-648	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralsCreated
-660	| | m_iGreatAdmiralsCreated
-664	| | m_iGreatMerchantsCreated
-668	| | m_iGreatScientistsCreated
-672	| | m_iGreatEngineersCreated
-676	| | m_iGreatWritersCreated
-680	| | m_iGreatArtistsCreated
-684	| | m_iGreatMusiciansCreated
-688	| | m_iMerchantsFromFaith
-692	| | m_iScientistsFromFaith
-696	| | m_iWritersFromFaith
-700	| | m_iArtistsFromFaith
-704	| | m_iMusiciansFromFaith
-708	| | m_iGeneralsFromFaith
-712	| | m_iAdmiralsFromFaith
-716	| | m_iEngineersFromFaith
-720	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleThresholdModifier
-732	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralsThresholdModifier
-744	| | m_iGreatAdmiralsThresholdModifier
-748	| | m_iGreatGeneralCombatBonus
-752	| | ?$FAutoVariable@HVCvPlayer@@ m_iAnarchyNumTurns
-764	| | ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostModifier
-776	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleRateModifier
-788	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleRateModFromBldgs
-800	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralRateModifier
-812	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralRateModFromBldgs
-824	| | ?$FAutoVariable@HVCvPlayer@@ m_iDomesticGreatGeneralRateModifier
-836	| | ?$FAutoVariable@HVCvPlayer@@ m_iDomesticGreatGeneralRateModFromBldgs
-848	| | m_iGreatAdmiralRateModifier
-852	| | m_iGreatWriterRateModifier
-856	| | m_iGreatArtistRateModifier
-860	| | m_iGreatMusicianRateModifier
-864	| | m_iGreatMerchantRateModifier
-868	| | m_iGreatScientistRateModifier
-872	| | m_iGreatScientistBeakerModifier
-876	| | m_iGreatEngineerRateModifier
-880	| | m_iGreatPersonExpendGold
-884	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxGlobalBuildingProductionModifier
-896	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxTeamBuildingProductionModifier
-908	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxPlayerBuildingProductionModifier
-920	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperience
-932	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperienceFromBldgs
-944	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperienceFromMinors
-956	| | ?$FAutoVariable@HVCvPlayer@@ m_iFeatureProductionModifier
-968	| | ?$FAutoVariable@HVCvPlayer@@ m_iWorkerSpeedModifier
-980	| | ?$FAutoVariable@HVCvPlayer@@ m_iImprovementCostModifier
-992	| | ?$FAutoVariable@HVCvPlayer@@ m_iImprovementUpgradeRateModifier
-1004	| | ?$FAutoVariable@HVCvPlayer@@ m_iSpecialistProductionModifier
-1016	| | ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryProductionModifier
-1028	| | ?$FAutoVariable@HVCvPlayer@@ m_iSpaceProductionModifier
-1040	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityDefenseModifier
-1052	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitFortificationModifier
-1064	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitBaseHealModifier
-1076	| | ?$FAutoVariable@HVCvPlayer@@ m_iWonderProductionModifier
-1088	| | ?$FAutoVariable@HVCvPlayer@@ m_iSettlerProductionModifier
-1100	| | ?$FAutoVariable@HVCvPlayer@@ m_iCapitalSettlerProductionModifier
-1112	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitProductionMaintenanceMod
-1124	| | ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostBuildingModifier
-1136	| | ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostMinorCivModifier
-1148	| | m_iInfluenceSpreadModifier
-1152	| | m_iExtraVotesPerDiplomat
-1156	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumNukeUnits
-1168	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumOutsideUnits
-1180	| | ?$FAutoVariable@HVCvPlayer@@ m_iBaseFreeUnits
-1192	| | ?$FAutoVariable@HVCvPlayer@@ m_iBaseFreeMilitaryUnits
-1204	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeUnitsPopulationPercent
-1216	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeMilitaryUnitsPopulationPercent
-1228	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldPerUnit
-1240	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldPerMilitaryUnit
-1252	| | ?$FAutoVariable@HVCvPlayer@@ m_iRouteGoldMaintenanceMod
-1264	| | ?$FAutoVariable@HVCvPlayer@@ m_iBuildingGoldMaintenanceMod
-1276	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitGoldMaintenanceMod
-1288	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitSupplyMod
-1300	| | ?$FAutoVariable@HVCvPlayer@@ m_iExtraUnitCost
-1312	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumMilitaryUnits
-1324	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappyPerMilitaryUnit
-1336	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessToCulture
-1348	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessToScience
-1360	| | ?$FAutoVariable@HVCvPlayer@@ m_iHalfSpecialistUnhappinessCount
-1372	| | ?$FAutoVariable@HVCvPlayer@@ m_iHalfSpecialistFoodCount
-1384	| | ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryFoodProductionCount
-1396	| | m_iGoldenAgeCultureBonusDisabledCount
-1400	| | m_iSecondReligionPantheonCount
-1404	| | m_iEnablesSSPartHurryCount
-1408	| | m_iEnablesSSPartPurchaseCount
-1412	| | ?$FAutoVariable@HVCvPlayer@@ m_iConscriptCount
-1424	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxConscript
-1436	| | ?$FAutoVariable@HVCvPlayer@@ m_iHighestUnitLevel
-1448	| | ?$FAutoVariable@HVCvPlayer@@ m_iOverflowResearch
-1460	| | ?$FAutoVariable@HVCvPlayer@@ m_iExpModifier
-1472	| | ?$FAutoVariable@HVCvPlayer@@ m_iExpInBorderModifier
-1484	| | ?$FAutoVariable@HVCvPlayer@@ m_iLevelExperienceModifier
-1496	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorQuestFriendshipMod
-1508	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorGoldFriendshipMod
-1520	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorFriendshipMinimum
-1532	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorFriendshipDecayMod
-1544	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorScienceAlliesCount
-1556	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorResourceBonusCount
-1568	| | m_iAbleToAnnexCityStatesCount
-1572	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeSpecialist
-1584	| | ?$FAutoVariable@HVCvPlayer@@ m_iCultureBombTimer
-1596	| | ?$FAutoVariable@HVCvPlayer@@ m_iConversionTimer
-1608	| | ?$FAutoVariable@HVCvPlayer@@ m_iCapitalCityID
-1620	| | ?$FAutoVariable@HVCvPlayer@@ m_iCitiesLost
-1632	| | ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryMight
-1644	| | ?$FAutoVariable@HVCvPlayer@@ m_iEconomicMight
-1656	| | ?$FAutoVariable@HVCvPlayer@@ m_iTurnMightRecomputed
-1668	| | ?$FAutoVariable@HVCvPlayer@@ m_iNewCityExtraPopulation
-1680	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeFoodBox
-1692	| | ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore1
-1704	| | ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore2
-1716	| | ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore3
-1728	| | ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore4
-1740	| | ?$FAutoVariable@HVCvPlayer@@ m_iScoreFromFutureTech
-1752	| | ?$FAutoVariable@HVCvPlayer@@ m_iCombatExperience
-1764	| | m_iLifetimeCombatExperience
-1768	| | m_iNavalCombatExperience
-1772	| | m_iCombatExperienceTimes100
-1776	| | m_iLifetimeCombatExperienceTimes100
-1780	| | m_iNavalCombatExperienceTimes100
-1784	| | m_iBorderObstacleCount
-1788	| | ?$FAutoVariable@HVCvPlayer@@ m_iPopRushHurryCount
-1800	| | ?$FAutoVariable@HVCvPlayer@@ m_iTotalImprovementsBuilt
-1812	| | ?$FAutoVariable@HVCvPlayer@@ m_iNextOperationID
-1824	| | ?$FAutoVariable@HVCvPlayer@@ m_iCostNextPolicy
-1836	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumBuilders
-1848	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxNumBuilders
-1860	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityStrengthMod
-1872	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityGrowthMod
-1884	| | ?$FAutoVariable@HVCvPlayer@@ m_iCapitalGrowthMod
-1896	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumPlotsBought
-1908	| | ?$FAutoVariable@HVCvPlayer@@ m_iPlotGoldCostMod
-1920	| | m_iCityWorkingChange
-1924	| | m_iCityAutomatonWorkersChange
-1928	| | ?$FAutoVariable@HVCvPlayer@@ m_iPlotCultureCostModifier
-1940	| | m_iPlotCultureExponentModifier
-1944	| | m_iNumCitiesPolicyCostDiscount
-1948	| | m_iGarrisonedCityRangeStrikeModifier
-1952	| | m_iGarrisonFreeMaintenanceCount
-1956	| | m_iNumCitiesFreeCultureBuilding
-1960	| | m_iNumCitiesFreeFoodBuilding
-1964	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitPurchaseCostModifier
-1976	| | ?$FAutoVariable@HVCvPlayer@@ m_iAllFeatureProduction
-1988	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityDistanceHighwaterMark
-2000	| | ?$FAutoVariable@HVCvPlayer@@ m_iOriginalCapitalX
-2012	| | ?$FAutoVariable@HVCvPlayer@@ m_iOriginalCapitalY
-2024	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumWonders
-2036	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumPolicies
-2048	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumGreatPeople
-2060	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityConnectionHappiness
-2072	| | ?$FAutoVariable@HVCvPlayer@@ m_iHolyCityID
-2084	| | ?$FAutoVariable@HVCvPlayer@@ m_iTurnsSinceSettledLastCity
-2096	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumNaturalWondersDiscoveredInArea
-2108	| | ?$FAutoVariable@HVCvPlayer@@ m_iStrategicResourceMod
-2120	| | ?$FAutoVariable@HVCvPlayer@@ m_iSpecialistCultureChange
-2132	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleSpawnCounter
-2144	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeTechCount
-2156	| | m_iMedianTechPercentage
-2160	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumFreePolicies
-2172	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumFreePoliciesEver
-2184	| | m_iNumFreeTenets
-2188	| | m_iMaxEffectiveCities
-2192	| | m_iLastSliceMoved
-2196	| | ?$FAutoVariable@IVCvPlayer@@ m_uiStartTime
-2208	| | ?$FAutoVariable@_NVCvPlayer@@ m_bHasBetrayedMinorCiv
-2220	| | ?$FAutoVariable@_NVCvPlayer@@ m_bAlive
-2232	| | ?$FAutoVariable@_NVCvPlayer@@ m_bEverAlive
-2244	| | m_bBeingResurrected
+220	| | m_iFaithTimes100
+224	| | m_lFaithEverGeneratedTimes100
+232	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappiness
+244	| | ?$FAutoVariable@HVCvPlayer@@ m_iUprisingCounter
+256	| | ?$FAutoVariable@HVCvPlayer@@ m_iExtraHappinessPerLuxury
+268	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessFromUnits
+280	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessFromUnitsMod
+292	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnhappinessMod
+304	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityCountUnhappinessMod
+316	| | ?$FAutoVariable@HVCvPlayer@@ m_iOccupiedPopulationUnhappinessMod
+328	| | ?$FAutoVariable@HVCvPlayer@@ m_iCapitalUnhappinessMod
+340	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityRevoltCounter
+352	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerGarrisonedUnitCount
+364	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerTradeRouteCount
+376	| | m_iHappinessPerXPopulation
+380	| | m_iHappinessFromLeagues
+384	| | ?$FAutoVariable@HVCvPlayer@@ m_iSpecialPolicyBuildingHappiness
+396	| | ?$FAutoVariable@HVCvPlayer@@ m_iWoundedUnitDamageMod
+408	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitUpgradeCostMod
+420	| | ?$FAutoVariable@HVCvPlayer@@ m_iBarbarianCombatBonus
+432	| | ?$FAutoVariable@HVCvPlayer@@ m_iAlwaysSeeBarbCampsCount
+444	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessFromBuildings
+456	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessPerCity
+468	| | m_iHappinessPerXPolicies
+472	| | m_iEspionageModifier
+476	| | m_iSpyStartingRank
+480	| | m_iConversionModifier
+484	| | m_iExtraLeagueVotes
+488	| | ?$FAutoVariable@HVCvPlayer@@ m_iAdvancedStartPoints
+500	| | ?$FAutoVariable@HVCvPlayer@@ m_iAttackBonusTurns
+512	| | m_iCultureBonusTurns
+516	| | m_iTourismBonusTurns
+520	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeProgressMeter
+532	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeMeterMod
+544	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumGoldenAges
+556	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeTurns
+568	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumUnitGoldenAges
+580	| | ?$FAutoVariable@HVCvPlayer@@ m_iStrikeTurns
+592	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldenAgeModifier
+604	| | m_iFreeGreatPeopleCreated
+608	| | m_iFreeGreatGeneralsCreated
+612	| | m_iFreeGreatAdmiralsCreated
+616	| | m_iFreeGreatMerchantsCreated
+620	| | m_iFreeGreatScientistsCreated
+624	| | m_iFreeGreatEngineersCreated
+628	| | m_iFreeGreatWritersCreated
+632	| | m_iFreeGreatArtistsCreated
+636	| | m_iFreeGreatMusiciansCreated
+640	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleCreated
+652	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralsCreated
+664	| | m_iGreatAdmiralsCreated
+668	| | m_iGreatMerchantsCreated
+672	| | m_iGreatScientistsCreated
+676	| | m_iGreatEngineersCreated
+680	| | m_iGreatWritersCreated
+684	| | m_iGreatArtistsCreated
+688	| | m_iGreatMusiciansCreated
+692	| | m_iMerchantsFromFaith
+696	| | m_iScientistsFromFaith
+700	| | m_iWritersFromFaith
+704	| | m_iArtistsFromFaith
+708	| | m_iMusiciansFromFaith
+712	| | m_iGeneralsFromFaith
+716	| | m_iAdmiralsFromFaith
+720	| | m_iEngineersFromFaith
+724	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleThresholdModifier
+736	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralsThresholdModifier
+748	| | m_iGreatAdmiralsThresholdModifier
+752	| | m_iGreatGeneralCombatBonus
+756	| | ?$FAutoVariable@HVCvPlayer@@ m_iAnarchyNumTurns
+768	| | ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostModifier
+780	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleRateModifier
+792	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleRateModFromBldgs
+804	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralRateModifier
+816	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatGeneralRateModFromBldgs
+828	| | ?$FAutoVariable@HVCvPlayer@@ m_iDomesticGreatGeneralRateModifier
+840	| | ?$FAutoVariable@HVCvPlayer@@ m_iDomesticGreatGeneralRateModFromBldgs
+852	| | m_iGreatAdmiralRateModifier
+856	| | m_iGreatWriterRateModifier
+860	| | m_iGreatArtistRateModifier
+864	| | m_iGreatMusicianRateModifier
+868	| | m_iGreatMerchantRateModifier
+872	| | m_iGreatScientistRateModifier
+876	| | m_iGreatScientistBeakerModifier
+880	| | m_iGreatEngineerRateModifier
+884	| | m_iGreatPersonExpendGold
+888	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxGlobalBuildingProductionModifier
+900	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxTeamBuildingProductionModifier
+912	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxPlayerBuildingProductionModifier
+924	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperience
+936	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperienceFromBldgs
+948	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeExperienceFromMinors
+960	| | ?$FAutoVariable@HVCvPlayer@@ m_iFeatureProductionModifier
+972	| | ?$FAutoVariable@HVCvPlayer@@ m_iWorkerSpeedModifier
+984	| | ?$FAutoVariable@HVCvPlayer@@ m_iImprovementCostModifier
+996	| | ?$FAutoVariable@HVCvPlayer@@ m_iImprovementUpgradeRateModifier
+1008	| | ?$FAutoVariable@HVCvPlayer@@ m_iSpecialistProductionModifier
+1020	| | ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryProductionModifier
+1032	| | ?$FAutoVariable@HVCvPlayer@@ m_iSpaceProductionModifier
+1044	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityDefenseModifier
+1056	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitFortificationModifier
+1068	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitBaseHealModifier
+1080	| | ?$FAutoVariable@HVCvPlayer@@ m_iWonderProductionModifier
+1092	| | ?$FAutoVariable@HVCvPlayer@@ m_iSettlerProductionModifier
+1104	| | ?$FAutoVariable@HVCvPlayer@@ m_iCapitalSettlerProductionModifier
+1116	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitProductionMaintenanceMod
+1128	| | ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostBuildingModifier
+1140	| | ?$FAutoVariable@HVCvPlayer@@ m_iPolicyCostMinorCivModifier
+1152	| | m_iInfluenceSpreadModifier
+1156	| | m_iExtraVotesPerDiplomat
+1160	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumNukeUnits
+1172	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumOutsideUnits
+1184	| | ?$FAutoVariable@HVCvPlayer@@ m_iBaseFreeUnits
+1196	| | ?$FAutoVariable@HVCvPlayer@@ m_iBaseFreeMilitaryUnits
+1208	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeUnitsPopulationPercent
+1220	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeMilitaryUnitsPopulationPercent
+1232	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldPerUnit
+1244	| | ?$FAutoVariable@HVCvPlayer@@ m_iGoldPerMilitaryUnit
+1256	| | ?$FAutoVariable@HVCvPlayer@@ m_iRouteGoldMaintenanceMod
+1268	| | ?$FAutoVariable@HVCvPlayer@@ m_iBuildingGoldMaintenanceMod
+1280	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitGoldMaintenanceMod
+1292	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitSupplyMod
+1304	| | ?$FAutoVariable@HVCvPlayer@@ m_iExtraUnitCost
+1316	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumMilitaryUnits
+1328	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappyPerMilitaryUnit
+1340	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessToCulture
+1352	| | ?$FAutoVariable@HVCvPlayer@@ m_iHappinessToScience
+1364	| | ?$FAutoVariable@HVCvPlayer@@ m_iHalfSpecialistUnhappinessCount
+1376	| | ?$FAutoVariable@HVCvPlayer@@ m_iHalfSpecialistFoodCount
+1388	| | ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryFoodProductionCount
+1400	| | m_iGoldenAgeCultureBonusDisabledCount
+1404	| | m_iSecondReligionPantheonCount
+1408	| | m_iEnablesSSPartHurryCount
+1412	| | m_iEnablesSSPartPurchaseCount
+1416	| | ?$FAutoVariable@HVCvPlayer@@ m_iConscriptCount
+1428	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxConscript
+1440	| | ?$FAutoVariable@HVCvPlayer@@ m_iHighestUnitLevel
+1452	| | ?$FAutoVariable@HVCvPlayer@@ m_iOverflowResearch
+1464	| | ?$FAutoVariable@HVCvPlayer@@ m_iExpModifier
+1476	| | ?$FAutoVariable@HVCvPlayer@@ m_iExpInBorderModifier
+1488	| | ?$FAutoVariable@HVCvPlayer@@ m_iLevelExperienceModifier
+1500	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorQuestFriendshipMod
+1512	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorGoldFriendshipMod
+1524	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorFriendshipMinimum
+1536	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorFriendshipDecayMod
+1548	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorScienceAlliesCount
+1560	| | ?$FAutoVariable@HVCvPlayer@@ m_iMinorResourceBonusCount
+1572	| | m_iAbleToAnnexCityStatesCount
+1576	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeSpecialist
+1588	| | ?$FAutoVariable@HVCvPlayer@@ m_iCultureBombTimer
+1600	| | ?$FAutoVariable@HVCvPlayer@@ m_iConversionTimer
+1612	| | ?$FAutoVariable@HVCvPlayer@@ m_iCapitalCityID
+1624	| | ?$FAutoVariable@HVCvPlayer@@ m_iCitiesLost
+1636	| | ?$FAutoVariable@HVCvPlayer@@ m_iMilitaryMight
+1648	| | ?$FAutoVariable@HVCvPlayer@@ m_iEconomicMight
+1660	| | ?$FAutoVariable@HVCvPlayer@@ m_iTurnMightRecomputed
+1672	| | ?$FAutoVariable@HVCvPlayer@@ m_iNewCityExtraPopulation
+1684	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeFoodBox
+1696	| | ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore1
+1708	| | ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore2
+1720	| | ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore3
+1732	| | ?$FAutoVariable@HVCvPlayer@@ m_iScenarioScore4
+1744	| | ?$FAutoVariable@HVCvPlayer@@ m_iScoreFromFutureTech
+1756	| | ?$FAutoVariable@HVCvPlayer@@ m_iCombatExperience
+1768	| | m_iLifetimeCombatExperience
+1772	| | m_iNavalCombatExperience
+1776	| | m_iCombatExperienceTimes100
+1780	| | m_iLifetimeCombatExperienceTimes100
+1784	| | m_iNavalCombatExperienceTimes100
+1788	| | m_iBorderObstacleCount
+1792	| | ?$FAutoVariable@HVCvPlayer@@ m_iPopRushHurryCount
+1804	| | ?$FAutoVariable@HVCvPlayer@@ m_iTotalImprovementsBuilt
+1816	| | ?$FAutoVariable@HVCvPlayer@@ m_iNextOperationID
+1828	| | ?$FAutoVariable@HVCvPlayer@@ m_iCostNextPolicy
+1840	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumBuilders
+1852	| | ?$FAutoVariable@HVCvPlayer@@ m_iMaxNumBuilders
+1864	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityStrengthMod
+1876	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityGrowthMod
+1888	| | ?$FAutoVariable@HVCvPlayer@@ m_iCapitalGrowthMod
+1900	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumPlotsBought
+1912	| | ?$FAutoVariable@HVCvPlayer@@ m_iPlotGoldCostMod
+1924	| | m_iCityWorkingChange
+1928	| | m_iCityAutomatonWorkersChange
+1932	| | ?$FAutoVariable@HVCvPlayer@@ m_iPlotCultureCostModifier
+1944	| | m_iPlotCultureExponentModifier
+1948	| | m_iNumCitiesPolicyCostDiscount
+1952	| | m_iGarrisonedCityRangeStrikeModifier
+1956	| | m_iGarrisonFreeMaintenanceCount
+1960	| | m_iNumCitiesFreeCultureBuilding
+1964	| | m_iNumCitiesFreeFoodBuilding
+1968	| | ?$FAutoVariable@HVCvPlayer@@ m_iUnitPurchaseCostModifier
+1980	| | ?$FAutoVariable@HVCvPlayer@@ m_iAllFeatureProduction
+1992	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityDistanceHighwaterMark
+2004	| | ?$FAutoVariable@HVCvPlayer@@ m_iOriginalCapitalX
+2016	| | ?$FAutoVariable@HVCvPlayer@@ m_iOriginalCapitalY
+2028	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumWonders
+2040	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumPolicies
+2052	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumGreatPeople
+2064	| | ?$FAutoVariable@HVCvPlayer@@ m_iCityConnectionHappiness
+2076	| | ?$FAutoVariable@HVCvPlayer@@ m_iHolyCityID
+2088	| | ?$FAutoVariable@HVCvPlayer@@ m_iTurnsSinceSettledLastCity
+2100	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumNaturalWondersDiscoveredInArea
+2112	| | ?$FAutoVariable@HVCvPlayer@@ m_iStrategicResourceMod
+2124	| | ?$FAutoVariable@HVCvPlayer@@ m_iSpecialistCultureChange
+2136	| | ?$FAutoVariable@HVCvPlayer@@ m_iGreatPeopleSpawnCounter
+2148	| | ?$FAutoVariable@HVCvPlayer@@ m_iFreeTechCount
+2160	| | m_iMedianTechPercentage
+2164	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumFreePolicies
+2176	| | ?$FAutoVariable@HVCvPlayer@@ m_iNumFreePoliciesEver
+2188	| | m_iNumFreeTenets
+2192	| | m_iMaxEffectiveCities
+2196	| | m_iLastSliceMoved
+2200	| | ?$FAutoVariable@IVCvPlayer@@ m_uiStartTime
+2212	| | ?$FAutoVariable@_NVCvPlayer@@ m_bHasBetrayedMinorCiv
+2224	| | ?$FAutoVariable@_NVCvPlayer@@ m_bAlive
+2236	| | ?$FAutoVariable@_NVCvPlayer@@ m_bEverAlive
+2248	| | m_bBeingResurrected
   	| | <alignment member> (size=3)
-2248	| | ?$FAutoVariable@_NVCvPlayer@@ m_bTurnActive
-2260	| | ?$FAutoVariable@_NVCvPlayer@@ m_bAutoMoves
-2272	| | m_bProcessedAutoMoves
+2252	| | ?$FAutoVariable@_NVCvPlayer@@ m_bTurnActive
+2264	| | ?$FAutoVariable@_NVCvPlayer@@ m_bAutoMoves
+2276	| | m_bProcessedAutoMoves
   	| | <alignment member> (size=3)
-2276	| | ?$FAutoVariable@_NVCvPlayer@@ m_bEndTurn
-2288	| | m_bDynamicTurnsSimultMode
+2280	| | ?$FAutoVariable@_NVCvPlayer@@ m_bEndTurn
+2292	| | m_bDynamicTurnsSimultMode
   	| | <alignment member> (size=3)
-2292	| | ?$FAutoVariable@_NVCvPlayer@@ m_bPbemNewTurn
-2304	| | ?$FAutoVariable@_NVCvPlayer@@ m_bExtendedGame
-2316	| | ?$FAutoVariable@_NVCvPlayer@@ m_bFoundedFirstCity
-2328	| | m_iNumCitiesFounded
-2332	| | ?$FAutoVariable@_NVCvPlayer@@ m_bStrike
-2344	| | ?$FAutoVariable@_NVCvPlayer@@ m_bCramped
-2356	| | ?$FAutoVariable@_NVCvPlayer@@ m_bLostCapital
-2368	| | PlayerTypes m_eConqueror
-2372	| | ?$FAutoVariable@_NVCvPlayer@@ m_bHasAdoptedStateReligion
-2384	| | ?$FAutoVariable@_NVCvPlayer@@ m_bAlliesGreatPersonBiasApplied
-2396	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCityYieldChange
-2436	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCoastalCityYieldChange
-2476	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldChange
-2516	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldPerPopChange
-2556	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiSeaPlotYield
-2596	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiYieldRateModifier
-2636	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldRateModifier
-2676	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiExtraYieldThreshold
-2716	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiSpecialistExtraYield
-2756	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiProximityToPlayer
-2796	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiResearchAgreementCounter
-2836	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiIncomingUnitTypes
-2876	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiIncomingUnitCountdowns
-2916	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiMinorFriendshipAnchors
-2956	| | ?$vector@HV?$allocator@H@std@@ m_aiSiphonLuxuryCount
-2972	| | ?$vector@HV?$allocator@H@std@@ m_aiGreatWorkYieldChange
-2988	| | ?$FAutoVariable@V?$vector@U?$pair@IH@std@@V?$allocator@U?$pair@IH@std@@@2@@std@@VCvPlayer@@ m_aOptions
-3028	| | ?$FAutoVariable@VCvString@@VCvPlayer@@ m_strReligionKey
-3064	| | ?$FAutoVariable@VCvString@@VCvPlayer@@ m_strScriptData
-3100	| | CvString m_strEmbarkedGraphicOverride
-3128	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiNumResourceUsed
-3168	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiNumResourceTotal
-3208	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceGiftedToMinors
-3248	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceExport
-3288	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceImport
-3328	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceFromMinors
-3368	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourcesSiphoned
-3408	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiImprovementCount
-3448	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiFreeBuildingCount
-3488	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiFreePromotionCount
-3528	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitCombatProductionModifiers
-3568	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitCombatFreeExperiences
-3608	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitClassCount
-3648	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitClassMaking
-3688	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiBuildingClassCount
-3728	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiBuildingClassMaking
-3768	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiProjectMaking
-3808	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiHurryCount
-3848	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiHurryModifier
-3888	| | ?$FAutoVariable@V?$vector@_NV?$allocator@_N@std@@@std@@VCvPlayer@@ m_pabLoyalMember
-3932	| | ?$FAutoVariable@V?$vector@_NV?$allocator@_N@std@@@std@@VCvPlayer@@ m_pabGetsScienceFromPlayer
-3976	| | ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiSpecialistExtraYield
-4016	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiPlotYieldChange
-4032	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiFeatureYieldChange
-4048	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiResourceYieldChange
-4064	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiTerrainYieldChange
-4080	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiTradeRouteYieldChange
-4096	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiSpecialistYieldChange
-4112	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiGreatPersonExpendedYield
-4128	| | ?$vector@HV?$allocator@H@std@@ m_piGoldenAgeGreatPersonRateModifier
-4144	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiUnimprovedFeatureYieldChange
-4160	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiCityYieldFromUnimprovedFeature
-4176	| | ?$vector@HV?$allocator@H@std@@ m_piYieldFromKills
-4192	| | ?$vector@HV?$allocator@H@std@@ m_piYieldFromBarbarianKills
-4208	| | ?$vector@HV?$allocator@H@std@@ m_piYieldChangeTradeRoute
-4224	| | ?$vector@HV?$allocator@H@std@@ m_piYieldChangesNaturalWonder
-4240	| | ?$vector@HV?$allocator@H@std@@ m_piYieldChangeWorldWonder
-4256	| | ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppiBuildingClassYieldChange
-4296	| | ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiImprovementYieldChange
-4336	| | ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiBuildingClassYieldMod
-4376	| | CvUnitCycler m_UnitCycle
-4396	| | ?$FAutoVariable@_NVCvPlayer@@ m_bEverPoppedGoody
-4408	| | ?$FAutoVariable@_NVCvPlayer@@ m_bEverTrainedBuilder
-4420	| | EndTurnBlockingTypes m_eEndTurnBlockingType
-4424	| | m_iEndTurnBlockingNotificationIndex
-4428	| | ?$CLinkList@W4TechTypes@@ m_researchQueue
-4444	| | ?$CLinkList@VCvString@@ m_cityNames
-4460	| | ?$FFreeListTrashArray@VCvCityAI@@ m_cities
-4488	| | ?$FFreeListTrashArray@VCvUnit@@ m_units
-4516	| | ?$FFreeListTrashArray@VCvArmyAI@@ m_armyAIs
-4544	| | ?$map@HPAVCvAIOperation@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHPAVCvAIOperation@@@std@@@3@ m_AIOperations
-4556	| | iterator m_CurrentOperation
-4560	| | ?$vector@U?$pair@HW4PlayerVoteTypes@@@std@@V?$allocator@U?$pair@HW4PlayerVoteTypes@@@std@@@2@ m_aVote
-4576	| | ?$vector@U?$pair@W4UnitClassTypes@@H@std@@V?$allocator@U?$pair@W4UnitClassTypes@@H@std@@@2@ m_aUnitExtraCosts
-4592	| | ?$vector@VCvString@@V?$allocator@VCvString@@@std@@ m_ReplayDataSets
-4608	| | ?$vector@V?$map@IHU?$less@I@std@@V?$allocator@U?$pair@$$CBIH@std@@@2@@std@@V?$allocator@V?$map@IHU?$less@I@std@@V?$allocator@U?$pair@$$CBIH@std@@@2@@std@@@2@ m_ReplayDataSetValues
-4624	| | m_pDangerPlots
-4628	| | m_pPlayerPolicies
-4632	| | m_pEconomicAI
-4636	| | m_pMilitaryAI
-4640	| | m_pCitySpecializationAI
-4644	| | m_pWonderProductionAI
-4648	| | m_pGrandStrategyAI
-4652	| | m_pDiplomacyAI
-4656	| | m_pReligions
-4660	| | m_pReligionAI
-4664	| | m_pTacticalAI
-4668	| | m_pHomelandAI
-4672	| | m_pPlayerTechs
-4676	| | m_pFlavorManager
-4680	| | m_pMinorCivAI
-4684	| | m_pDealAI
-4688	| | m_pBuilderTaskingAI
-4692	| | m_pCityConnections
-4696	| | m_pEspionage
-4700	| | m_pEspionageAI
-4704	| | m_pTrade
-4708	| | m_pTradeAI
-4712	| | m_pLeagueAI
-4716	| | m_pCulture
-4720	| | m_pNotifications
-4724	| | m_pDiplomacyLog
-4728	| | m_pMilitaryLog
-4732	| | m_pDiplomacyRequests
-4736	| | ?$FStaticVector@H$0DJAA@$00$0BCJ@$0A@ m_aiPlots
-63120	| | m_pTreasury
-63124	| | m_pTraits
-63128	| | m_activeWaitingForEndTurnMessage
+2296	| | ?$FAutoVariable@_NVCvPlayer@@ m_bPbemNewTurn
+2308	| | ?$FAutoVariable@_NVCvPlayer@@ m_bExtendedGame
+2320	| | ?$FAutoVariable@_NVCvPlayer@@ m_bFoundedFirstCity
+2332	| | m_iNumCitiesFounded
+2336	| | ?$FAutoVariable@_NVCvPlayer@@ m_bStrike
+2348	| | ?$FAutoVariable@_NVCvPlayer@@ m_bCramped
+2360	| | ?$FAutoVariable@_NVCvPlayer@@ m_bLostCapital
+2372	| | PlayerTypes m_eConqueror
+2376	| | ?$FAutoVariable@_NVCvPlayer@@ m_bHasAdoptedStateReligion
+2388	| | ?$FAutoVariable@_NVCvPlayer@@ m_bAlliesGreatPersonBiasApplied
+2400	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCityYieldChange
+2440	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCoastalCityYieldChange
+2480	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldChange
+2520	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldPerPopChange
+2560	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiSeaPlotYield
+2600	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiYieldRateModifier
+2640	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiCapitalYieldRateModifier
+2680	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiExtraYieldThreshold
+2720	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiSpecialistExtraYield
+2760	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiProximityToPlayer
+2800	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiResearchAgreementCounter
+2840	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiIncomingUnitTypes
+2880	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiIncomingUnitCountdowns
+2920	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_aiMinorFriendshipAnchors
+2960	| | ?$vector@HV?$allocator@H@std@@ m_aiSiphonLuxuryCount
+2976	| | ?$vector@HV?$allocator@H@std@@ m_aiGreatWorkYieldChange
+2992	| | ?$FAutoVariable@V?$vector@U?$pair@IH@std@@V?$allocator@U?$pair@IH@std@@@2@@std@@VCvPlayer@@ m_aOptions
+3032	| | ?$FAutoVariable@VCvString@@VCvPlayer@@ m_strReligionKey
+3068	| | ?$FAutoVariable@VCvString@@VCvPlayer@@ m_strScriptData
+3104	| | CvString m_strEmbarkedGraphicOverride
+3132	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiNumResourceUsed
+3172	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiNumResourceTotal
+3212	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceGiftedToMinors
+3252	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceExport
+3292	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceImport
+3332	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourceFromMinors
+3372	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiResourcesSiphoned
+3412	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiImprovementCount
+3452	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiFreeBuildingCount
+3492	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiFreePromotionCount
+3532	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitCombatProductionModifiers
+3572	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitCombatFreeExperiences
+3612	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitClassCount
+3652	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiUnitClassMaking
+3692	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiBuildingClassCount
+3732	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiBuildingClassMaking
+3772	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiProjectMaking
+3812	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiHurryCount
+3852	| | ?$FAutoVariable@V?$vector@HV?$allocator@H@std@@@std@@VCvPlayer@@ m_paiHurryModifier
+3892	| | ?$FAutoVariable@V?$vector@_NV?$allocator@_N@std@@@std@@VCvPlayer@@ m_pabLoyalMember
+3936	| | ?$FAutoVariable@V?$vector@_NV?$allocator@_N@std@@@std@@VCvPlayer@@ m_pabGetsScienceFromPlayer
+3980	| | ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiSpecialistExtraYield
+4020	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiPlotYieldChange
+4036	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiFeatureYieldChange
+4052	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiResourceYieldChange
+4068	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiTerrainYieldChange
+4084	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiTradeRouteYieldChange
+4100	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiSpecialistYieldChange
+4116	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiGreatPersonExpendedYield
+4132	| | ?$vector@HV?$allocator@H@std@@ m_piGoldenAgeGreatPersonRateModifier
+4148	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiUnimprovedFeatureYieldChange
+4164	| | ?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@ m_ppiCityYieldFromUnimprovedFeature
+4180	| | ?$vector@HV?$allocator@H@std@@ m_piYieldFromKills
+4196	| | ?$vector@HV?$allocator@H@std@@ m_piYieldFromBarbarianKills
+4212	| | ?$vector@HV?$allocator@H@std@@ m_piYieldChangeTradeRoute
+4228	| | ?$vector@HV?$allocator@H@std@@ m_piYieldChangesNaturalWonder
+4244	| | ?$vector@HV?$allocator@H@std@@ m_piYieldChangeWorldWonder
+4260	| | ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppiBuildingClassYieldChange
+4300	| | ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiImprovementYieldChange
+4340	| | ?$FAutoVariable@V?$vector@V?$Array@H$07@Firaxis@@V?$allocator@V?$Array@H$07@Firaxis@@@std@@@std@@VCvPlayer@@ m_ppaaiBuildingClassYieldMod
+4380	| | CvUnitCycler m_UnitCycle
+4400	| | ?$FAutoVariable@_NVCvPlayer@@ m_bEverPoppedGoody
+4412	| | ?$FAutoVariable@_NVCvPlayer@@ m_bEverTrainedBuilder
+4424	| | EndTurnBlockingTypes m_eEndTurnBlockingType
+4428	| | m_iEndTurnBlockingNotificationIndex
+4432	| | ?$CLinkList@W4TechTypes@@ m_researchQueue
+4448	| | ?$CLinkList@VCvString@@ m_cityNames
+4464	| | ?$FFreeListTrashArray@VCvCityAI@@ m_cities
+4492	| | ?$FFreeListTrashArray@VCvUnit@@ m_units
+4520	| | ?$FFreeListTrashArray@VCvArmyAI@@ m_armyAIs
+4548	| | ?$map@HPAVCvAIOperation@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHPAVCvAIOperation@@@std@@@3@ m_AIOperations
+4560	| | iterator m_CurrentOperation
+4564	| | ?$vector@U?$pair@HW4PlayerVoteTypes@@@std@@V?$allocator@U?$pair@HW4PlayerVoteTypes@@@std@@@2@ m_aVote
+4580	| | ?$vector@U?$pair@W4UnitClassTypes@@H@std@@V?$allocator@U?$pair@W4UnitClassTypes@@H@std@@@2@ m_aUnitExtraCosts
+4596	| | ?$vector@VCvString@@V?$allocator@VCvString@@@std@@ m_ReplayDataSets
+4612	| | ?$vector@V?$map@IHU?$less@I@std@@V?$allocator@U?$pair@$$CBIH@std@@@2@@std@@V?$allocator@V?$map@IHU?$less@I@std@@V?$allocator@U?$pair@$$CBIH@std@@@2@@std@@@2@ m_ReplayDataSetValues
+4628	| | m_pDangerPlots
+4632	| | m_pPlayerPolicies
+4636	| | m_pEconomicAI
+4640	| | m_pMilitaryAI
+4644	| | m_pCitySpecializationAI
+4648	| | m_pWonderProductionAI
+4652	| | m_pGrandStrategyAI
+4656	| | m_pDiplomacyAI
+4660	| | m_pReligions
+4664	| | m_pReligionAI
+4668	| | m_pTacticalAI
+4672	| | m_pHomelandAI
+4676	| | m_pPlayerTechs
+4680	| | m_pFlavorManager
+4684	| | m_pMinorCivAI
+4688	| | m_pDealAI
+4692	| | m_pBuilderTaskingAI
+4696	| | m_pCityConnections
+4700	| | m_pEspionage
+4704	| | m_pEspionageAI
+4708	| | m_pTrade
+4712	| | m_pTradeAI
+4716	| | m_pLeagueAI
+4720	| | m_pCulture
+4724	| | m_pNotifications
+4728	| | m_pDiplomacyLog
+4732	| | m_pMilitaryLog
+4736	| | m_pDiplomacyRequests
+4740	| | ?$FStaticVector@H$0DJAA@$00$0BCJ@$0A@ m_aiPlots
+63124	| | m_pTreasury
+63128	| | m_pTraits
+63132	| | m_activeWaitingForEndTurnMessage
   	| | <alignment member> (size=3)
-63132	| | m_endTurnBusyUnitUpdatesLeft
-63136	| | m_lastGameTurnInitialAIProcessed
-63140	| | ConqueredByBoolField m_bfEverConqueredBy
-63156	| | m_iNumFreeGreatPeople
-63160	| | m_iNumMayaBoosts
-63164	| | m_iNumFaithGreatPeople
-63168	| | m_iNumArchaeologyChoices
-63172	| | FaithPurchaseTypes m_eFaithPurchaseType
-63176	| | m_iFaithPurchaseIndex
-63180	| | CvPlayerAchievements m_kPlayerAchievements
+63136	| | m_endTurnBusyUnitUpdatesLeft
+63140	| | m_lastGameTurnInitialAIProcessed
+63144	| | ConqueredByBoolField m_bfEverConqueredBy
+63160	| | m_iNumFreeGreatPeople
+63164	| | m_iNumMayaBoosts
+63168	| | m_iNumFaithGreatPeople
+63172	| | m_iNumArchaeologyChoices
+63176	| | FaithPurchaseTypes m_eFaithPurchaseType
+63180	| | m_iFaithPurchaseIndex
+63184	| | CvPlayerAchievements m_kPlayerAchievements
 	| +---
 	+---
 
@@ -55350,7 +55350,7 @@ types CvCity:
  field m_iNumGreatPeople: FAutoVariable<int, CvCity>
  field m_iBaseGreatPeopleRate: FAutoVariable<int, CvCity>
  field m_iGreatPeopleRateModifier: FAutoVariable<int, CvCity>
- field m_iJONSCultureStored: FAutoVariable<int, CvCity>
+ field m_iJONSCultureStoredTimes100: FAutoVariable<int, CvCity>
  field m_iJONSCultureLevel: FAutoVariable<int, CvCity>
  field m_iJONSCulturePerTurnFromBuildings: FAutoVariable<int, CvCity>
  field m_iJONSCulturePerTurnFromPolicies: FAutoVariable<int, CvCity>
@@ -60719,13 +60719,13 @@ types CvPlayer:
  field m_iJONSCulturePerTurnForFree: FAutoVariable<int, CvPlayer>
  field m_iJONSCulturePerTurnFromMinorCivs: FAutoVariable<int, CvPlayer>
  field m_iJONSCultureCityModifier: FAutoVariable<int, CvPlayer>
- field m_iJONSCulture: FAutoVariable<int, CvPlayer>
- field m_iJONSCultureEverGenerated: FAutoVariable<int, CvPlayer>
+ field m_iJONSCultureTimes100: FAutoVariable<int, CvPlayer>
+ field m_lJONSCultureEverGeneratedTimes100: long long
  field m_iCulturePerWonder: FAutoVariable<int, CvPlayer>
  field m_iCultureWonderMultiplier: FAutoVariable<int, CvPlayer>
  field m_iCulturePerTechResearched: FAutoVariable<int, CvPlayer>
- field m_iFaith: int
- field m_iFaithEverGenerated: int
+ field m_iFaithTimes100: int
+ field m_lFaithEverGeneratedTimes100: long long
  field m_iHappiness: FAutoVariable<int, CvPlayer>
  field m_iUprisingCounter: FAutoVariable<int, CvPlayer>
  field m_iExtraHappinessPerLuxury: FAutoVariable<int, CvPlayer>

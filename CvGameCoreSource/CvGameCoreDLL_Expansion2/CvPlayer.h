@@ -379,11 +379,11 @@ public:
 
 	// Culture
 
-	int GetTotalJONSCulturePerTurn() const;
+	int GetTotalJONSCulturePerTurnTimes100() const;
 
-	int GetJONSCulturePerTurnFromCities() const;
+	int GetJONSCulturePerTurnFromCitiesTimes100() const;
 
-	int GetJONSCulturePerTurnFromExcessHappiness() const;
+	int GetJONSCulturePerTurnFromExcessHappinessTimes100() const;
 	int GetJONSCulturePerTurnFromTraits() const;
 
 	int GetJONSCulturePerTurnForFree() const;
@@ -394,20 +394,20 @@ public:
 	int GetCulturePerTurnFromMinorCivs() const;
 	int GetCulturePerTurnFromMinor(PlayerTypes eMinor) const;
 
-	int GetCulturePerTurnFromReligion() const;
+	int GetCulturePerTurnFromReligionTimes100() const;
 
-	int GetCulturePerTurnFromBonusTurns() const;
+	int GetCulturePerTurnFromBonusTurnsTimes100() const;
 
 	int GetJONSCultureCityModifier() const;
 	void ChangeJONSCultureCityModifier(int iChange);
 
-	int getJONSCulture() const;
-	void setJONSCulture(int iNewValue);
-	void changeJONSCulture(int iChange);
+	int getJONSCultureTimes100() const;
+	void setJONSCultureTimes100(int iNewValue);
+	void changeJONSCultureTimes100(int iChange);
 
-	int GetJONSCultureEverGenerated() const;
-	void SetJONSCultureEverGenerated(int iNewValue);
-	void ChangeJONSCultureEverGenerated(int iChange);
+	long long GetJONSCultureEverGeneratedTimes100() const;
+	void SetJONSCultureEverGeneratedTimes100(long long iNewValue);
+	void ChangeJONSCultureEverGeneratedTimes100(long long iChange);
 
 	int GetJONSCulturePerCityPerTurn() const;
 
@@ -460,17 +460,17 @@ public:
 #endif
 
 	// Faith
-	int GetTotalFaithPerTurn() const;
-	int GetFaithPerTurnFromCities() const;
+	int GetTotalFaithPerTurnTimes100() const;
+	int GetFaithPerTurnFromCitiesTimes100() const;
 	int GetFaithPerTurnFromMinorCivs() const;
 	int GetFaithPerTurnFromMinor(PlayerTypes eMinor) const;
 	int GetFaithPerTurnFromReligion() const;
-	int GetFaith() const;
-	void SetFaith(int iNewValue);
-	void ChangeFaith(int iChange);
-	int GetFaithEverGenerated() const;
-	void SetFaithEverGenerated(int iNewValue);
-	void ChangeFaithEverGenerated(int iChange);
+	int GetFaithTimes100() const;
+	void SetFaithTimes100(int iNewValue);
+	void ChangeFaithTimes100(int iChange);
+	long long GetFaithEverGeneratedTimes100() const;
+	void SetFaithEverGeneratedTimes100(long long iNewValue);
+	void ChangeFaithEverGeneratedTimes100(long long iChange);
 
 	// Happiness
 
@@ -1888,13 +1888,13 @@ protected:
 	FAutoVariable<int, CvPlayer> m_iJONSCulturePerTurnForFree;
 	FAutoVariable<int, CvPlayer> m_iJONSCulturePerTurnFromMinorCivs;
 	FAutoVariable<int, CvPlayer> m_iJONSCultureCityModifier;
-	FAutoVariable<int, CvPlayer> m_iJONSCulture;
-	FAutoVariable<int, CvPlayer> m_iJONSCultureEverGenerated;
+	FAutoVariable<int, CvPlayer> m_iJONSCultureTimes100;
+	long long m_lJONSCultureEverGeneratedTimes100;
 	FAutoVariable<int, CvPlayer> m_iCulturePerWonder;
 	FAutoVariable<int, CvPlayer> m_iCultureWonderMultiplier;
 	FAutoVariable<int, CvPlayer> m_iCulturePerTechResearched;
-	int m_iFaith;
-	int m_iFaithEverGenerated;
+	int m_iFaithTimes100;
+	long long m_lFaithEverGeneratedTimes100;
 	FAutoVariable<int, CvPlayer> m_iHappiness;
 	FAutoVariable<int, CvPlayer> m_iUprisingCounter;
 	FAutoVariable<int, CvPlayer> m_iExtraHappinessPerLuxury;

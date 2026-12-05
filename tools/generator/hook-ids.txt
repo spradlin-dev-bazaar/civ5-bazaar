@@ -14553,3 +14553,46 @@
 14552	CvNotifications_GetNotificationExtraGameData	CvNotifications::GetNotificationExtraGameData(int)	int
 14553	CvNotifications_GetNotificationX	CvNotifications::GetNotificationX(int)	int
 14554	CvNotifications_GetNotificationY	CvNotifications::GetNotificationY(int)	int
+14555	CvCity_GetJONSCultureStoredTimes100	CvCity::GetJONSCultureStoredTimes100() const	int
+14556	CvCity_SetJONSCultureStoredTimes100	CvCity::SetJONSCultureStoredTimes100(int)	void
+14557	CvCity_ChangeJONSCultureStoredTimes100	CvCity::ChangeJONSCultureStoredTimes100(int)	void
+14558	CvCity_getJONSCulturePerTurnTimes100	CvCity::getJONSCulturePerTurnTimes100() const	int
+14559	CvCity_GetFaithPerTurnTimes100	CvCity::GetFaithPerTurnTimes100() const	int
+14560	CvPlayer_GetTotalJONSCulturePerTurnTimes100	CvPlayer::GetTotalJONSCulturePerTurnTimes100() const	int
+14561	CvPlayer_GetJONSCulturePerTurnFromCitiesTimes100	CvPlayer::GetJONSCulturePerTurnFromCitiesTimes100() const	int
+14562	CvPlayer_GetJONSCulturePerTurnFromExcessHappinessTimes100	CvPlayer::GetJONSCulturePerTurnFromExcessHappinessTimes100() const	int
+14563	CvPlayer_GetCulturePerTurnFromReligionTimes100	CvPlayer::GetCulturePerTurnFromReligionTimes100() const	int
+14564	CvPlayer_GetCulturePerTurnFromBonusTurnsTimes100	CvPlayer::GetCulturePerTurnFromBonusTurnsTimes100() const	int
+14565	CvPlayer_getJONSCultureTimes100	CvPlayer::getJONSCultureTimes100() const	int
+14566	CvPlayer_setJONSCultureTimes100	CvPlayer::setJONSCultureTimes100(int)	void
+14567	CvPlayer_changeJONSCultureTimes100	CvPlayer::changeJONSCultureTimes100(int)	void
+14568	CvPlayer_GetJONSCultureEverGeneratedTimes100	CvPlayer::GetJONSCultureEverGeneratedTimes100() const	long long
+14569	CvPlayer_SetJONSCultureEverGeneratedTimes100	CvPlayer::SetJONSCultureEverGeneratedTimes100(long long)	void
+14570	CvPlayer_ChangeJONSCultureEverGeneratedTimes100	CvPlayer::ChangeJONSCultureEverGeneratedTimes100(long long)	void
+14571	CvPlayer_GetTotalFaithPerTurnTimes100	CvPlayer::GetTotalFaithPerTurnTimes100() const	int
+14572	CvPlayer_GetFaithPerTurnFromCitiesTimes100	CvPlayer::GetFaithPerTurnFromCitiesTimes100() const	int
+14573	CvPlayer_GetFaithTimes100	CvPlayer::GetFaithTimes100() const	int
+14574	CvPlayer_SetFaithTimes100	CvPlayer::SetFaithTimes100(int)	void
+14575	CvPlayer_ChangeFaithTimes100	CvPlayer::ChangeFaithTimes100(int)	void
+14576	CvPlayer_GetFaithEverGeneratedTimes100	CvPlayer::GetFaithEverGeneratedTimes100() const	long long
+14577	CvPlayer_SetFaithEverGeneratedTimes100	CvPlayer::SetFaithEverGeneratedTimes100(long long)	void
+14578	CvPlayer_ChangeFaithEverGeneratedTimes100	CvPlayer::ChangeFaithEverGeneratedTimes100(long long)	void
+14579	CvLuaCity_lGetJONSCultureStoredTimes100	CvLuaCity::lGetJONSCultureStoredTimes100(lua_State *)	static int
+14580	CvLuaCity_lSetJONSCultureStoredTimes100	CvLuaCity::lSetJONSCultureStoredTimes100(lua_State *)	static int
+14581	CvLuaCity_lChangeJONSCultureStoredTimes100	CvLuaCity::lChangeJONSCultureStoredTimes100(lua_State *)	static int
+14582	CvLuaCity_lGetJONSCulturePerTurnTimes100	CvLuaCity::lGetJONSCulturePerTurnTimes100(lua_State *)	static int
+14583	CvLuaCity_lGetFaithPerTurnTimes100	CvLuaCity::lGetFaithPerTurnTimes100(lua_State *)	static int
+14584	CvLuaPlayer_lGetTotalJONSCulturePerTurnTimes100	CvLuaPlayer::lGetTotalJONSCulturePerTurnTimes100(lua_State *)	static int
+14585	CvLuaPlayer_lGetJONSCulturePerTurnFromCitiesTimes100	CvLuaPlayer::lGetJONSCulturePerTurnFromCitiesTimes100(lua_State *)	static int
+14586	CvLuaPlayer_lGetJONSCulturePerTurnFromExcessHappinessTimes100	CvLuaPlayer::lGetJONSCulturePerTurnFromExcessHappinessTimes100(lua_State *)	static int
+14587	CvLuaPlayer_lGetCulturePerTurnFromReligionTimes100	CvLuaPlayer::lGetCulturePerTurnFromReligionTimes100(lua_State *)	static int
+14588	CvLuaPlayer_lGetCulturePerTurnFromBonusTurnsTimes100	CvLuaPlayer::lGetCulturePerTurnFromBonusTurnsTimes100(lua_State *)	static int
+14589	CvLuaPlayer_lGetJONSCultureTimes100	CvLuaPlayer::lGetJONSCultureTimes100(lua_State *)	static int
+14590	CvLuaPlayer_lSetJONSCultureTimes100	CvLuaPlayer::lSetJONSCultureTimes100(lua_State *)	static int
+14591	CvLuaPlayer_lChangeJONSCultureTimes100	CvLuaPlayer::lChangeJONSCultureTimes100(lua_State *)	static int
+14592	CvLuaPlayer_lGetJONSCultureEverGeneratedTimes100	CvLuaPlayer::lGetJONSCultureEverGeneratedTimes100(lua_State *)	static int
+14593	CvLuaPlayer_lGetFaithTimes100	CvLuaPlayer::lGetFaithTimes100(lua_State *)	static int
+14594	CvLuaPlayer_lSetFaithTimes100	CvLuaPlayer::lSetFaithTimes100(lua_State *)	static int
+14595	CvLuaPlayer_lChangeFaithTimes100	CvLuaPlayer::lChangeFaithTimes100(lua_State *)	static int
+14596	CvLuaPlayer_lGetTotalFaithPerTurnTimes100	CvLuaPlayer::lGetTotalFaithPerTurnTimes100(lua_State *)	static int
+14597	CvLuaPlayer_lGetFaithPerTurnFromCitiesTimes100	CvLuaPlayer::lGetFaithPerTurnFromCitiesTimes100(lua_State *)	static int
