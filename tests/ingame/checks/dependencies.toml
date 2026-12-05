@@ -1,0 +1,41 @@
+# Toy Depends has a dependency on Toy Gold and is listed above Toy Gold, so Bazaar moves Toy Depends below Toy Gold and
+# loads both. Toy Conflicts declares a conflict with Toy Gold, which is higher in the list, so Bazaar does not load Toy
+# Conflicts.
+mods = [
+    "../out/MODS/Bazaar 0.6 - Multi-DLL Mod Loader (v 900)",
+    "../out/MODS/Bazaar - VMC Bootstrap (required) (v 97)",
+    "../out/MODS/Toy Gold Plugin (v 1)",
+    "../out/MODS/Toy Depends Plugin (v 1)",
+    "../out/MODS/Toy Conflicts Plugin (v 1)",
+]
+plugin_order = ["ToyDepends.dll", "ToyGold.dll", "ToyConflicts.dll"]
+
+[[steps]]
+plugin = "ToyDepends.dll"
+status = "Loaded"
+what = "Toy Depends, listed above Toy Gold, which it depends on, loads"
+
+[[steps]]
+plugin = "ToyGold.dll"
+status = "Loaded"
+
+[[steps]]
+plugin = "ToyConflicts.dll"
+status = "Not loaded"
+problems = '^Toy Gold, higher in the list, conflicts with this plugin\. This plugin named the conflict'
+what = "Toy Conflicts, which declares a conflict with Toy Gold, is not loaded"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^Plugin Toy Gold 1\.0 loaded'
+what = "Toy Gold loads"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Depends\] entry ran'
+what = "Toy Depends runs"
+
+[[steps]]
+log = "Bazaar.log"
+lacks = '^\[Toy Conflicts\] '
+what = "Toy Conflicts never runs"

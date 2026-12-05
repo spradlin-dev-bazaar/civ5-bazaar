@@ -2,6 +2,7 @@
 #include "CvNotifications.h"
 
 #include "CivHostCalls.h"
+#include "CivHostDepends.h"
 #include "CivHostEngine.h"
 #include "CivHostLock.h"
 #include "CivHostMods.h"
@@ -92,7 +93,6 @@ namespace
 
 	const char* const kPluginProblem = "Plugin problem";
 	const char* const kPluginNotLoaded = "Plugin not loaded";
-	const char* const kListUnreadable = "Bazaar could not read the list of plugins, so any plugins already loaded were left as they were.";
 	const char* const kModsUnreadable = "Bazaar could not read the game's list of mods, so any plugins already loaded were left as they were.";
 	const char* const kBusy = "Your plugin changes were not applied because a plugin was busy. They will be applied the next time your mods change, or when you restart Civilization V.";
 	const char* const kNotSaved = "Bazaar could not save your plugin order, so the old order comes back when a game starts. Details are in Logs\\Bazaar.log.";
@@ -134,21 +134,22 @@ namespace
 	{
 		Database::Results insert;
 		if (!DB.Execute("DROP TABLE IF EXISTS BazaarPlugins")
-			|| !DB.Execute("CREATE TABLE BazaarPlugins (Position INTEGER, File TEXT, Name TEXT, Version TEXT, Status TEXT, Problems TEXT, Failed INTEGER, Skipped INTEGER, ConflictsWith TEXT, UseBothWith TEXT)")
-			|| !DB.Execute(insert, "INSERT INTO BazaarPlugins (Position, File, Name, Version, Status, Problems, Failed, Skipped, ConflictsWith, UseBothWith) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"))
+			|| !DB.Execute("CREATE TABLE BazaarPlugins (Position INTEGER, PluginKey TEXT, File TEXT, Name TEXT, Version TEXT, Status TEXT, Problems TEXT, Failed INTEGER, Skipped INTEGER, ConflictsWith TEXT, UseBothWith TEXT)")
+			|| !DB.Execute(insert, "INSERT INTO BazaarPlugins (Position, PluginKey, File, Name, Version, Status, Problems, Failed, Skipped, ConflictsWith, UseBothWith) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"))
 			return false;
 		for (size_t i = 0; i < rows.size(); ++i)
 		{
 			insert.Bind(1, (int)i + 1);
-			insert.Bind(2, rows[i].file.c_str());
-			insert.Bind(3, rows[i].name.c_str());
-			insert.Bind(4, rows[i].version.c_str());
-			insert.Bind(5, rows[i].status.c_str());
-			insert.Bind(6, rows[i].problems.c_str());
-			insert.Bind(7, rows[i].failed ? 1 : 0);
-			insert.Bind(8, rows[i].skipped ? 1 : 0);
-			insert.Bind(9, Lines(rows[i].conflictsWith).c_str());
-			insert.Bind(10, Lines(rows[i].useBothWith).c_str());
+			insert.Bind(2, rows[i].key.c_str());
+			insert.Bind(3, rows[i].file.c_str());
+			insert.Bind(4, rows[i].name.c_str());
+			insert.Bind(5, rows[i].version.c_str());
+			insert.Bind(6, rows[i].status.c_str());
+			insert.Bind(7, rows[i].problems.c_str());
+			insert.Bind(8, rows[i].failed ? 1 : 0);
+			insert.Bind(9, rows[i].skipped ? 1 : 0);
+			insert.Bind(10, Lines(rows[i].conflictsWith).c_str());
+			insert.Bind(11, Lines(rows[i].useBothWith).c_str());
 			insert.Execute();
 			insert.Reset();
 		}
@@ -168,29 +169,11 @@ namespace
 			LogLine("Could not write the BazaarPlugins table, so the Plugins screen cannot list the plugins.");
 	}
 
-	// No DllPlugins table means no plugins are listed; false means the table could not be read.
-	bool ListedPluginFiles(std::vector<std::string>* files)
-	{
-		Database::Results tables;
-		if (!DB.SelectWhere(tables, "sqlite_master", "type = 'table' AND name = 'DllPlugins'"))
-			return false;
-		if (!tables.Step())
-			return true;
-		Database::Results rows;
-		if (!DB.SelectAll(rows, "DllPlugins"))
-			return false;
-		while (rows.Step())
-		{
-			const char* file = rows.GetText("File");
-			if (file && *file)
-				files->push_back(CivUtf8(CivWide(file)));
-		}
-		return true;
-	}
-
+	// Named for its format, not for this version of Bazaar, so a later version that keys plugins the same way keeps the
+	// player's order.
 	std::string OrderFile()
 	{
-		return UserFolder() + "\\ModUserData\\Bazaar plugin order.txt";
+		return UserFolder() + "\\ModUserData\\bazaar-plugin-order-by-id.txt";
 	}
 
 	std::vector<CivOrderEntry> SavedOrder()
@@ -229,11 +212,9 @@ namespace
 		return saved;
 	}
 
-	void NotifyNotLoaded(const std::vector<CivNotLoaded>& notLoaded)
+	void NotifyNotLoaded(const std::vector<CivPlacedPlugin>& placed)
 	{
-		std::vector<std::string> lines;
-		for (size_t i = 0; i < notLoaded.size(); ++i)
-			lines.push_back(notLoaded[i].file + ": " + notLoaded[i].reason);
+		const std::vector<std::string> lines = CivNotLoadedLines(placed);
 		if (CivReplaceNoticesOnce(kPluginNotLoaded, lines))
 			for (size_t i = 0; i < lines.size(); ++i)
 				LogLine(lines[i].c_str());
@@ -350,38 +331,24 @@ namespace
 		CivHostSetLuaPusher(&PushPluginLuaFunction);
 		CivHostSetObjectKeySink(&ObjectKey);
 		CivHostSetObjectAliveSink(&ObjectAlive);
-		std::vector<std::string> files;
-		if (!ListedPluginFiles(&files))
-		{
-			LogLine("Could not read the DllPlugins table, so the plugins were left as they were.");
-			WritePluginReport(CivWithNote(kListUnreadable, CivWithNote(warning, CivHostReportRows())));
-			return false;
-		}
-
-		const std::vector<CivOrderEntry> order = CivOrderListedFiles(files, wanted);
-		std::vector<std::string> loading;
-		for (size_t i = 0; i < order.size(); ++i)
-			if (!order[i].skip)
-				loading.push_back(order[i].file);
 		std::vector<CivActiveMod> mods;
-		if (!loading.empty() && !ActiveMods(&mods))
+		if (!ActiveMods(&mods))
 		{
 			LogLine("Could not read the game's list of mods, so the plugins were left as they were.");
 			WritePluginReport(CivWithNote(kModsUnreadable, CivWithNote(warning, CivHostReportRows())));
 			return false;
 		}
-		std::vector<CivNotLoaded> notLoaded;
-		const std::vector<CivPluginFile> plugins = CivPluginFiles(loading, mods, &notLoaded);
+		const std::vector<CivPlacedPlugin> placed = CivSortByDependencies(CivPlacePlugins(CivFindPlugins(mods), wanted));
 
-		const CivPluginListResult result = CivHostSetPlugins(plugins, CivUseBothPairs(order));
+		const CivPluginListResult result = CivHostSetPlugins(CivPluginsToLoad(placed), CivUseBothPairs(placed));
 		if (result == CIV_PLUGINS_BUSY)
 		{
 			CivQueueNotice("Plugins not changed", kBusy);
 			WritePluginReport(CivWithNote(kBusy, CivWithNote(warning, CivHostReportRows())));
 			return false;
 		}
-		NotifyNotLoaded(notLoaded);
-		WritePluginReport(CivWithNote(warning, CivOrderReportRows(order, notLoaded, CivHostReportRows())));
+		NotifyNotLoaded(placed);
+		WritePluginReport(CivWithNote(warning, CivOrderReportRows(placed, CivHostReportRows())));
 		if (result == CIV_PLUGINS_CHANGED)
 			NotifyPluginProblems();
 		return true;
@@ -424,7 +391,7 @@ namespace
 		return texts;
 	}
 
-	// The screen sends { { File = ..., Skip = ..., Name = ..., Version = ..., UseBothWith = { file, ... } }, ... }, top first.
+	// The screen sends { { Key = ..., Skip = ..., UseBothWith = { key, ... } }, ... }, top first.
 	std::vector<CivOrderEntry> RequestedOrder(lua_State* L, int arg)
 	{
 		std::vector<CivOrderEntry> order;
@@ -436,12 +403,10 @@ namespace
 			if (lua_type(L, row) == LUA_TTABLE)
 			{
 				CivOrderEntry entry;
-				entry.file = LuaText(L, row, "File");
+				entry.key = LuaText(L, row, "Key");
 				entry.skip = LuaFlag(L, row, "Skip");
-				entry.name = LuaText(L, row, "Name");
-				entry.version = LuaText(L, row, "Version");
 				entry.useBothWith = LuaTexts(L, row, "UseBothWith");
-				if (!entry.file.empty())
+				if (!entry.key.empty())
 					order.push_back(entry);
 			}
 			lua_pop(L, 1);
@@ -679,7 +644,7 @@ void CivHostOnDatabaseReady()
 int CivHostLuaGetPluginValue(lua_State* L)
 {
 	const char* modId = luaL_checkstring(L, 1);
-	const char* pluginId = luaL_optstring(L, 2, "");
+	const char* pluginId = luaL_checkstring(L, 2);
 	const char* name = luaL_checkstring(L, 3);
 	const int first = luaL_checkint(L, 4);
 	const int second = luaL_optint(L, 5, 0);

@@ -14,7 +14,7 @@ It builds the test plugins below against the last `build-hooked.cmd` build with 
 
 | Test plugin | What it does | Checked by |
 |---|---|---|
-| Toy Gold | Logs the start and end of the human player's turns, and replaces the score with 4242 without running the game's own function. | `plugins`, `rival_wins`, `saves`, `mod_switch` |
+| Toy Gold | Logs the start and end of the human player's turns, and replaces the score with 4242 without running the game's own function. | `plugins`, `rival_wins`, `saves`, `mod_switch`, `dependencies` |
 | Toy Rival | Replaces the score too: turned away below Toy Gold, the winner above it, with a score of 1. | `plugins`, `rival_wins`, `mod_switch` |
 | Toy Newer | Built for a newer Bazaar, so it is not loaded. | `plugins` |
 | Toy Hand | Uses the hand-placed hooks and adds two Lua functions, one of which raises a Lua error on purpose. | `plugins`, `use_both` |
@@ -22,6 +22,8 @@ It builds the test plugins below against the last `build-hooked.cmd` build with 
 | Toy VMC Check | A Lua mod: switches on one of VMC's events and writes what it sees, and Toy Hand's Lua functions, to `Lua.log`. | `plugins` |
 | Toy Crash | Crashes as the human player's first turn starts, or in a Lua function. | `crash_turn`, `crash_lua` |
 | Toy Saves | Keeps data in saved games, publishes values that carry over when the game replaces a unit or city, and a function Toy Gold calls. | `saves`, `mod_switch` |
+| Toy Depends | Declares a dependency on Toy Gold. The checks file `dependencies` lists Toy Depends above Toy Gold, and Bazaar moves it below Toy Gold and loads both. Writes a line to the log when its entry function runs. | `dependencies` |
+| Toy Conflicts | Declares a conflict with Toy Gold, which is higher in the list, and writes a line to the log when its entry function runs. Bazaar does not load Toy Conflicts, so none of its code runs. | `dependencies` |
 | Earlier Bazaar Stand-in | An empty mod, with no files, that has the mod ID of the oldest version of Bazaar, 0.5. Each version of Bazaar's mod blocks the mods of every earlier version of Bazaar, so that the game's Mods menu won't let a player switch on two versions of Bazaar at the same time. | `bazaar_versions`, which installs the stand-in but leaves it switched off. With the test build of Bazaar switched on, it checks that the Mods menu shows that the stand-in is blocked by another mod. It then switches the test build off and the stand-in on, and checks that the Mods menu shows that the test build is blocked by another mod. |
 
 ## The test DLC pack

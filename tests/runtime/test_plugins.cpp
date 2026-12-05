@@ -5,6 +5,7 @@
 #include "CivHostCrash.h"
 #include "CivHostHand.h"
 #include "CivHostHooks.h"
+#include "CivHostImage.h"
 #include "CivHostPath.h"
 
 #include <dbghelp.h>
@@ -149,7 +150,8 @@ void TestLoading()
 {
 	const char* const names[] = {"toy_basic.dll", "toy_second.dll", "toy_shapes.dll", "toy_conflict.dll", "toy_newer.dll",
 		"toy_major.dll", "toy_no_version.dll", "toy_newer_imports.dll", "toy_older.dll", "toy_later_release.dll", "toy_ordinals.dll", "toy_no_entry.dll",
-		"toy_missing.dll", "toy_entry_fault.dll", "toy_load_fails.dll", "toy_64bit.dll", "toy_empty_name.dll"};
+		"toy_missing.dll", "toy_entry_fault.dll", "toy_load_fails.dll", "toy_64bit.dll", "toy_no_description.dll", "toy_bad_description.dll",
+		"toy_long_description.dll"};
 	StartWith(names);
 
 	Check(HasStatus("toy_basic.dll", CIV_PLUGIN_LOADED), "a current plugin loads");
@@ -180,7 +182,7 @@ void TestLoading()
 	Check(CivApiFitOf(host, Api(0, 5, 9)) == CIV_API_OLDER_VERSION, "a plugin built for an earlier minor version does not run, whatever its release");
 	Check(CivApiFitOf(Api(1, 1, 0), Api(1, 0, 5)) == CIV_API_OLDER_VERSION, "a plugin built for an earlier version of the same major version does not run");
 	Check(CivApiFitOf(Api(1, 0, 0), Api(0, 9, 9)) == CIV_API_OLDER_VERSION, "a plugin built for an earlier major version does not run");
-	Check(HasStatus("toy_no_version.dll", CIV_PLUGIN_NO_API_VERSION), "a plugin that does not export its API version is refused");
+	Check(HasStatus("toy_no_version.dll", CIV_PLUGIN_NO_API_VERSION), "a DLL that does not export its API version is refused if it reaches loading, as when it changed after Bazaar found the plugins");
 	Check(ReportRow("toy_no_version.dll").problems.find("which Bazaar") != std::string::npos, "the Plugins screen says the plugin does not say which Bazaar it was built for");
 	Check(!LogHas("[Toy No Version]"), "a plugin that does not export its API version never runs");
 	Check(HasStatus("toy_newer_imports.dll", CIV_PLUGIN_NEWER_API), "a plugin built for a newer host that uses a function this host lacks is refused by its version, not by a Windows load error");
@@ -192,22 +194,55 @@ void TestLoading()
 		"the host reads the version and the release a plugin exports");
 	const int* exportedRelease = reinterpret_cast<const int*>(ToyExport("toy_basic.dll", CIV_PLUGIN_API_RELEASE_NAME));
 	Check(exportedRelease && *exportedRelease == CIV_HOST_API_RELEASE,
-		"CIV_PLUGIN_EXPORT_API_VERSION exports the header's release under the name the host reads");
+		"CIV_PLUGIN_DESCRIPTION exports the header's release under the name the host reads");
 	Check(HasStatus("toy_ordinals.dll", CIV_PLUGIN_LOADED), "a plugin whose exports are numbered out of name order loads: its version is found by name");
 	Check(LogHas(LoadedLine("Toy Ordinals", CIV_HOST_API_MAJOR, CIV_HOST_API_MINOR, 0).c_str()),
 		"a plugin that exports no release counts as built for the version's first release");
 	Check(HasStatus("toy_no_entry.dll", CIV_PLUGIN_NO_ENTRY), "a DLL without the entry point is refused");
-	Check(HasStatus("toy_missing.dll", CIV_PLUGIN_FILE_NOT_LOADED), "a missing file is reported, not ignored");
+	Check(HasStatus("toy_missing.dll", CIV_PLUGIN_FILE_NOT_LOADED), "a file that is gone by the time it loads is reported, not ignored");
 	Check(HasStatus("toy_load_fails.dll", CIV_PLUGIN_FILE_NOT_LOADED)
 			&& ReportRow("toy_load_fails.dll").problems.find("Windows could not load the file (error 126).") != std::string::npos,
 		"a current plugin Windows cannot load, here for a DLL it imports from that is missing, is refused with Windows' error");
 	Check(HasStatus("toy_64bit.dll", CIV_PLUGIN_FILE_NOT_LOADED)
 			&& ReportRow("toy_64bit.dll").problems.find("It is a 64-bit DLL") != std::string::npos,
-		"a 64-bit DLL is refused as one, not as a DLL built for another Bazaar");
-	Check(HasStatus("toy_empty_name.dll", CIV_PLUGIN_LOADED) && ReportRow("toy_empty_name.dll").name == "toy_empty_name.dll",
-		"a plugin that gives an empty name is named by its file");
-	Check(Find("toy_empty_name.dll") && Find("toy_empty_name.dll")->version.empty(),
-		"a version that points nowhere is read as none, and the plugin still loads");
+		"a 64-bit DLL that reaches loading is refused as one, not as a DLL built for another Bazaar");
+	Check(HasStatus("toy_no_description.dll", CIV_PLUGIN_NO_DESCRIPTION)
+			&& ReportRow("toy_no_description.dll").problems.find(CIV_PLUGIN_DESCRIPTION_NAME) != std::string::npos,
+		"a DLL with no description is refused, and the Plugins screen says it has none");
+	Check(HasStatus("toy_bad_description.dll", CIV_PLUGIN_BAD_DESCRIPTION)
+			&& ReportRow("toy_bad_description.dll").problems.find("gives its name empty or with an extra tab") != std::string::npos,
+		"a plugin whose description gives an empty name is refused, and the Plugins screen says which record is wrong");
+	const HMODULE longToy = LoadLibraryExW(CivWide(OutFile("toy_long_description.dll")).c_str(), 0, DONT_RESOLVE_DLL_REFERENCES);
+	const char* longText = longToy ? reinterpret_cast<const char*>(GetProcAddress(longToy, CIV_PLUGIN_DESCRIPTION_NAME)) : 0;
+	Check(longText && strlen(longText) == CIV_IMAGE_TEXT_LIMIT + 1, "toy_long_description.dll's description is one byte longer than Bazaar reads");
+	if (longToy)
+		FreeLibrary(longToy);
+	char tooLong[64];
+	_snprintf_s(tooLong, sizeof(tooLong), _TRUNCATE, "longer than the %d bytes", CIV_IMAGE_TEXT_LIMIT);
+	Check(HasStatus("toy_long_description.dll", CIV_PLUGIN_BAD_DESCRIPTION)
+			&& ReportRow("toy_long_description.dll").problems.find(tooLong) != std::string::npos,
+		"a plugin whose description is longer than Bazaar reads is refused, and the Plugins screen says so");
+	Check(!LogHas("a refused description ran"), "a plugin refused for its description never runs");
+	std::string longBytes;
+	CivReadFile(OutFile("toy_long_description.dll"), &longBytes);
+	const size_t longAt = longBytes.find(std::string(CIV_IMAGE_TEXT_LIMIT + 1, 'x') + '\0');
+	std::string longest = CIV_PLUGIN_DESCRIPTION_TEXT("Toy Longest", "Toy Longest", "1");
+	longest.resize(CIV_IMAGE_TEXT_LIMIT, '\n');
+	const std::string longestPath = OutFile("toy_longest_description.dll");
+	FILE* longestFile = 0;
+	if (longAt != std::string::npos && _wfopen_s(&longestFile, CivWide(longestPath).c_str(), L"wb") == 0 && longestFile)
+	{
+		longBytes.replace(longAt, CIV_IMAGE_TEXT_LIMIT + 2, longest + std::string(2, '\0'));
+		fwrite(longBytes.data(), 1, longBytes.size(), longestFile);
+		fclose(longestFile);
+	}
+	const CivPluginImage longestImage = CivImageReadPlugin(longestPath);
+	Check(longestImage.descriptionRead == CIV_EXPORT_FOUND && longestImage.description == longest,
+		"a description exactly as long as Bazaar reads is read whole");
+	DeleteFileW(CivWide(longestPath).c_str());
+	Check(Find("toy_basic.dll") && Find("toy_basic.dll")->name == "Toy Basic" && Find("toy_basic.dll")->version == "1.0"
+			&& Find("toy_basic.dll")->pluginId == "Toy Basic",
+		"a plugin's name, version and plugin ID come from the description that CIV_PLUGIN_DESCRIPTION writes");
 	Check(HasStatus("toy_entry_fault.dll", CIV_PLUGIN_FAULTED_AT_LOAD), "a plugin that faults while loading is refused");
 	Check(IsQuarantined("toy_entry_fault.dll"), "a plugin that faults while loading is quarantined");
 	Check(LogHas("    #00 toy_entry_fault.dll+0x"), "a plugin that faults while loading has its call stack logged");
@@ -503,12 +538,36 @@ void TestRegistration()
 	Check(!CivHandKeepDeadSlotOpen(1), "refused hand-placed hook registrations add nothing");
 }
 
+void TestSameFileNames()
+{
+	const std::string folder = OutFile("same name");
+	const std::string twin = folder + "\\toy_basic.dll";
+	CreateDirectoryW(CivWide(folder).c_str(), 0);
+	CopyFileW(CivWide(OutFile("toy_second.dll")).c_str(), CivWide(twin).c_str(), FALSE);
+	std::vector<CivPluginFile> files;
+	files.push_back(CivPluginFile(OutFile("toy_basic.dll"), "{FIRST}"));
+	files.push_back(CivPluginFile(twin, "{SECOND}"));
+	StartWithNone();
+	CivHostLoadPlugins(files);
+	const std::vector<CivPluginRecord>& plugins = CivHostPlugins();
+	Check(plugins.size() == 2 && plugins[0].status == CIV_PLUGIN_LOADED && plugins[1].status == CIV_PLUGIN_LOADED
+			&& plugins[0].name == "Toy Basic" && plugins[1].name == "Toy Second" && plugins[0].module != plugins[1].module,
+		"two DLLs with the same file name in two mods both load, each from its own file");
+	StartWithNone();
+	DeleteFileW(CivWide(twin).c_str());
+	RemoveDirectoryW(CivWide(folder).c_str());
+}
+
 void TestTurnedAwayAfterRegistering()
 {
 	CheckTurnedAwayAfterRegistering("toy_decline.dll", CIV_PLUGIN_ENTRY_DECLINED, "a plugin whose entry function declines is not loaded");
 	Check(ReportRow("toy_decline.dll").problems.find("Declined") != std::string::npos, "the Plugins screen says the plugin declined");
 	Check(LogHas("[Toy Decline] shutting down"), "a plugin that declined is shut down");
 	Check(!IsInMemory("toy_decline.dll"), "a plugin that declined is released");
+	const char* const declined[] = {"toy_decline.dll", "toy_decline_twin.dll"};
+	StartWith(declined);
+	Check(HasStatus("toy_decline_twin.dll", CIV_PLUGIN_LOADED),
+		"a plugin loads below one of the same mod with the same plugin ID that declined, as only a loaded plugin holds its ID");
 	CheckTurnedAwayAfterRegistering("toy_late_fault.dll", CIV_PLUGIN_FAULTED_AT_LOAD, "a plugin that faults after registering a hook is refused");
 }
 

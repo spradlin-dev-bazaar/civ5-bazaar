@@ -12,7 +12,6 @@
 namespace
 {
 	int s_loadingPlugin = -1;
-	const CivPluginInfo* s_loadingInfo = 0;
 	std::string* s_saving = 0;
 	// A new one for every call of a save function, so a saving kept from an earlier call writes nowhere.
 	unsigned int s_saveToken = 0;
@@ -87,6 +86,8 @@ namespace
 				return;
 			rec.quarantined = true;
 			rec.problems.push_back(problem);
+			if (!shuttingDown)
+				CivHostTurnOffDependents(plugin);
 		}
 		if (s_faultSink)
 			s_faultSink(plugin, rec.name.c_str(), shuttingDown, *code);
@@ -113,7 +114,7 @@ namespace
 	void EntryThunk(void* p)
 	{
 		CivEntryCall& c = *static_cast<CivEntryCall*>(p);
-		c.accepted = c.entry(c.host, c.info);
+		c.accepted = c.entry(c.host);
 	}
 
 	void ShutdownThunk(void* p)
@@ -209,7 +210,6 @@ bool CivCallsEntry(CivEntryCall* call, unsigned int* code)
 {
 	bool ran = false;
 	s_loadingPlugin = call->host->pluginIndex;
-	s_loadingInfo = call->info;
 	__try
 	{
 		ran = GuardedCall(&EntryThunk, call, code);
@@ -217,7 +217,6 @@ bool CivCallsEntry(CivEntryCall* call, unsigned int* code)
 	__finally
 	{
 		s_loadingPlugin = -1;
-		s_loadingInfo = 0;
 	}
 	return ran;
 }
@@ -225,11 +224,6 @@ bool CivCallsEntry(CivEntryCall* call, unsigned int* code)
 int CivCallsEntryPlugin()
 {
 	return s_loadingPlugin;
-}
-
-const CivPluginInfo* CivCallsEntryInfo()
-{
-	return s_loadingInfo;
 }
 
 bool CivCallsShutDown(int plugin)

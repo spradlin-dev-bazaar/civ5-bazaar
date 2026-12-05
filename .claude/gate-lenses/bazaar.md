@@ -43,7 +43,7 @@ Every call from Bazaar into a plugin goes through `GuardedCall` in `host/CivHost
 These fail without any error the player sees, so only reading catches them:
 - A failing SQL statement skips the rest of its file but keeps the statements before it; the only trace is a line in `Database.log`.
 - The game decides the order mods run their SQL: mods with no reference to an enabled mod first, by folder name, then the rest in reference order. A mod that changes a table another mod creates must reference or depend on that mod; `CustomModOptions` exists only after Bazaar's VMC Bootstrap has run.
-- A table that any of several mods may create first, like `DllPlugins`, is created with `CREATE TABLE IF NOT EXISTS` and the same columns everywhere.
+- A table that any of several mods may create first is created with `CREATE TABLE IF NOT EXISTS` and the same columns everywhere.
 - `AffectsSavedGames` must be 1 for a mod that changes the game's rules or database, or saves don't record it. The VMC Bootstrap keeps VMC's own values.
 
 ## Code that runs on other people's machines
@@ -53,6 +53,15 @@ Everything under `sdk/` and `claude-plugin/` ships to plugin authors. Flag:
 - an assumption that the game is in Steam's default folder, or that the Documents folder isn't redirected (OneDrive);
 - a script that breaks in a folder whose path has spaces or parentheses (`Program Files (x86)`);
 - a tool only this machine has.
+
+## Copies that change together
+
+Some facts live in more than one file, and only tests tie the copies together. Flag a change to one copy that the others don't get:
+- Three readers read a plugin's description by the same rules: Bazaar's, in `host/CivHostDescription.cpp`; the in-game checker's, in `tools/bazaar_check/dlls.py`; and the template's build check, in `sdk/plugin-template/bazaar-build.ps1`.
+- `tools/bazaar_check/files.py` writes the plugin order file, whose name is in `host/CivHostEngine.cpp` and whose format `host/CivHostOrder.cpp` reads, so the name and the format must match in both places.
+- The status words that the Plugins screen shows are in `host/CivHostReport.h`, and the checker compares them from `STATUSES` in `tools/bazaar_check/runner.py`.
+- The generator finds the events that a plugin may not fire with the two patterns `EVENT_DEFINE` and `EVENT_CALL` in `tools/generator/generate.py`, so a new way of firing a Lua event in the engine or in Bazaar must match one of the patterns.
+- `tools/sync_checker.py` copies `tools/bazaar_check/` into both mod templates, and a change to the checker that is not followed by a run of that script leaves the templates with the old checker.
 
 ## Where tests go
 

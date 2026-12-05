@@ -19,9 +19,9 @@ import tempfile
 import time
 from xml.etree import ElementTree
 
-from . import CheckError
+from . import CheckError, dlls
 
-ORDER_FILE = os.path.join("ModUserData", "Bazaar plugin order.txt")
+ORDER_FILE = os.path.join("ModUserData", "bazaar-plugin-order-by-id.txt")
 SAVES = os.path.join("ModdedSaves", "single")
 AUTOSAVES = os.path.join(SAVES, "auto")
 CONFIG = "config.ini"
@@ -145,10 +145,37 @@ def order_entry_problem(entry):
     return None
 
 
-def order_line(entry):
+def plugin_keys(folders):
+    """Each plugin DLL in the mods in folders, by its name in lower case, with the mod ID and the plugin ID by which
+    Bazaar knows it; None for a name that two plugin DLLs share."""
+    keys = {}
+    for folder in folders:
+        info = read_modinfo(folder)
+        if info is None:
+            raise CheckError("%s has no single mod description, so the checks cannot tell its plugins' mod ID" % folder)
+        for path in glob.glob(os.path.join(glob.escape(folder), "**", "*.dll"), recursive=True):
+            plugin = dlls.plugin_id(path)
+            if plugin is not None:
+                name = os.path.basename(path).lower()
+                keys[name] = None if name in keys else (info.id, plugin)
+    return keys
+
+
+def shared_name_problem(dll):
+    return "names %s, which two plugin DLLs share, whether in two mods or in two folders of one mod" % dll
+
+
+def order_line(entry, keys):
     if isinstance(entry, str):
         entry = {"file": entry}
-    fields = ["skip" if entry.get("skip") else "load", entry["file"], "", ""] + entry.get("use_both_with", [])
+    fields = ["skip" if entry.get("skip") else "load"]
+    for dll in [entry["file"]] + entry.get("use_both_with", []):
+        key = keys.get(dll.lower(), False)
+        if key is False:
+            raise CheckError("plugin_order names %s, which no checked mod holds as a plugin" % dll)
+        if key is None:
+            raise CheckError("plugin_order " + shared_name_problem(dll))
+        fields += list(key)
     return "\t".join(fields) + "\r\n"
 
 
@@ -581,12 +608,15 @@ class PlayerFiles:
         """A full-screen game in the background stops answering, and nobody is at the keyboard to bring it back."""
         self.set_lines(GRAPHICS, {FULL_SCREEN: FULL_SCREEN + " = 0"})
 
-    def use_plugin_order(self, entries):
-        """Bazaar loads every listed plugin, in its own order, when the order file is empty."""
+    def use_plugin_order(self, entries, folders=()):
+        """Bazaar loads every plugin it finds, in its own order, when the order file is empty. The entries name DLLs,
+        which are read from the mods in folders for the IDs that Bazaar's order names plugins by."""
+        keys = plugin_keys(folders)
+        lines = "".join(order_line(entry, keys) for entry in entries)
         path = self.path(ORDER_FILE)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write("".join(order_line(entry) for entry in entries))
+            f.write(lines)
 
     def log(self, name, since):
         """The log's lines if the game wrote it since then. Bazaar empties its log only when it first writes, so an

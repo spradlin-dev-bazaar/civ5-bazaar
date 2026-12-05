@@ -124,7 +124,7 @@ class TemplatesTest(unittest.TestCase):
         self.assertRegex("[Template Plugin] " + turn_format % ("America", 1, 0, 1, 0), turn)
         self.assertNotRegex("[Template Plugin] " + turn_format % ("America", 11, 0, 11, 0), turn)
         (plugin,) = [step["plugin"] for step in steps if "plugin" in step]
-        self.assertIn("('%s')" % plugin, source(template, "mod", "TemplatePlugin.sql"))
+        self.assertIn('<Content Include="%s">' % plugin, source(template, "mod", "TemplatePlugin.civ5proj"))
         (lua,) = [step["lua"] for step in steps if "lua" in step]
         (function,) = re.findall(r'lua_setfield\(L, -2, "(\w+)"\)', cpp)
         self.assertEqual(lua, "Game.%s()" % function)

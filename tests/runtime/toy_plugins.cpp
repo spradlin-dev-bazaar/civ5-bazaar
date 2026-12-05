@@ -84,18 +84,16 @@ TOY_EXPORT const CivApiVersion CivPluginApiVersion = {CIV_HOST_API_MAJOR, CIV_HO
 TOY_EXPORT const int CivPluginApiRelease = CIV_HOST_API_RELEASE + 1;
 #elif defined(TOY_ORDINALS)
 TOY_EXPORT const CivApiVersion CivPluginApiVersion = {CIV_HOST_API_MAJOR, CIV_HOST_API_MINOR};
-#elif !defined(TOY_NO_VERSION)
+#elif !defined(TOY_NO_VERSION) && !defined(TOY_BASIC)
 CIV_PLUGIN_EXPORT_API_VERSION;
 #endif
 
 static const CivHostInfo* s_host = 0;
 static int s_beforeCalls = 0;
 
-static void Describe(CivPluginInfo* info, const char* name)
-{
-	info->name = name;
-	info->version = "1.0";
-}
+// Most checks load the toys under one mod ID, so each toy's name doubles as a plugin ID that no other toy has.
+#define TOY_DESCRIPTION(name) TOY_DESCRIPTION_ID(name, name)
+#define TOY_DESCRIPTION_ID(id, name) TOY_EXPORT const char CivPluginDescription[] = CIV_PLUGIN_DESCRIPTION_TEXT(id, name, "1.0")
 
 inline void* NoteOf(int value)
 {
@@ -211,10 +209,12 @@ static void AfterName(const CivHookCall&, const FakeUnit*, const std::string*& r
 	result = &hooked;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+CIV_PLUGIN_DESCRIPTION("Toy Basic", "Toy Basic", "1.0")
+	CIV_FIRES_EVENT("ToyBasicFired");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Basic");
 	s_host->Log(s_host->pluginIndex, "starting");
 	CivRegisterBefore<CivHooks::FakeUnit_add>(s_host, &BeforeAdd);
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
@@ -260,10 +260,11 @@ static int ReplaceGrow(int (*original)(const FakeUnit*, int), const FakeUnit* se
 	return original(self, x) + 100;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Second");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Second");
 	CivRegisterBefore<CivHooks::FakeUnit_add>(s_host, &BeforeAdd);
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	CivRegisterReplace<CivHooks::FakeUnit_Subtract>(s_host, &ReplaceSubtract);
@@ -308,10 +309,11 @@ static bool BeforeGreet(CivHookCall&, const FakeUnit*, std::string& who, std::st
 	return false;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Change");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Change");
 	CivRegisterBefore<CivHooks::FakeUnit_add>(s_host, &BeforeAdd);
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	CivRegisterBefore<CivHooks::FakeUnit_Subtract>(s_host, &BeforeSubtract);
@@ -390,10 +392,11 @@ static void AfterName(const CivHookCall& call, const FakeUnit*, const std::strin
 	LogRecord("name note %d vetoed %d", NoteValue(call), call.vetoed ? 1 : 0);
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Record");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Record");
 	CivRegisterBefore<CivHooks::FakeUnit_add>(s_host, &BeforeAdd);
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	CivRegisterBefore<CivHooks::FakeUnit_Subtract>(s_host, &BeforeSubtractFirst);
@@ -462,10 +465,11 @@ static void AfterUnannounced(const CivHookCall&, int, int, int& result)
 	result += 1000;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Shapes");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Shapes");
 	CivRegisterAfter<CivHooks::FakeUnit_Twice>(s_host, &AfterTwice);
 	CivRegisterAfter<CivHooks::FakeUnit_Scale>(s_host, &AfterScale);
 	CivRegisterAfter<CivHooks::FakeUnit_Level>(s_host, &AfterLevel);
@@ -498,10 +502,11 @@ static int ReplaceGrow(int (*)(const FakeUnit*, int), const FakeUnit*, int)
 	return -1;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Conflict");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Conflict");
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	CivRegisterReplace<CivHooks::FakeUnit_Grow>(s_host, &ReplaceGrow);
 	LogResult("replace result", CivRegisterReplace<CivHooks::FakeUnit_notify>(s_host, &ReplaceNotify));
@@ -516,20 +521,21 @@ static void AfterAdd(const CivHookCall&, const FakeUnit*, int, int, int& result)
 	result = 999999;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+#if defined(TOY_NEWER)
+TOY_DESCRIPTION("Toy Newer");
+#elif defined(TOY_MAJOR)
+TOY_DESCRIPTION("Toy Major");
+#elif defined(TOY_OLDER)
+TOY_DESCRIPTION("Toy Older");
+#elif defined(TOY_LATER_RELEASE)
+TOY_DESCRIPTION("Toy Later Release");
+#else
+TOY_DESCRIPTION("Toy No Version");
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-#if defined(TOY_NEWER)
-	Describe(info, "Toy Newer");
-#elif defined(TOY_MAJOR)
-	Describe(info, "Toy Major");
-#elif defined(TOY_OLDER)
-	Describe(info, "Toy Older");
-#elif defined(TOY_LATER_RELEASE)
-	Describe(info, "Toy Later Release");
-#else
-	Describe(info, "Toy No Version");
-#endif
 	host->Log(host->pluginIndex, "starting");
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	RegisterHand(CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&SayYes);
@@ -559,10 +565,11 @@ static void AfterAdd(const CivHookCall&, const FakeUnit*, int, int, int& result)
 	result = 7;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Fault");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Fault");
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	return true;
 }
@@ -575,10 +582,11 @@ static const int ReplaceLevel(const int (*)(const FakeUnit*), const FakeUnit*)
 	return nothing() + 1;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Fault Replace");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Fault Replace");
 	CivRegisterReplace<CivHooks::FakeUnit_Level>(s_host, &ReplaceLevel);
 	return true;
 }
@@ -591,44 +599,48 @@ static bool BeforeAdd(CivHookCall&, const FakeUnit*, int&, int&, int&)
 	return *nowhere == 1;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+#if defined(TOY_FAULT_BEFORE)
+TOY_DESCRIPTION("Toy Fault Before");
+#else
+TOY_DESCRIPTION("Toy Fault Kept");
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-#if defined(TOY_FAULT_BEFORE)
-	Describe(info, "Toy Fault Before");
-#else
-	Describe(info, "Toy Fault Kept");
-#endif
 	CivRegisterBefore<CivHooks::FakeUnit_add>(s_host, &BeforeAdd);
 	return true;
 }
 
 #elif defined(TOY_KEPT)
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Kept");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Kept");
 	CivRegisterReplace<CivHooks::FakeUnit_notify>(s_host, &ReplaceNothing);
 	return true;
 }
 
 #elif defined(TOY_ENTRY_FAULT)
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Entry Fault");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Entry Fault");
 	volatile int zero = 0;
 	return 10 / zero == 1;
 }
 
 #elif defined(TOY_ENTRY_BREAK)
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Entry Break");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Entry Break");
 	__debugbreak();
 	return true;
 }
@@ -639,10 +651,11 @@ static void AfterSquare(const CivHookCall&, int, int&)
 {
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Bench");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Bench");
 	CivRegisterAfter<CivHooks::Square>(s_host, &AfterSquare);
 	return true;
 }
@@ -679,10 +692,11 @@ TOY_EXPORT void ToyBreakOnNextCall()
 	s_breakNextCall = true;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Reentrant");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Reentrant");
 	CivRegisterAfter<CivHooks::FakeUnit_Twice>(s_host, &AfterTwice);
 	return true;
 }
@@ -733,10 +747,11 @@ TOY_EXPORT void ToyLeaveThreadRunning()
 	s_leaveRunning = true;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Threads");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Threads");
 	s_ownShutdown = &StopThread;
 	return true;
 }
@@ -757,10 +772,11 @@ TOY_EXPORT void ToySetWait(ToyWaitFn* wait)
 	s_wait = wait;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Overlap");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Overlap");
 	CivRegisterReplace<CivHooks::FakeUnit_add>(s_host, &ReplaceAdd);
 	return true;
 }
@@ -779,23 +795,37 @@ static int TimesFive(int n)
 }
 #endif
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+#if defined(TOY_DECLINE)
+TOY_DESCRIPTION("Toy Decline");
+#else
+TOY_DESCRIPTION("Toy Late Fault");
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
 #if defined(TOY_DECLINE)
-	Describe(info, "Toy Decline");
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	RegisterHand(CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&SayYes);
 	host->DeclareValue(host->pluginIndex, CIV_ON_UNIT, CIV_VALUE_INT, "Kills", CIV_VALUE_PUBLISHED, 0);
 	CivPublishFunction(host, "Doubled", &TimesFive);
 	return false;
 #else
-	Describe(info, "Toy Late Fault");
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	RegisterHand(CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&SayYes);
 	volatile int zero = 0;
 	return 10 / zero == 1;
 #endif
+}
+
+#elif defined(TOY_DECLINE_TWIN)
+
+TOY_DESCRIPTION_ID("Toy Decline", "Toy Decline Twin");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	return true;
 }
 
 #elif defined(TOY_BAD_HOOKS)
@@ -817,10 +847,11 @@ static int ReplaceRangeSecond(int (*)(const FakeUnit*), const FakeUnit*)
 	return 600;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Bad Hooks");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Bad Hooks");
 	LogResult("unknown id", Register(1000000, CIV_HOOK_AFTER, (void*)&AfterAdd));
 	LogResult("negative id", Register(-1, CIV_HOOK_AFTER, (void*)&AfterAdd));
 	LogResult("kind past the last", Register(CivHooks::FakeUnit_add::ID, CIV_HOOK_REPLACE + 1, (void*)&AfterAdd));
@@ -853,10 +884,11 @@ static void AfterRange(const CivHookCall&, const FakeUnit*, int& result)
 	result += Deeper(0);
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Overflow");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Overflow");
 	CivRegisterAfter<CivHooks::FakeUnit_Range>(s_host, &AfterRange);
 	return true;
 }
@@ -868,10 +900,11 @@ static void AfterRange(const CivHookCall&, const FakeUnit*, int&)
 	throw std::runtime_error("thrown from a plugin hook");
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Throw");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Throw");
 	CivRegisterAfter<CivHooks::FakeUnit_Range>(s_host, &AfterRange);
 	return true;
 }
@@ -913,10 +946,11 @@ static bool BeforeGreet(CivHookCall&, const FakeUnit*, std::string& who, std::st
 	return who == "veto" || who == "quiet";
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Veto");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Veto");
 	CivRegisterBefore<CivHooks::FakeUnit_Subtract>(s_host, &BeforeSubtract);
 	CivRegisterBefore<CivHooks::FakeUnit_Scale>(s_host, &BeforeScale);
 	CivRegisterBefore<CivHooks::FakeUnit_name>(s_host, &BeforeName);
@@ -926,10 +960,11 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
 
 #elif defined(TOY_NO_SHUTDOWN)
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy No Shutdown");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy No Shutdown");
 	return true;
 }
 
@@ -1009,11 +1044,16 @@ static void HeardCityReplaced(int oldOwner, int oldCity, CvCity* newCity)
 }
 #endif
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+#if defined(TOY_HAND)
+TOY_DESCRIPTION("Toy Hand");
+#else
+TOY_DESCRIPTION("Toy Hand Second");
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
 #if defined(TOY_HAND)
-	Describe(info, "Toy Hand");
 	RegisterHand(CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&KeepsSlot);
 	RegisterHand(CIV_HAND_POPUP_RAISED, (void*)&HeardPopup);
 	RegisterHand(CIV_HAND_DEAL_RESOLVED, (void*)&HeardDeal);
@@ -1021,7 +1061,6 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
 	RegisterHand(CIV_HAND_UNIT_REPLACED, (void*)&HeardUnitReplaced);
 	RegisterHand(CIV_HAND_CITY_REPLACED, (void*)&HeardCityReplaced);
 #else
-	Describe(info, "Toy Hand Second");
 #endif
 	RegisterHand(CIV_HAND_IS_PLUGIN_CONTROLLED_PLAYER, (void*)&PlaysPlayer);
 	RegisterHand(CIV_HAND_NOTIFICATION_ADDED, (void*)&HeardNotification);
@@ -1037,10 +1076,11 @@ static bool FaultWhenAsked(int)
 	return true;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Hand Fault");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Hand Fault");
 	RegisterHand(CIV_HAND_IS_PLUGIN_CONTROLLED_PLAYER, (void*)&FaultWhenAsked);
 	return true;
 }
@@ -1073,10 +1113,11 @@ static bool ReplacePlayedByPlugin(bool (*original)(const FakeUnit*, int), const 
 	return original(self, player);
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Hand Replace");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Hand Replace");
 	CivRegisterReplace<CivHooks::FakeUnit_CancelOrders>(s_host, &ReplaceCancelOrders);
 	CivRegisterReplace<CivHooks::FakeUnit_PlayedByPlugin>(s_host, &ReplacePlayedByPlugin);
 	CivRegisterReplace<CivHooks::FakeUnit_Range>(s_host, &ReplaceRange);
@@ -1091,10 +1132,11 @@ static void ReplaceTake(void (*)(FakeUnit*, int, int), FakeUnit*, int, int)
 {
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Take Replace");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Take Replace");
 	CivRegisterReplace<CivHooks::FakeUnit_TakeCity>(s_host, &ReplaceTake);
 	CivRegisterReplace<CivHooks::FakeUnit_TakeUnit>(s_host, &ReplaceTake);
 	return true;
@@ -1102,10 +1144,11 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
 
 #elif defined(TOY_ORDINALS)
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Ordinals");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Ordinals");
 	return true;
 }
 
@@ -1114,24 +1157,48 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
 // Provided by no DLL, as a function an older Bazaar lacks would be: Windows cannot load this toy at all.
 extern "C" __declspec(dllimport) int ToyAbsentFunction();
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+#if defined(TOY_NEWER_IMPORTS)
+TOY_DESCRIPTION("Toy Newer Imports");
+#else
+TOY_DESCRIPTION("Toy Load Fails");
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-#if defined(TOY_NEWER_IMPORTS)
-	Describe(info, "Toy Newer Imports");
-#else
-	Describe(info, "Toy Load Fails");
-#endif
 	return ToyAbsentFunction() == 0;
 }
 
-#elif defined(TOY_EMPTY_NAME)
+#elif defined(TOY_BAD_DESCRIPTION)
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_EXPORT const char CivPluginDescription[] = CIV_PLUGIN_DESCRIPTION_TEXT("Toy Bad Description", "", "1.0");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	info->name = "";
-	info->version = reinterpret_cast<const char*>(1);
+	host->Log(host->pluginIndex, "a refused description ran");
+	return true;
+}
+
+#elif defined(TOY_LONG_DESCRIPTION)
+
+#define TOY_X4(x) x, x, x, x
+#define TOY_X65536(x) TOY_X4(TOY_X4(TOY_X4(TOY_X4(TOY_X4(TOY_X4(TOY_X4(TOY_X4(x))))))))
+TOY_EXPORT const char CivPluginDescription[] = {TOY_X65536('x'), 0};
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	host->Log(host->pluginIndex, "a refused description ran");
+	return true;
+}
+
+#elif defined(TOY_NO_DESCRIPTION)
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	host->Log(host->pluginIndex, "a refused description ran");
 	return true;
 }
 
@@ -1162,10 +1229,11 @@ static int LuaError(lua_State* L)
 	return 0;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Lua");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Lua");
 	// In the order test_lua.cpp names them.
 	host->PushLuaFunction(host->pluginIndex, 0, &LuaTwo);
 	host->PushLuaFunction(host->pluginIndex, 0, &LuaMinusOne);
@@ -1258,17 +1326,17 @@ TOY_EXPORT void ToySaveWriteKept()
 	s_writeKept = true;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+#if defined(TOY_SAVE)
+TOY_DESCRIPTION_ID("save", "Toy Save");
+#elif defined(TOY_SAVE_SECOND)
+TOY_DESCRIPTION_ID("second", "Toy Save Second");
+#else
+TOY_DESCRIPTION_ID("save", "Toy Save Twin");
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-#if defined(TOY_SAVE)
-	Describe(info, "Toy Save");
-#elif defined(TOY_SAVE_SECOND)
-	Describe(info, "Toy Save Second");
-	info->id = "second";
-#else
-	Describe(info, "Toy Save Twin");
-#endif
 	s_registered[0] = host->RegisterSaveData(host->pluginIndex, 0, &LoadData);
 	s_registered[1] = host->RegisterSaveData(host->pluginIndex, &SaveData, 0);
 	s_registered[2] = host->RegisterSaveData(host->pluginIndex, &SaveData, &LoadData);
@@ -1437,10 +1505,11 @@ TOY_EXPORT int ToyValuesPublishLate()
 	return CivPublishFunction(s_host, "Late", &Doubled);
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION_ID("values", "Toy Values");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Values");
 	CivPublishFunction(host, "Seven", &Seven);
 	CivPublishFunction(host, "Doubled", &Doubled);
 	CivPublishFunction(host, "Digits2", &Digits2);
@@ -1471,7 +1540,7 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
 
 #elif defined(TOY_VALUES_READER)
 
-// Toy Values comes from this mod, with no plugin ID, in the tests.
+// Toy Values comes from this mod in the tests.
 static const char* const kValuesMod = "{VALUES}";
 static CivValue<CvUnit, int> s_kills;
 static CivValue<CvPlayer, std::string> s_motto;
@@ -1541,7 +1610,7 @@ TOY_EXPORT int ToyReaderCallUnfound(bool* called)
 
 TOY_EXPORT bool ToyReaderFindDoubledNow()
 {
-	return s_doubled.Find(s_host, kValuesMod, "", "Doubled");
+	return s_doubled.Find(s_host, kValuesMod, "values", "Doubled");
 }
 
 static void CallDoubledOnShutdown()
@@ -1576,33 +1645,34 @@ TOY_EXPORT int ToyReaderReadInt(int value, const void* unit)
 	return s_host->GetIntValue(s_host->pluginIndex, value, unit);
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Reader");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Reader");
 	s_ownShutdown = &CallDoubledOnShutdown;
-	s_found[0] = s_kills.Find(host, kValuesMod, "", "Kills") ? 1 : 0;
-	s_found[1] = s_motto.Find(host, kValuesMod, "", "Motto") ? 1 : 0;
+	s_found[0] = s_kills.Find(host, kValuesMod, "values", "Kills") ? 1 : 0;
+	s_found[1] = s_motto.Find(host, kValuesMod, "values", "Motto") ? 1 : 0;
 	CivValue<CvCity, double> morale;
-	s_found[2] = morale.Find(host, kValuesMod, "", "Morale") ? 1 : 0;
+	s_found[2] = morale.Find(host, kValuesMod, "values", "Morale") ? 1 : 0;
 	CivValue<CvUnit, double> wrongType;
-	s_found[3] = wrongType.Find(host, kValuesMod, "", "Kills") ? 1 : 0;
+	s_found[3] = wrongType.Find(host, kValuesMod, "values", "Kills") ? 1 : 0;
 	CivValue<CvCity, int> wrongKind;
-	s_found[4] = wrongKind.Find(host, kValuesMod, "", "Kills") ? 1 : 0;
+	s_found[4] = wrongKind.Find(host, kValuesMod, "values", "Kills") ? 1 : 0;
 	CivValue<CvUnit, long> sameStorage;
-	s_found[5] = sameStorage.Find(host, kValuesMod, "", "Kills") ? 1 : 0;
+	s_found[5] = sameStorage.Find(host, kValuesMod, "values", "Kills") ? 1 : 0;
 	CivValue<CvUnit, int> otherPlugin;
 	s_found[6] = otherPlugin.Find(host, kValuesMod, "OTHER", "Kills") ? 1 : 0;
-	s_found[7] = otherPlugin.Find(host, "{OTHER}", "", "Kills") ? 1 : 0;
-	const bool all = s_seven.Find(host, kValuesMod, "", "Seven") && s_doubled.Find(host, kValuesMod, "", "Doubled")
-		&& s_digits2.Find(host, kValuesMod, "", "Digits2") && s_digits3.Find(host, kValuesMod, "", "Digits3")
-		&& s_digits4.Find(host, kValuesMod, "", "Digits4") && s_greet.Find(host, kValuesMod, "", "Greet")
-		&& s_crash.Find(host, kValuesMod, "", "Crash");
+	s_found[7] = otherPlugin.Find(host, "{OTHER}", "values", "Kills") ? 1 : 0;
+	const bool all = s_seven.Find(host, kValuesMod, "values", "Seven") && s_doubled.Find(host, kValuesMod, "values", "Doubled")
+		&& s_digits2.Find(host, kValuesMod, "values", "Digits2") && s_digits3.Find(host, kValuesMod, "values", "Digits3")
+		&& s_digits4.Find(host, kValuesMod, "values", "Digits4") && s_greet.Find(host, kValuesMod, "values", "Greet")
+		&& s_crash.Find(host, kValuesMod, "values", "Crash");
 	s_foundFunctions[0] = all ? 1 : 0;
 	CivFunction<long (int)> otherType;
-	s_foundFunctions[1] = otherType.Find(host, kValuesMod, "", "Doubled") ? 1 : 0;
+	s_foundFunctions[1] = otherType.Find(host, kValuesMod, "values", "Doubled") ? 1 : 0;
 	CivFunction<int (int)> missing;
-	s_foundFunctions[2] = missing.Find(host, kValuesMod, "", "Missing") ? 1 : 0;
+	s_foundFunctions[2] = missing.Find(host, kValuesMod, "values", "Missing") ? 1 : 0;
 	return true;
 }
 
@@ -1615,11 +1685,12 @@ TOY_EXPORT int ToyKeptCallerDoubled(bool* called)
 	return s_doubled.Call(21, called);
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION("Toy Kept Caller");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Kept Caller");
-	s_doubled.Find(host, "{VALUES}", "", "Doubled");
+	s_doubled.Find(host, "{VALUES}", "values", "Doubled");
 	return true;
 }
 
@@ -1630,15 +1701,69 @@ static int Tripled(int n)
 	return n * 3;
 }
 
-TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host, CivPluginInfo* info)
+TOY_DESCRIPTION_ID("values", "Toy Function Twin");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-	Describe(info, "Toy Function Twin");
 	CivPublishFunction(host, "Tripled", &Tripled);
 	return true;
 }
 
+#elif defined(TOY_DEPENDS) || defined(TOY_DEPENDS_MISSING) || defined(TOY_DEPENDS_ON_FAULT) || defined(TOY_CONFLICTS) \
+	|| defined(TOY_EVENT) || defined(TOY_EVENT_TWIN) || defined(TOY_EVENT_RESERVED) || defined(TOY_DEPENDS_ON_DEPENDENT) \
+	|| defined(TOY_DEPENDS_ON_KEPT) || defined(TOY_LOOP_A) || defined(TOY_LOOP_B)
+
+#if defined(TOY_DEPENDS)
+TOY_DESCRIPTION("Toy Depends") CIV_DEPENDS_ON("", "Toy Second");
+#elif defined(TOY_DEPENDS_MISSING)
+TOY_DESCRIPTION("Toy Depends Missing") CIV_DEPENDS_ON("{NOWHERE}", "Toy Ghost");
+#elif defined(TOY_DEPENDS_ON_FAULT)
+TOY_DESCRIPTION("Toy Depends On Fault") CIV_DEPENDS_ON("", "Toy Fault");
+#elif defined(TOY_CONFLICTS)
+TOY_DESCRIPTION("Toy Conflicts") CIV_CONFLICTS_WITH("", "Toy Second");
+#elif defined(TOY_EVENT)
+TOY_DESCRIPTION("Toy Event") CIV_FIRES_EVENT("ToyEvent");
+#elif defined(TOY_EVENT_TWIN)
+TOY_DESCRIPTION("Toy Event Twin") CIV_FIRES_EVENT("ToyEvent");
+#elif defined(TOY_DEPENDS_ON_DEPENDENT)
+TOY_DESCRIPTION("Toy Depends On Dependent") CIV_DEPENDS_ON("", "Toy Depends On Fault");
+#elif defined(TOY_DEPENDS_ON_KEPT)
+TOY_DESCRIPTION("Toy Depends On Kept") CIV_DEPENDS_ON("", "Toy Kept");
+#elif defined(TOY_LOOP_A)
+TOY_DESCRIPTION("Toy Loop A") CIV_DEPENDS_ON("", "Toy Loop B");
+#elif defined(TOY_LOOP_B)
+TOY_DESCRIPTION("Toy Loop B") CIV_DEPENDS_ON("", "Toy Loop A");
+#elif defined(TOY_EVENT_RESERVED)
+TOY_DESCRIPTION("Toy Event Reserved") CIV_FIRES_EVENT("FakeUnitPromoted");
+#else
+#error Give the TOY_* variant its description here.
+#endif
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	host->Log(host->pluginIndex, "a declaring toy ran");
+	return true;
+}
+
+#elif defined(TOY_DEPENDS_CALLS_CRASH)
+
+TOY_DESCRIPTION("Toy Depends Calls Crash") CIV_DEPENDS_ON("", "values");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	CivFunction<int (int)> crash;
+	bool called = false;
+	if (crash.Find(host, "{VALUES}", "values", "Crash"))
+		crash.Call(1, &called);
+	return true;
+}
+
 #elif defined(TOY_NO_ENTRY)
+
+TOY_DESCRIPTION("Toy No Entry");
 
 TOY_EXPORT int NotAPlugin()
 {

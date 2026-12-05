@@ -220,11 +220,6 @@ void CivRegisterDiscard()
 	CivFunctionsDiscardPending();
 }
 
-bool CivRegisterPendingSave()
-{
-	return s_pendingSave != 0;
-}
-
 void CivRegisterForgetStrayWrites()
 {
 	s_strayWriteLogged = false;

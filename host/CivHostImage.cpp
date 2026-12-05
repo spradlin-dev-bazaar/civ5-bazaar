@@ -4,6 +4,8 @@
 #include <tlhelp32.h>
 #include <string.h>
 
+#include <vector>
+
 namespace
 {
 	typedef LONG(WINAPI* QueryThreadFn)(HANDLE thread, int infoClass, void* info, ULONG size, ULONG* written);
@@ -89,9 +91,10 @@ namespace
 		return offset <= imageSize && bytes <= imageSize - offset;
 	}
 
-	// Copies a named data export out of a file mapped with LOAD_LIBRARY_AS_IMAGE_RESOURCE, where GetProcAddress does not
-	// work. A file that cannot be read counts as missing. No C++ objects may live in this frame, or __try is not allowed.
-	CivExportRead CopyExportedData(HMODULE image, const char* name, void* out, DWORD size)
+	// Finds a named data export of a file mapped with LOAD_LIBRARY_AS_IMAGE_RESOURCE, where GetProcAddress does not work,
+	// and how many of the image's bytes start there. A file that cannot be read counts as missing. No C++ objects may live
+	// in this frame, or __try is not allowed.
+	CivExportRead FindExportedData(HMODULE image, const char* name, const BYTE** data, DWORD* available)
 	{
 		__try
 		{
@@ -125,9 +128,10 @@ namespace
 				const DWORD rva = functions[ordinals[i]];
 				// A forwarded export's address points at the forwarding text, inside the export directory.
 				const bool forwarded = rva >= dir.VirtualAddress && rva - dir.VirtualAddress < dir.Size;
-				if (!rva || forwarded || !Fits(rva, size, imageSize))
+				if (!rva || forwarded || rva >= imageSize)
 					return CIV_EXPORT_MISSING;
-				memcpy(out, base + rva, size);
+				*data = base + rva;
+				*available = imageSize - rva;
 				return CIV_EXPORT_FOUND;
 			}
 		}
@@ -136,20 +140,85 @@ namespace
 		}
 		return CIV_EXPORT_MISSING;
 	}
+
+	// No C++ objects may live in this frame, or __try is not allowed.
+	CivExportRead CopyExportedData(HMODULE image, const char* name, void* out, DWORD size)
+	{
+		const BYTE* data = 0;
+		DWORD available = 0;
+		CivExportRead read = FindExportedData(image, name, &data, &available);
+		if (read != CIV_EXPORT_FOUND)
+			return read;
+		if (size > available)
+			return CIV_EXPORT_MISSING;
+		__try
+		{
+			memcpy(out, data, size);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER)
+		{
+			read = CIV_EXPORT_MISSING;
+		}
+		return read;
+	}
+
+	// Copies a text export up to its terminating zero, which must come within capacity bytes. No C++ objects may live in
+	// this frame, or __try is not allowed.
+	CivExportRead CopyExportedText(HMODULE image, const char* name, char* out, DWORD capacity)
+	{
+		const BYTE* data = 0;
+		DWORD available = 0;
+		CivExportRead read = FindExportedData(image, name, &data, &available);
+		if (read != CIV_EXPORT_FOUND)
+			return read;
+		const DWORD limit = available < capacity ? available : capacity;
+		read = CIV_EXPORT_TOO_LONG;
+		__try
+		{
+			for (DWORD i = 0; i < limit; ++i)
+			{
+				out[i] = (char)data[i];
+				if (!data[i])
+				{
+					read = CIV_EXPORT_FOUND;
+					break;
+				}
+			}
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER)
+		{
+			read = CIV_EXPORT_MISSING;
+		}
+		return read;
+	}
 }
 
 // Windows maps the file without running any of it or loading the DLLs it imports, so a refused plugin never runs.
-CivExportRead CivImageReadApi(const std::string& path, CivApiVersion* built, int* builtRelease, DWORD* openError)
+CivPluginImage CivImageReadPlugin(const std::string& path)
 {
+	CivPluginImage read;
+	read.versionRead = CIV_EXPORT_MISSING;
+	read.openError = 0;
+	read.built.major = 0;
+	read.built.minor = 0;
+	read.builtRelease = 0;
+	read.descriptionRead = CIV_EXPORT_MISSING;
 	HMODULE image = LoadLibraryExW(CivWide(path).c_str(), 0, LOAD_LIBRARY_AS_IMAGE_RESOURCE);
 	if (!image)
 	{
-		*openError = GetLastError();
-		return CIV_EXPORT_NOT_OPENED;
+		read.openError = GetLastError();
+		read.versionRead = CIV_EXPORT_NOT_OPENED;
+		return read;
 	}
-	const CivExportRead read = CopyExportedData(image, CIV_PLUGIN_API_VERSION_NAME, built, sizeof(*built));
-	if (read == CIV_EXPORT_FOUND)
-		CopyExportedData(image, CIV_PLUGIN_API_RELEASE_NAME, builtRelease, sizeof(*builtRelease));
+	read.versionRead = CopyExportedData(image, CIV_PLUGIN_API_VERSION_NAME, &read.built, sizeof(read.built));
+	if (read.versionRead == CIV_EXPORT_FOUND)
+	{
+		CopyExportedData(image, CIV_PLUGIN_API_RELEASE_NAME, &read.builtRelease, sizeof(read.builtRelease));
+		std::vector<char> text(CIV_IMAGE_TEXT_LIMIT + 1);
+		read.descriptionRead = CopyExportedText(image, CIV_PLUGIN_DESCRIPTION_NAME, &text[0], (DWORD)text.size());
+		if (read.descriptionRead == CIV_EXPORT_FOUND)
+			read.description = &text[0];
+	}
 	FreeLibrary(image);
 	return read;
 }

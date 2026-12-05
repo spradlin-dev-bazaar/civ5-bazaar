@@ -9,6 +9,7 @@
 #include <string.h>
 
 void TestLoading();
+void TestSameFileNames();
 void TestHooks();
 void TestChangedValues();
 void TestCallRecords();
@@ -38,8 +39,13 @@ void TestPossibleConflicts();
 void TestSkippedOriginal();
 void TestReplacementsOnTwoThreads();
 void TestPaths();
+void TestDescriptions();
+void TestDependencyOrder();
+void TestDependencies();
+void TestDependentsTurnedOff();
 void TestModSwitch();
 void TestActiveMods();
+void TestFindingPlugins();
 void TestLuaFunctions();
 void TestSaveRegistration();
 void TestSaveRoundTrip();
@@ -102,6 +108,7 @@ namespace
 
 	const Section kSections[] = {
 		{"loading", &TestLoading},
+		{"same file names", &TestSameFileNames},
 		{"hooks", &TestHooks},
 		{"changed values", &TestChangedValues},
 		{"call records", &TestCallRecords},
@@ -131,8 +138,13 @@ namespace
 		{"skipped original", &TestSkippedOriginal},
 		{"replacements on two threads", &TestReplacementsOnTwoThreads},
 		{"paths", &TestPaths},
+		{"descriptions", &TestDescriptions},
+		{"dependency order", &TestDependencyOrder},
+		{"dependencies", &TestDependencies},
+		{"dependents turned off", &TestDependentsTurnedOff},
 		{"mod switch fix", &TestModSwitch},
 		{"active mods", &TestActiveMods},
+		{"finding plugins", &TestFindingPlugins},
 		{"lua functions", &TestLuaFunctions},
 		{"save registration", &TestSaveRegistration},
 		{"save round trip", &TestSaveRoundTrip},

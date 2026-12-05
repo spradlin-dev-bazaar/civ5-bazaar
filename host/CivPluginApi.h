@@ -203,16 +203,6 @@ template<class Hook> int CivRegisterReplace(const CivHostInfo* host, typename Ho
 	return host->RegisterHook(host->pluginIndex, Hook::ID, CIV_HOOK_REPLACE, (void*)hook);
 }
 
-struct CivPluginInfo
-{
-	const char* name;
-	const char* version;
-	// Optional. Bazaar keeps a plugin's data in saves under its mod's ID and this id, and other plugins find its values
-	// and functions by both, so a mod with more than one plugin gives each its own. Changing it, or the mod's ID, loses
-	// the data in existing saves.
-	const char* id;
-};
-
 // Saves hold what these write, so how they lay out a number or a text never changes, not even in a new version of Bazaar.
 class CivSaveWriter
 {
@@ -534,17 +524,41 @@ struct CivApiVersion
 	int minor;
 };
 
-// Write CIV_PLUGIN_EXPORT_API_VERSION; once, outside any function, in one of your plugin's .cpp files. Bazaar reads it
-// from the plugin's file before running any of its code, and refuses a plugin built for another version of Bazaar or
+// Bazaar reads this before anything else in a plugin's file, and refuses a plugin built for another version of Bazaar or
 // for a later release of this one. The release is a second export so that CivApiVersion never changes; a plugin
-// without it counts as built for the version's first release.
+// without it counts as built for the version's first release. CIV_PLUGIN_DESCRIPTION exports both.
 #define CIV_PLUGIN_API_VERSION_NAME "CivPluginApiVersion"
 #define CIV_PLUGIN_API_RELEASE_NAME "CivPluginApiRelease"
 #define CIV_PLUGIN_EXPORT_API_VERSION \
 	extern "C" __declspec(dllexport) const CivApiVersion CivPluginApiVersion = {CIV_HOST_API_MAJOR, CIV_HOST_API_MINOR}; \
 	extern "C" __declspec(dllexport) const int CivPluginApiRelease = CIV_HOST_API_RELEASE
 
-typedef bool (*CivPluginEntryFn)(const CivHostInfo* host, CivPluginInfo* plugin);
+// One record per line, its kind first and then at least one field, split by tabs. Bazaar skips a kind it doesn't know,
+// so a later release of this version can add kinds.
+#define CIV_PLUGIN_DESCRIPTION_NAME "CivPluginDescription"
+#define CIV_PLUGIN_DESCRIPTION_TEXT(id, name, version) "id\t" id "\nname\t" name "\nversion\t" version "\n"
+
+// Write CIV_PLUGIN_DESCRIPTION once, outside any function, in one of your plugin's .cpp files, with any records after it,
+// one per line, and one semicolon after the last:
+//   CIV_PLUGIN_DESCRIPTION("units", "My Port: Units", "1.2")
+//       CIV_DEPENDS_ON("", "core")
+//       CIV_FIRES_EVENT("MyPortUnitPromoted");
+// Bazaar reads it from the plugin's file before running any of the plugin's code. The first argument is the plugin's
+// ID: Bazaar knows a plugin by its mod's ID and this ID, so each plugin of a mod needs its own, and changing it loses
+// the plugin's data in existing saves. No argument may hold a tab or a line break.
+#define CIV_PLUGIN_DESCRIPTION(id, name, version) \
+	CIV_PLUGIN_EXPORT_API_VERSION; \
+	extern "C" __declspec(dllexport) const char CivPluginDescription[] = CIV_PLUGIN_DESCRIPTION_TEXT(id, name, version)
+
+// The records name another plugin by its mod's ID, or "" for this plugin's own mod, and its plugin ID.
+// Bazaar loads this plugin after that one, and refuses this one when that one isn't loaded.
+#define CIV_DEPENDS_ON(modId, pluginId) "depends\t" modId "\t" pluginId "\n"
+// Bazaar refuses whichever of the two loads second; either plugin may name the other.
+#define CIV_CONFLICTS_WITH(modId, pluginId) "conflicts\t" modId "\t" pluginId "\n"
+// A Lua event this plugin fires through GameEvents. One plugin owns each name, and the game's, VMC's and Bazaar's are reserved.
+#define CIV_FIRES_EVENT(name) "event\t" name "\n"
+
+typedef bool (*CivPluginEntryFn)(const CivHostInfo* host);
 typedef void (*CivPluginShutdownFn)();
 
 #define CIV_PLUGIN_ENTRY_NAME "CivPluginEntry"

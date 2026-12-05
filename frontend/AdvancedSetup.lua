@@ -8,7 +8,7 @@ local g_InstanceManager = InstanceManager:new( "PluginInstance", "Root", Control
 
 local g_NextSetup = nil;
 
--- Bazaar's own notes, rows with no file, stay at the top and cannot be moved.
+-- Bazaar's own notes, rows with no key, stay at the top and cannot be moved.
 local g_Notes = {};
 -- The plugins as shown, top first, with the player's moves and skips.
 local g_Plugins = {};
@@ -23,9 +23,9 @@ local function Lines(text)
 	return lines;
 end
 
-local function HasFile(files, file)
-	for _, f in ipairs(files) do
-		if string.lower(f) == string.lower(file) then
+local function HasKey(keys, key)
+	for _, k in ipairs(keys) do
+		if string.lower(k) == string.lower(key) then
 			return true;
 		end
 	end
@@ -40,8 +40,8 @@ local function PluginRows()
 			rows = {};
 		end
 		if rows then
-			for row in DB.Query("SELECT File, Name, Version, Status, Problems, Failed, Skipped, ConflictsWith, UseBothWith FROM BazaarPlugins ORDER BY Position") do
-				table.insert(rows, { File = row.File or "", Name = row.Name, Version = row.Version, Status = row.Status, Problems = row.Problems,
+			for row in DB.Query("SELECT PluginKey, Name, Version, Status, Problems, Failed, Skipped, ConflictsWith, UseBothWith FROM BazaarPlugins ORDER BY Position") do
+				table.insert(rows, { Key = row.PluginKey or "", Name = row.Name, Version = row.Version, Status = row.Status, Problems = row.Problems,
 					Failed = row.Failed == 1, Skip = row.Skipped == 1, ConflictsWith = Lines(row.ConflictsWith), UseBothWith = Lines(row.UseBothWith) });
 			end
 		end
@@ -68,7 +68,7 @@ local function Changed()
 		return true;
 	end
 	for i, row in ipairs(g_Plugins) do
-		if row.File ~= g_Loaded[i].File or row.Skip ~= g_Loaded[i].Skip or table.concat(row.UseBothWith, "\n") ~= g_Loaded[i].UseBothWith then
+		if row.Key ~= g_Loaded[i].Key or row.Skip ~= g_Loaded[i].Skip or table.concat(row.UseBothWith, "\n") ~= g_Loaded[i].UseBothWith then
 			return true;
 		end
 	end
@@ -76,43 +76,43 @@ local function Changed()
 end
 
 local function UsesBoth(row)
-	for _, file in ipairs(row.ConflictsWith) do
-		if not HasFile(row.UseBothWith, file) then
+	for _, key in ipairs(row.ConflictsWith) do
+		if not HasKey(row.UseBothWith, key) then
 			return false;
 		end
 	end
 	return true;
 end
 
-local function PluginRow(file)
+local function PluginRow(key)
 	for _, row in ipairs(g_Plugins) do
-		if string.lower(row.File) == string.lower(file) then
+		if string.lower(row.Key) == string.lower(key) then
 			return row;
 		end
 	end
 	return nil;
 end
 
-local function SetPair(row, file, useBoth)
+local function SetPair(row, key, useBoth)
 	local kept = {};
-	for _, f in ipairs(row.UseBothWith) do
-		if string.lower(f) ~= string.lower(file) then
-			table.insert(kept, f);
+	for _, k in ipairs(row.UseBothWith) do
+		if string.lower(k) ~= string.lower(key) then
+			table.insert(kept, k);
 		end
 	end
 	if useBoth then
-		table.insert(kept, file);
+		table.insert(kept, key);
 	end
 	row.UseBothWith = kept;
 end
 
 -- A choice holds for both plugins, so it is set on both rows; the host would otherwise keep a pair the other row still lists.
 local function SetUseBoth(row, useBoth)
-	for _, file in ipairs(row.ConflictsWith) do
-		SetPair(row, file, useBoth);
-		local partner = PluginRow(file);
+	for _, key in ipairs(row.ConflictsWith) do
+		SetPair(row, key, useBoth);
+		local partner = PluginRow(key);
 		if partner then
-			SetPair(partner, row.File, useBoth);
+			SetPair(partner, row.Key, useBoth);
 		end
 	end
 end
@@ -183,11 +183,11 @@ local function Refresh()
 	end
 	Controls.EmptyLabel:SetHide(rows ~= nil and #rows > 0);
 	for _, row in ipairs(rows or {}) do
-		if row.File == "" then
+		if row.Key == "" then
 			table.insert(g_Notes, row);
 		else
 			table.insert(g_Plugins, row);
-			table.insert(g_Loaded, { File = row.File, Skip = row.Skip, UseBothWith = table.concat(row.UseBothWith, "\n") });
+			table.insert(g_Loaded, { Key = row.Key, Skip = row.Skip, UseBothWith = table.concat(row.UseBothWith, "\n") });
 		end
 	end
 	Render();
@@ -196,7 +196,7 @@ end
 local function Apply()
 	local order = {};
 	for i, row in ipairs(g_Plugins) do
-		order[i] = { File = row.File, Skip = row.Skip, Name = row.Name, Version = row.Version, UseBothWith = row.UseBothWith };
+		order[i] = { Key = row.Key, Skip = row.Skip, UseBothWith = row.UseBothWith };
 	end
 	-- Front-end Lua has no other way into Bazaar's DLL; see host/CivHostEngine.h.
 	local ok, applied = pcall(UI.GetMapPreview, "bazaar:apply", order);

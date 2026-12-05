@@ -738,5 +738,31 @@ class HandHookSiteTest(unittest.TestCase):
         self.assertEqual(sites, [("CIV_HAND_IS_PLUGIN_CONTROLLED_PLAYER", 7), ("CIV_HAND_POPUP_RAISED", 9)])
 
 
+class ReservedEventNamesTest(unittest.TestCase):
+    def test_the_names_that_vmc_defines_and_the_game_s_code_fires_are_reserved_with_bazaar_s_own(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        os.makedirs(os.path.join(root, "Lua"))
+        with open(os.path.join(root, "CustomMods.h"), "w") as f:
+            f.write('#define GAMEEVENT_CityRazed\t\t"CityRazed",\t\t"iii"\n#define CUSTOMMODS_H\n')
+        with open(os.path.join(root, "Lua", "CvLuaPlayer.cpp"), "w") as f:
+            f.write(
+                'LuaSupport::CallHook(pkScriptSystem, "PlayerDoTurn", args.get(), bResult);\n'
+                'LuaSupport::CallTestAll(gDLL->GetScriptSystem(), "CanTrain", args.get(), bResult);\n'
+                'Log("PlayerDoTurn");\n'
+            )
+        with open(os.path.join(root, "notes.txt"), "w") as f:
+            f.write('#define GAMEEVENT_NotSource "NotSource", ""\n')
+        host = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, host)
+        with open(os.path.join(host, "CivHostEngine.cpp"), "w") as f:
+            f.write('LuaSupport::CallTestAny(scripts, "HostStopped", args.get(), handled);\n')
+        with mock.patch.object(generate.common, "HOST_DIR", host):
+            names = generate.reserved_event_names(types.SimpleNamespace(root=root))
+        self.assertTrue({"CityRazed", "PlayerDoTurn", "CanTrain", "HostStopped"} <= set(names))
+        self.assertNotIn("NotSource", names)
+        self.assertEqual(names, sorted(set(names)))
+
+
 if __name__ == "__main__":
     unittest.main()

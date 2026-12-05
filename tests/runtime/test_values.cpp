@@ -294,27 +294,11 @@ void TestValuesOfRefusedPlugins()
 		"the values of a plugin that declines are dropped, and the next plugin's values keep their numbers");
 
 	files.clear();
-	files.push_back(CivPluginFile(OutFile(kValues), kValuesMod));
-	files.push_back(CivPluginFile(OutFile(kSave), kValuesMod));
-	Start(files);
-	Check(HasStatus(kValues, CIV_PLUGIN_LOADED) && HasStatus(kSave, CIV_PLUGIN_ID_TAKEN),
-		"a plugin that keeps data is refused when one higher in the list, with values, comes from the same mod with the same "
-		"plugin ID");
-
-	files.clear();
-	files.push_back(CivPluginFile(OutFile(kSave), kValuesMod));
-	files.push_back(CivPluginFile(OutFile(kValues), kValuesMod));
-	Start(files);
-	Check(HasStatus(kSave, CIV_PLUGIN_LOADED) && HasStatus(kValues, CIV_PLUGIN_ID_TAKEN),
-		"a plugin with values is refused when one higher in the list that keeps data comes from the same mod with the same "
-		"plugin ID");
-
-	files.clear();
 	files.push_back(CivPluginFile(OutFile(kReader), kValuesMod));
 	files.push_back(CivPluginFile(OutFile(kValues), kValuesMod));
 	Start(files);
 	Check(HasStatus(kReader, CIV_PLUGIN_LOADED) && HasStatus(kValues, CIV_PLUGIN_LOADED),
-		"a plugin with values loads below one from the same mod that keeps no data");
+		"a plugin with values loads below one from the same mod with another plugin ID");
 	Check(TOY_FUNCTION(kReader, ToyReaderFound)(0) == 0, "a plugin cannot find the published values of a plugin below it in the list");
 	Finish();
 }
@@ -342,7 +326,7 @@ void TestCarriedValuesAndReplacements()
 		"a plugin whose values carry over is held back below one that replaces where they are copied, once for each place");
 
 	StartWithNone();
-	CivHostSetPlugins(files, CivFilePairs(1, CivFilePair(kTakeReplace, kValues)));
+	CivHostSetPlugins(files, CivKeyPairs(1, CivKeyPair(CivPluginKey("{TAKE}", kTakeReplace), CivPluginKey(kValuesMod, kValues))));
 	const CivPluginRecord* chosen = Find(kValues);
 	bool noted = false;
 	for (size_t i = 0; chosen && i < chosen->notes.size(); ++i)
@@ -441,22 +425,22 @@ void TestMatchingOfSavedValues()
 	const __int64 key = CivObjectKey(unit.first, unit.second);
 	ToyValuesKillsFn* kills = TOY_FUNCTION(kValues, ToyValuesKills);
 	std::string matching = ValuesOnlyPart(1);
-	PutSavedValue(&matching, "{values}", "", "Kills", CIV_ON_UNIT, CIV_VALUE_INT, key, 9);
+	PutSavedValue(&matching, "{values}", "values", "Kills", CIV_ON_UNIT, CIV_VALUE_INT, key, 9);
 	Check(CivHostLoadPart(&matching).empty() && kills(&unit) == 9, "a saved value goes to the plugin with its mod ID, plugin ID, name, kind of object and type");
 
 	std::string others = ValuesOnlyPart(5);
-	PutSavedValue(&others, kValuesMod, "", "Kills", CIV_ON_UNIT, CIV_VALUE_DOUBLE, key, 1);
-	PutSavedValue(&others, kValuesMod, "", "Kills", CIV_ON_CITY, CIV_VALUE_INT, key, 2);
+	PutSavedValue(&others, kValuesMod, "values", "Kills", CIV_ON_UNIT, CIV_VALUE_DOUBLE, key, 1);
+	PutSavedValue(&others, kValuesMod, "values", "Kills", CIV_ON_CITY, CIV_VALUE_INT, key, 2);
 	PutSavedValue(&others, kValuesMod, "OTHER", "Kills", CIV_ON_UNIT, CIV_VALUE_INT, key, 3);
-	PutSavedValue(&others, "{OTHER}", "", "Kills", CIV_ON_UNIT, CIV_VALUE_INT, key, 4);
-	PutSavedValue(&others, kValuesMod, "", "OldKills", CIV_ON_UNIT, CIV_VALUE_INT, key, 5);
+	PutSavedValue(&others, "{OTHER}", "values", "Kills", CIV_ON_UNIT, CIV_VALUE_INT, key, 4);
+	PutSavedValue(&others, kValuesMod, "values", "OldKills", CIV_ON_UNIT, CIV_VALUE_INT, key, 5);
 	Check(CivHostLoadPart(&others).empty() && kills(&unit) == 0,
 		"a saved value of another type, kind of object, plugin ID, mod or name goes to no plugin");
 	const std::string saved = CivHostSavePart();
 	Check(Occurrences(saved, "Kills") == 5 && Occurrences(saved, "OldKills") == 1, "saved values that go to no plugin are written into the next save");
 
 	std::string unknownKind = ValuesOnlyPart(1);
-	PutSavedValue(&unknownKind, kValuesMod, "", "Kills", 9, CIV_VALUE_INT, key, 5);
+	PutSavedValue(&unknownKind, kValuesMod, "values", "Kills", 9, CIV_VALUE_INT, key, 5);
 	Check(CivHostLoadPart(&unknownKind).find("some plugins") != std::string::npos, "a saved value on a kind of object Bazaar does not know is reported as damaged");
 	Finish();
 }
@@ -512,16 +496,16 @@ void TestPublishedValueReads()
 	CivPublishedValue kills;
 	CivPublishedValue motto;
 	CivPublishedValue unset;
-	Check(CivValuesGetPublished(kValuesMod, "", "Kills", 1, 8193, &kills) && kills.valueType == CIV_VALUE_INT && kills.whole == 6
-		&& CivValuesGetPublished("{values}", 0, "Motto", 3, 0, &motto) && motto.text == "Onward",
+	Check(CivValuesGetPublished(kValuesMod, "values", "Kills", 1, 8193, &kills) && kills.valueType == CIV_VALUE_INT && kills.whole == 6
+		&& CivValuesGetPublished("{values}", "values", "Motto", 3, 0, &motto) && motto.text == "Onward",
 		"Lua reads a published value by its mod's ID, plugin ID, name and the object's two numbers");
-	Check(CivValuesGetPublished(kValuesMod, "", "Motto", 4, 0, &unset) && unset.text == "none yet",
+	Check(CivValuesGetPublished(kValuesMod, "values", "Motto", 4, 0, &unset) && unset.text == "none yet",
 		"Lua reads the starting value of an object the value was never set on");
 	CivPublishedValue none;
-	Check(!CivValuesGetPublished(kValuesMod, "", "Veteran", 1, 8193, &none) && !CivValuesGetPublished(kValuesMod, "", "Nothing", 1, 8193, &none)
-		&& !CivValuesGetPublished("{OTHER}", "", "Kills", 1, 8193, &none),
+	Check(!CivValuesGetPublished(kValuesMod, "values", "Veteran", 1, 8193, &none) && !CivValuesGetPublished(kValuesMod, "values", "Nothing", 1, 8193, &none)
+		&& !CivValuesGetPublished("{OTHER}", "values", "Kills", 1, 8193, &none),
 		"Lua cannot read a value that was not published, or one that does not exist");
 	MarkGone(CIV_ON_UNIT, unit.first, unit.second);
-	Check(!CivValuesGetPublished(kValuesMod, "", "Kills", 1, 8193, &none), "Lua reads no value on a unit or city that is gone");
+	Check(!CivValuesGetPublished(kValuesMod, "values", "Kills", 1, 8193, &none), "Lua reads no value on a unit or city that is gone");
 	Finish();
 }

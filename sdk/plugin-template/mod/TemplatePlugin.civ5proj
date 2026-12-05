@@ -43,13 +43,7 @@
     </ModDependencies>
     <ModReferences />
     <ModBlockers />
-    <ModActions>
-      <Action>
-        <Set>OnModActivated</Set>
-        <Type>UpdateDatabase</Type>
-        <FileName>TemplatePlugin.sql</FileName>
-      </Action>
-    </ModActions>
+    <ModActions />
     <ModContent />
     <ModProperties>
     </ModProperties>
@@ -67,10 +61,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Content Include="TemplatePlugin.dll">
-      <SubType>Lua</SubType>
-      <ImportIntoVFS>False</ImportIntoVFS>
-    </Content>
-    <Content Include="TemplatePlugin.sql">
       <SubType>Lua</SubType>
       <ImportIntoVFS>False</ImportIntoVFS>
     </Content>

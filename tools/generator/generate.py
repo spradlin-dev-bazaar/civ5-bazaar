@@ -25,6 +25,9 @@ INCLUDE_LINE = re.compile(rb"^[ \t]*#[ \t]*(?:include\b|pragma[ \t]+once\b)[^\n]
 QUOTED_INCLUDE = re.compile(rb'^([ \t]*#[ \t]*include[ \t]*")([^"\r\n]+)"', re.MULTILINE)
 DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(\w+)")
 HAND_HOOK_CALL = re.compile(rb"\bCivHand([A-Z][A-Za-z0-9]*)\s*\(")
+# VMC names its GameEvents in #define lines; the game's code and Bazaar's pass each name to a LuaSupport call.
+EVENT_DEFINE = re.compile(rb'#define\s+GAMEEVENT_\w+\s+"(\w+)"')
+EVENT_CALL = re.compile(rb'LuaSupport::Call(?:Hook|TestAll|TestAny|Accumulator)\s*\(\s*[^,;]+?,\s*"(\w+)"')
 CALLING_CONVENTIONS = {"__stdcall", "__cdecl", "__thiscall", "__fastcall", "DLLCALL", "WINAPI", "CALLBACK", "APIENTRY"}
 LEADING_SPECIFIERS = {"static", "inline", "__inline", "__forceinline", "extern", "virtual", "explicit"}
 OPERATOR_NAMES = {
@@ -652,6 +655,18 @@ def hand_hook_sites(hooks, files, root):
     return sorted(sites, key=lambda site: (site[1], site[0]))
 
 
+def reserved_event_names(project):
+    """The GameEvents names that the game, VMC and Bazaar fire, which no plugin may fire, from their source."""
+    names = set()
+    for folder in (project.root, common.HOST_DIR):
+        for path in glob.glob(os.path.join(glob.escape(folder), "**", "*.*"), recursive=True):
+            if path.lower().endswith((".cpp", ".h")):
+                with open(path, "rb") as f:
+                    data = f.read()
+                names.update(m.decode("ascii") for m in EVENT_DEFINE.findall(data) + EVENT_CALL.findall(data))
+    return sorted(names)
+
+
 def write_table(project, registry, sites):
     by_id = dict((hook_id, key) for (key, _), (hook_id, _) in registry.entries.items())
     lines = [
@@ -674,6 +689,10 @@ def write_table(project, registry, sites):
     lines += ["};", "", "extern const CivHandHookSite g_CivHandHookSites[] =", "{"]
     lines += ["\t{ %s, %d }," % site for site in sites] or ["\t{ -1, -1 },"]
     lines += ["};", "const int g_CivHandHookSiteCount = %d;" % len(sites)]
+    events = reserved_event_names(project)
+    lines += ["", "extern const char* const g_CivReservedEventNames[] =", "{"]
+    lines += ['\t"%s",' % name for name in events] or ['\t"",']
+    lines += ["};", "extern const int g_CivReservedEventNameCount = %d;" % len(events)]
     with open(os.path.join(project.mirror_dir, "CivHookTable.cpp"), "w", newline="\r\n") as f:
         f.write("\n".join(lines) + "\n")
 

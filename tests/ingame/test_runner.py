@@ -7,6 +7,7 @@ import io
 import os
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -14,6 +15,9 @@ from unittest import mock
 from fakes import HERE, use_own_temp, write_mod
 
 from bazaar_check import CheckError, files, game, runner, tuner
+
+sys.path.insert(0, os.path.join(HERE, "..", "sdk"))
+import fake_build  # noqa: E402
 
 REPO = os.path.join(HERE, "..", "..")
 
@@ -306,9 +310,12 @@ class PlayTest(FolderTest):
         return g, results
 
     def test_the_plugin_order_is_written_before_bazaar_loads_the_plugins(self):
+        for folder in (self.plugin, self.path("MODS", "Plugin")):
+            with open(os.path.join(folder, "A.dll"), "wb") as f:
+                f.write(fake_build.fake_plugin("id\ta\nname\tA\nversion\t1\n"))
         g = FakeGame(self.root, self.installed)
         runner.play_steps(runner.Checks([self.plugin], ["A.dll"]), g, [self.plugin], [])
-        self.assertEqual(g.order_at_activate, b"load\tA.dll\t\t\r\n")
+        self.assertEqual(g.order_at_activate, b"load\tplugin\ta\r\n")
 
     def test_every_method_of_the_fake_is_one_the_game_has_called_the_same_way(self):
         methods = [name for name, value in vars(FakeGame).items() if callable(value) and not name.startswith("_")]
@@ -515,6 +522,12 @@ class PlayTest(FolderTest):
         )
         self.assertEqual(results[3].found, "it does not list Missing.dll")
         self.assertEqual(results[3].what, "the Plugins screen lists Missing.dll")
+
+    def test_a_plugin_check_fails_when_two_plugins_share_its_file_name(self):
+        rows = [("Twin.dll", "Loaded", ""), ("twin.dll", "Not loaded", "It needs API 0.7.")]
+        _, results = self.play([{"plugin": "Twin.dll", "status": "Loaded"}], plugins=rows)
+        self.assertFalse(results[0].passed)
+        self.assertIn("Twin.dll, which two plugin DLLs share", results[0].found)
 
     def test_a_description_must_match_whole(self):
         step = {"description_of": "bazaar", "version": 7, "is": "Bazaar 0.6.0."}
@@ -836,27 +849,31 @@ class SourceContractTest(unittest.TestCase):
         for name in ("CivHostRuntime.cpp", "CivHostCalls.cpp"):
             with open(os.path.join(REPO, "host", name), encoding="latin-1") as f:
                 source += f.read()
-        self.assertEqual(source.count('Log("Plugin %s: %s", rec.name.c_str(), problem'), 2)
+        self.assertEqual(source.count('Log("Plugin %s: %s", rec.name.c_str(), '), 2)
         (fault,) = re.findall(r'"(Faulted \(code 0x%08X\) in %s\.)"', source)
         (refusal,) = re.findall(r'Format\("(It stopped working while loading [^"]*)"', source)
+        (dependent,) = re.findall(r'Format\("(Turned off because [^"]*)"', source)
         self.assertRegex("Plugin %s: %s" % ("Toy Fault", fault % (5, "doTurn")), runner.CRASH)
         self.assertRegex("Plugin %s: %s" % ("Toy Fault", refusal.replace("%08X", "%d") % 5), runner.CRASH)
+        self.assertNotRegex("Plugin %s: %s" % ("Toy Depends", dependent % "Toy Fault"), runner.CRASH)
         self.assertNotRegex("Plugin Template Plugin 1 loaded (built for API 0.6.2).", runner.CRASH)
 
     def test_the_status_words_a_checks_file_compares_are_the_ones_the_plugins_screen_shows(self):
-        source = ""
-        for name in ("CivHostRuntime.cpp", "CivHostRuntime.h", "CivHostOrder.cpp"):
-            with open(os.path.join(REPO, "host", name), encoding="latin-1") as f:
-                source += f.read()
+        with open(os.path.join(REPO, "host", "CivHostReport.h"), encoding="latin-1") as f:
+            source = f.read()
         for status in runner.STATUSES:
             self.assertIn('"%s"' % status, source)
 
-    def test_the_plugins_screen_s_table_has_the_columns_the_checker_reads(self):
+    def test_the_plugins_screen_s_table_has_the_columns_the_checker_and_the_screen_read(self):
         with open(os.path.join(REPO, "host", "CivHostEngine.cpp"), encoding="latin-1") as f:
             (columns,) = re.findall(r"CREATE TABLE BazaarPlugins \(([^)]*)\)", f.read())
         made = {column.split()[0] for column in columns.split(",")}
-        read, order = re.search(r"SELECT (.+?) FROM BazaarPlugins ORDER BY (\w+)", game.PLUGINS).groups()
-        self.assertLessEqual({column.strip() for column in read.split(",")} | {order}, made)
+        with open(os.path.join(REPO, "frontend", "AdvancedSetup.lua"), encoding="latin-1") as f:
+            screen = f.read()
+        for reader, source in (("the checker", game.PLUGINS), ("AdvancedSetup.lua", screen)):
+            with self.subTest(reader=reader):
+                read, order = re.search(r"SELECT (.+?) FROM BazaarPlugins ORDER BY (\w+)", source).groups()
+                self.assertLessEqual({column.strip() for column in read.split(",")} | {order}, made)
 
 
 if __name__ == "__main__":

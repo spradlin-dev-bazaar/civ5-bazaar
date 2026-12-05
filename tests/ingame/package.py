@@ -45,6 +45,8 @@ TOYS = [
     Toy("HAND", "ToyHand", "Toy Hand Plugin", "d6d32c6a-5f13-49b5-ab37-505f39e88adc"),
     Toy("HAND_REPLACE", "ToyHandReplace", "Toy Hand Replace Plugin", "2df335dd-943f-40dd-86a9-241903d92043"),
     Toy("SAVES", "ToySaves", "Toy Saves Plugin", "b012c631-4178-4d68-99af-7c2fcf5d3701"),
+    Toy("DEPENDS", "ToyDepends", "Toy Depends Plugin", "197949e3-a1f1-4cf1-9c2a-bb134f6af024"),
+    Toy("CONFLICTS", "ToyConflicts", "Toy Conflicts Plugin", "9add2a1b-6d2e-4463-919a-4e13343b6bad"),
 ]
 VMC_CHECK_ID = "a78808bb-cf9a-4543-9953-bc7b1ea3bed0"
 # Runs after VMC's CustomModOptions.xml has added the row only if the game orders it after VMC's files, because like
@@ -75,19 +77,16 @@ def build_problem(dll, want_bench):
 def write_toy_mod(dll_name, mod_name, mod_id):
     folder = mods.new_mod_folder(MODS, mod_name)
     dll = dll_name + ".dll"
-    sql = dll_name + ".sql"
     shutil.copyfile(os.path.join(OUT, "build", dll), os.path.join(folder, dll))
-    with open(os.path.join(folder, sql), "w") as f:
-        f.write(mods.DLL_PLUGINS_TABLE)
-        f.write("INSERT INTO DllPlugins (File) VALUES ('%s');\n" % dll)
     mods.write_modinfo(
         folder,
         mod_name,
         mod_id,
         "Test plugin for the %s." % mods.HOST_NAME,
-        [(dll, 0), (sql, 0)],
-        [sql],
+        [(dll, 0)],
+        [],
         dependencies=[(mods.HOST_ID, mods.HOST_NAME)],
+        affects_saves=True,
     )
 
 

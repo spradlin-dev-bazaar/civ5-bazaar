@@ -12,6 +12,7 @@ from xml.etree import ElementTree
 
 TAR = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tar.exe")
 SAVES = "<AffectsSavedGames>1</AffectsSavedGames>"
+DESCRIPTION = "id\t{id}\nname\tPlugin\nversion\t1\n"
 
 
 def fake_dll(exports, magic=0x10B):
@@ -44,8 +45,27 @@ def fake_dll(exports, magic=0x10B):
     return bytes(headers + bytes(0x200) + body)
 
 
-def write_dll(path, api, bits):
+def ordinal_only_dll():
+    """A DLL whose export table names nothing and gives 0 as the address of the names, as a DLL that exports its
+    functions only by ordinal may."""
+    data = bytearray(fake_dll({}))
+    struct.pack_into("<II", data, 0x400 + 32, 0, 0)
+    return bytes(data)
+
+
+def fake_plugin(description, bits=32):
+    """A plugin DLL: it stores a version of the plugin API and the description text."""
+    exports = {"CivPluginApiVersion": struct.pack("<ii", 0, 6), "CivPluginDescription": description.encode() + bytes(1)}
+    return fake_dll(exports, 0x20B if bits == 64 else 0x10B)
+
+
+def write_dll(path, api, bits, description):
     exports = {"CivPluginEntry": b"code"}
+    if isinstance(description, dict):
+        description = description.get(os.path.basename(path))
+    if description is not None:
+        text = description.replace("{id}", os.path.splitext(os.path.basename(path))[0])
+        exports["CivPluginDescription"] = text.encode() + bytes(1)
     if api:
         numbers = [int(n) for n in api.split(".")]
         exports["CivPluginApiVersion"] = struct.pack("<ii", *numbers[:2])
@@ -67,16 +87,22 @@ def project_property(civ5proj, name):
 @dataclasses.dataclass
 class Build:
     """What to pack: each DLL declares api, "major.minor" or "major.minor.release", or no version when api is None, and
-    sits in dll_folder, with a second listed copy in copy_in when that is given. skip_dll is left out of the package
-    and unlisted_dll out of the mod's file list; saves is what the mod description's <Properties> holds."""
+    sits in dll_folder, with a second listed copy in copy_in when that is given, and carries description, or its entry
+    for the DLL when description is a {dll: text} dict, with {id} replaced by the DLL's name without .dll, or none when
+    it is None. skip_dll is left out of the package and unlisted_dll out of the mod's file list, which lists each DLL
+    after listed_prefix, such as "Bin/", when that is not None, else in dll_folder; ordinal_only is packed and listed as
+    ordinal_only_dll() makes it; saves is what the mod description's <Properties> holds."""
 
     dlls: tuple = ()
     dll_folder: str = ""
     copy_in: str = ""
     api: str | None = None
+    description: str | dict | None = DESCRIPTION
     bits: int = 32
     skip_dll: str | None = None
     unlisted_dll: str | None = None
+    listed_prefix: str | None = None
+    ordinal_only: str | None = None
     saves: str = SAVES
     broken_modinfo: bool = False
     two_modinfo: bool = False
@@ -91,13 +117,19 @@ class Build:
         os.makedirs(os.path.join(stage, self.dll_folder), exist_ok=True)
         for dll in self.dlls:
             if dll != self.skip_dll:
-                write_dll(os.path.join(stage, self.dll_folder, dll), self.api, self.bits)
+                write_dll(os.path.join(stage, self.dll_folder, dll), self.api, self.bits, self.description)
         listed = [dll for dll in self.dlls if dll != self.unlisted_dll]
-        files = updates + [self.dll_folder + "\\" + dll if self.dll_folder else dll for dll in listed]
+        prefix = self.dll_folder + "\\" if self.dll_folder else ""
+        prefix = prefix if self.listed_prefix is None else self.listed_prefix
+        files = updates + [prefix + dll for dll in listed]
+        if self.ordinal_only:
+            with open(os.path.join(stage, self.ordinal_only), "wb") as f:
+                f.write(ordinal_only_dll())
+            files.append(self.ordinal_only)
         if self.copy_in:
             os.makedirs(os.path.join(stage, self.copy_in))
             for dll in self.dlls:
-                write_dll(os.path.join(stage, self.copy_in, dll), self.api, self.bits)
+                write_dll(os.path.join(stage, self.copy_in, dll), self.api, self.bits, self.description)
             files += [self.copy_in + "\\" + dll for dll in self.dlls]
         modinfo = (
             '<Mod id="x" version="%s"><Properties>%s</Properties><Files>%s</Files>'

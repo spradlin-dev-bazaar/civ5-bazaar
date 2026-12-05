@@ -1,15 +1,18 @@
 #include "CivHostCalls.h"
 #include "CivHostConflicts.h"
 #include "CivHostCrash.h"
+#include "CivHostDescription.h"
 #include "CivHostFunctions.h"
 #include "CivHostHookList.h"
 #include "CivHostImage.h"
 #include "CivHostPath.h"
 #include "CivHostRegister.h"
+#include "CivHostReport.h"
 #include "CivHostRuntime.h"
 #include "CivHostValues.h"
 
 #include <windows.h>
+#include <algorithm>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -26,34 +29,6 @@ namespace
 	std::vector<KeptPlugin> s_kept;
 	CivHostLogSink s_logSink = 0;
 	unsigned int s_lastSerial = 0;
-
-	// A plugin registers and logs from its entry point, before the host has copied its name.
-	const char* DisplayName(int plugin)
-	{
-		if (plugin < 0 || plugin >= (int)s_plugins.size())
-			return "?";
-		if (plugin == CivCallsEntryPlugin() && CivCallsEntryInfo()->name && *CivCallsEntryInfo()->name)
-			return CivCallsEntryInfo()->name;
-		return s_plugins[plugin].name.c_str();
-	}
-
-	// A plugin's name and version may point anywhere, even after its entry function crashed partway.
-	// No C++ objects may live in this frame, or __try is not allowed.
-	bool CopyPluginText(const char* text, char* out, size_t size)
-	{
-		out[0] = 0;
-		__try
-		{
-			if (text)
-				strncpy_s(out, size, text, _TRUNCATE);
-			return true;
-		}
-		__except (EXCEPTION_EXECUTE_HANDLER)
-		{
-			out[0] = 0;
-			return false;
-		}
-	}
 
 	// A plugin whose shutdown faulted, or that still has a thread inside its DLL, may still have code
 	// referenced elsewhere, so the DLL stays loaded and the plugin stays refused until Civilization V restarts.
@@ -86,37 +61,7 @@ namespace
 	void Refuse(CivPluginRecord& rec, CivPluginStatus status, const std::string& problem)
 	{
 		rec.status = status;
-		rec.problems.push_back(problem);
-		CivHostLog("Plugin %s: %s", rec.name.c_str(), problem.c_str());
-	}
-
-	bool RefusedForTakenId(int plugin)
-	{
-		CivPluginRecord& rec = s_plugins[plugin];
-		const bool keepsData = CivRegisterPendingSave() || CivValuesPending();
-		const bool publishes = CivFunctionsPending();
-		if (!keepsData && !publishes)
-			return false;
-		const std::string id = rec.pluginId.empty() ? "no plugin ID" : "the plugin ID \"" + rec.pluginId + "\"";
-		for (int i = 0; i < plugin; ++i)
-		{
-			const CivPluginRecord& other = s_plugins[i];
-			if (!CivSameSaveKey(other, rec.modId, rec.pluginId))
-				continue;
-			if (keepsData && (other.saveFn || CivValuesDeclaredBy(i)))
-			{
-				Refuse(rec, CIV_PLUGIN_ID_TAKEN, CivHostFormat("%s, higher in the list, comes from the same mod and keeps its data in saves with %s too, so this plugin was not loaded, or their data would mix. Each plugin of a mod that keeps data in saves needs a plugin ID of its own; ask the plugin's author to fix this.",
-					other.name.c_str(), id.c_str()));
-				return true;
-			}
-			if (publishes && CivFunctionsPublishedBy(i))
-			{
-				Refuse(rec, CIV_PLUGIN_ID_TAKEN, CivHostFormat("%s, higher in the list, comes from the same mod and publishes functions with %s too, so this plugin was not loaded. Each plugin of a mod that publishes functions needs a plugin ID of its own, so that other plugins can tell whose functions they find; ask the plugin's author to fix this.",
-					other.name.c_str(), id.c_str()));
-				return true;
-			}
-		}
-		return false;
+		CivHostAddAndLog(rec, rec.problems, problem);
 	}
 
 	bool ListedAbove(int plugin)
@@ -135,28 +80,26 @@ namespace
 		return 0;
 	}
 
-	bool RefusedForApiVersion(CivPluginRecord& rec)
+	bool RefusedForApiVersion(CivPluginRecord& rec, const CivPluginImage& image)
 	{
-		CivApiVersion built = {0, 0};
-		int builtRelease = 0;
-		DWORD openError = 0;
-		const CivExportRead read = CivImageReadApi(rec.path, &built, &builtRelease, &openError);
-		if (read == CIV_EXPORT_NOT_OPENED)
+		if (image.versionRead == CIV_EXPORT_NOT_OPENED)
 		{
-			Refuse(rec, CIV_PLUGIN_FILE_NOT_LOADED, CivHostFormat("Windows could not open the file (error %lu).", openError));
+			Refuse(rec, CIV_PLUGIN_FILE_NOT_LOADED, CivHostFormat("Windows could not open the file (error %lu).", image.openError));
 			return true;
 		}
-		if (read == CIV_EXPORT_64_BIT)
+		if (image.versionRead == CIV_EXPORT_64_BIT)
 		{
 			Refuse(rec, CIV_PLUGIN_FILE_NOT_LOADED, "It is a 64-bit DLL, and Civilization V can only load 32-bit ones.");
 			return true;
 		}
-		if (read == CIV_EXPORT_MISSING)
+		if (image.versionRead == CIV_EXPORT_MISSING)
 		{
 			Refuse(rec, CIV_PLUGIN_NO_API_VERSION, "The file does not say which Bazaar it was built for (it has no "
 				CIV_PLUGIN_API_VERSION_NAME "), so it was built for an older Bazaar or is not a plugin.");
 			return true;
 		}
+		const CivApiVersion& built = image.built;
+		const int builtRelease = image.builtRelease;
 		rec.builtApiMajor = built.major;
 		rec.builtApiMinor = built.minor;
 		rec.builtApiRelease = builtRelease;
@@ -183,11 +126,97 @@ namespace
 		return true;
 	}
 
+	bool RefusedForDescription(CivPluginRecord& rec, const CivPluginImage& image, CivPluginDescription* description)
+	{
+		if (image.descriptionRead == CIV_EXPORT_TOO_LONG)
+		{
+			Refuse(rec, CIV_PLUGIN_BAD_DESCRIPTION, CivHostFormat("Its description is longer than the %d bytes that Bazaar reads.",
+				CIV_IMAGE_TEXT_LIMIT));
+			return true;
+		}
+		if (image.descriptionRead != CIV_EXPORT_FOUND)
+		{
+			Refuse(rec, CIV_PLUGIN_NO_DESCRIPTION, "The file has no description, because it exports no " CIV_PLUGIN_DESCRIPTION_NAME
+				". It was probably built for an older Bazaar, or it is not a plugin.");
+			return true;
+		}
+		std::string problem;
+		if (!CivReadDescription(image.description, rec.modId, description, &problem))
+		{
+			Refuse(rec, CIV_PLUGIN_BAD_DESCRIPTION, "Bazaar could not read its description, which " + problem + ".");
+			return true;
+		}
+		return false;
+	}
+
+	void Describe(CivPluginRecord& rec, const CivPluginDescription& description)
+	{
+		rec.name = description.name;
+		rec.version = description.version;
+		rec.pluginId = description.id;
+		rec.dependsOn = description.dependsOn;
+		rec.declaredConflicts = description.conflictsWith;
+		rec.events = description.events;
+	}
+
+	bool RefusedForTakenId(int plugin)
+	{
+		CivPluginRecord& rec = s_plugins[plugin];
+		for (int i = 0; i < plugin; ++i)
+		{
+			const CivPluginRecord& other = s_plugins[i];
+			if (other.status != CIV_PLUGIN_LOADED || !CivSameSaveKey(other, rec.modId, rec.pluginId))
+				continue;
+			Refuse(rec, CIV_PLUGIN_ID_TAKEN, CivHostFormat("%s, higher in the list, comes from the same mod and has the plugin ID \"%s\" "
+				"too, so this plugin was not loaded. Each plugin of a mod needs a plugin ID of its own. Ask the mod's author to give the "
+				"two plugins different plugin IDs.", other.name.c_str(), rec.pluginId.c_str()));
+			return true;
+		}
+		return false;
+	}
+
+	// Plugins load after the plugins they depend on, so a dependency that is not running above this plugin will not run.
+	bool RefusedForMissingDependency(int plugin)
+	{
+		CivPluginRecord& rec = s_plugins[plugin];
+		for (size_t d = 0; d < rec.dependsOn.size(); ++d)
+		{
+			const CivPluginRef& needed = rec.dependsOn[d];
+			if (CivSameSaveKey(rec, needed.modId, needed.pluginId))
+				continue;
+			std::string name = needed.pluginId;
+			bool running = false;
+			for (int i = 0; i < plugin && !running; ++i)
+			{
+				if (!CivSameSaveKey(s_plugins[i], needed.modId, needed.pluginId))
+					continue;
+				name = s_plugins[i].name;
+				running = CivHostRunning(s_plugins[i]);
+			}
+			if (running)
+				continue;
+			Refuse(rec, CIV_PLUGIN_DEPENDENCY_NOT_LOADED, CivHostFormat("It depends on %s, which is not loaded, so this plugin was not loaded.", name.c_str()));
+			return true;
+		}
+		return false;
+	}
+
+	bool RefusedForDeclaredConflict(int plugin)
+	{
+		CivPluginStatus status = CIV_PLUGIN_LOADED;
+		const std::string problem = CivConflictsDeclared(plugin, &status);
+		if (problem.empty())
+			return false;
+		Refuse(s_plugins[plugin], status, problem);
+		return true;
+	}
+
 	int AddRecord(const CivPluginFile& file)
 	{
 		CivPluginRecord rec;
 		rec.path = CivFullPath(file.path);
 		rec.modId = file.modId;
+		rec.key = file.key;
 		rec.name = CivFileName(rec.path);
 		rec.serial = ++s_lastSerial;
 		s_plugins.push_back(rec);
@@ -209,18 +238,12 @@ namespace
 			Refuse(rec, CIV_PLUGIN_STILL_IN_MEMORY, "It could not be shut down safely earlier, so it stays off until you restart Civilization V.");
 			return true;
 		}
-		return RefusedForApiVersion(rec);
-	}
-
-	void CopyDescription(CivPluginRecord& rec, const CivPluginInfo& info)
-	{
-		char text[256];
-		if (CopyPluginText(info.name, text, sizeof(text)) && *text)
-			rec.name = text;
-		CopyPluginText(info.version, text, sizeof(text));
-		rec.version = text;
-		CopyPluginText(info.id, text, sizeof(text));
-		rec.pluginId = text;
+		const CivPluginImage image = CivImageReadPlugin(rec.path);
+		CivPluginDescription description;
+		if (RefusedForApiVersion(rec, image) || RefusedForDescription(rec, image, &description))
+			return true;
+		Describe(rec, description);
+		return RefusedForTakenId(plugin) || RefusedForMissingDependency(plugin) || RefusedForDeclaredConflict(plugin);
 	}
 
 	// When this is false, the plugin was refused and what it registered was discarded.
@@ -246,12 +269,10 @@ namespace
 
 		rec.module = module;
 		rec.host = CivRegisterNewHostInfo(plugin);
-		CivPluginInfo info = { 0, 0, 0 };
-		CivEntryCall call = { entry, rec.host, &info, false };
+		CivEntryCall call = { entry, rec.host, false };
 		CivRegisterDiscard();
 		unsigned int code = 0;
 		const bool ran = CivCallsEntry(&call, &code);
-		CopyDescription(rec, info);
 		if (!ran)
 		{
 			CivRegisterDiscard();
@@ -274,17 +295,18 @@ namespace
 	void KeepOrTurnAway(int plugin)
 	{
 		CivPluginRecord& rec = s_plugins[plugin];
-		if (RefusedForTakenId(plugin))
-		{
-			CivRegisterDiscard();
-			Unload(plugin);
-			return;
-		}
 		const CivPluginStatus verdict = CivConflictsVerdict(plugin);
 		if (verdict != CIV_PLUGIN_LOADED)
 		{
 			CivRegisterDiscard();
 			rec.status = verdict;
+			Unload(plugin);
+			return;
+		}
+		// A dependency can stop working while this plugin's entry function runs, in a call to one of its functions.
+		if (RefusedForMissingDependency(plugin))
+		{
+			CivRegisterDiscard();
 			Unload(plugin);
 			return;
 		}
@@ -306,7 +328,8 @@ namespace
 		if (files.size() != s_plugins.size())
 			return false;
 		for (size_t i = 0; i < files.size(); ++i)
-			if (!CivSameText(CivFullPath(files[i].path), s_plugins[i].path) || !CivSameText(files[i].modId, s_plugins[i].modId))
+			if (!CivSameText(CivFullPath(files[i].path), s_plugins[i].path) || !CivSameText(files[i].modId, s_plugins[i].modId)
+				|| !CivSameText(files[i].key, s_plugins[i].key))
 				return false;
 		return true;
 	}
@@ -340,6 +363,19 @@ bool CivHostAlive(int plugin)
 	return plugin >= 0 && plugin < (int)s_plugins.size() && !s_plugins[plugin].quarantined;
 }
 
+bool CivHostRunning(const CivPluginRecord& rec)
+{
+	return rec.status == CIV_PLUGIN_LOADED && !rec.quarantined;
+}
+
+void CivHostAddAndLog(CivPluginRecord& rec, std::vector<std::string>& texts, const std::string& text)
+{
+	if (std::find(texts.begin(), texts.end(), text) != texts.end())
+		return;
+	texts.push_back(text);
+	CivHostLog("Plugin %s: %s", rec.name.c_str(), text.c_str());
+}
+
 CivPluginRecord& CivHostRecord(int plugin)
 {
 	return s_plugins[plugin];
@@ -371,7 +407,19 @@ CivApiFit CivApiFitOf(const CivApiNumbers& host, const CivApiNumbers& built)
 
 const char* CivHostPluginName(int plugin)
 {
-	return DisplayName(plugin);
+	if (plugin < 0 || plugin >= (int)s_plugins.size())
+		return "?";
+	return s_plugins[plugin].name.c_str();
+}
+
+std::string CivPluginKey(const std::string& modId, const std::string& plugin)
+{
+	return modId + "\t" + plugin;
+}
+
+CivPluginFile::CivPluginFile(const std::string& path, const std::string& modId, const std::string& key)
+	: path(path), modId(modId), key(key.empty() ? CivPluginKey(modId, CivFileName(path)) : key)
+{
 }
 
 bool CivSameSaveKey(const std::string& modIdA, const std::string& pluginIdA, const std::string& modIdB, const std::string& pluginIdB)
@@ -384,6 +432,25 @@ bool CivSameSaveKey(const CivPluginRecord& plugin, const std::string& modId, con
 	return CivSameSaveKey(plugin.modId, plugin.pluginId, modId, pluginId);
 }
 
+void CivHostTurnOffDependents(int plugin)
+{
+	const CivPluginRecord& stopped = s_plugins[plugin];
+	for (size_t i = 0; i < s_plugins.size(); ++i)
+	{
+		CivPluginRecord& rec = s_plugins[i];
+		if (!CivHostRunning(rec))
+			continue;
+		bool depends = false;
+		for (size_t d = 0; d < rec.dependsOn.size() && !depends; ++d)
+			depends = CivSameSaveKey(stopped, rec.dependsOn[d].modId, rec.dependsOn[d].pluginId);
+		if (!depends)
+			continue;
+		rec.quarantined = true;
+		CivHostAddAndLog(rec, rec.problems, CivHostFormat("Turned off because %s, which it depends on, stopped working.", stopped.name.c_str()));
+		CivHostTurnOffDependents((int)i);
+	}
+}
+
 std::vector<CivPluginReportRow> CivHostReportRows()
 {
 	std::vector<CivPluginReportRow> rows;
@@ -391,17 +458,17 @@ std::vector<CivPluginReportRow> CivHostReportRows()
 	{
 		const CivPluginRecord& p = s_plugins[i];
 		CivPluginReportRow row;
+		row.key = p.key;
 		row.file = CivFileName(p.path);
 		row.name = p.name;
 		row.version = p.version;
-		row.failed = p.status != CIV_PLUGIN_LOADED || p.quarantined;
-		// Mod authors' checks files compare these words, and CivHostOrder.cpp's, so they stay as they are.
+		row.failed = !CivHostRunning(p);
 		if (p.quarantined)
-			row.status = "Turned off after a crash";
+			row.status = CIV_REPORT_TURNED_OFF;
 		else if (row.failed)
 			row.status = CIV_REPORT_NOT_LOADED;
 		else
-			row.status = "Loaded";
+			row.status = CIV_REPORT_LOADED;
 		for (size_t j = 0; j < p.problems.size(); ++j)
 			row.problems += (j ? "\n" : "") + p.problems[j];
 		for (size_t j = 0; j < p.notes.size(); ++j)
@@ -418,7 +485,7 @@ void CivHostLoadPlugins(const std::vector<CivPluginFile>& files)
 		LoadOne(files[i]);
 }
 
-CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivFilePairs& useBoth)
+CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivKeyPairs& useBoth)
 {
 	if (SameAsListed(files) && useBoth == CivConflictsUseBoth())
 		return CIV_PLUGINS_UNCHANGED;
@@ -441,7 +508,7 @@ bool CivHostUnloadPlugins()
 		if (s_plugins[i].module)
 			Unload((int)i);
 	s_plugins.clear();
-	CivConflictsSetUseBoth(CivFilePairs());
+	CivConflictsSetUseBoth(CivKeyPairs());
 	CivRegisterForgetStrayWrites();
 	CivValuesForgetAll();
 	CivFunctionsForgetAll();

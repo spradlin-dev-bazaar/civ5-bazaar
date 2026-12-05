@@ -23,7 +23,7 @@ powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${CLAUDE_SK
 ```
 
 - **`-DisplayName`** is what players see: the mod's name in the Mods menu, the `Build` folder's and the package's name, and the name the plugin reports to Bazaar. Ask the user for it if they have not given one.
-- **The file name** (the DLL's and the project's name, with no spaces) comes from the display name, so `Score Doubler` becomes `ScoreDoubler`. Pass `-FileName` only when the user wants a different one. No other mod may ship a DLL with the same name, because Bazaar finds plugins by file name.
+- **The file name** (the DLL's and the project's name, with no spaces) comes from the display name, so `Score Doubler` becomes `ScoreDoubler`. Pass `-FileName` only when the user wants a different one. The file name also becomes the plugin's ID in its description line, and each plugin of one mod needs a plugin ID of its own. DLLs of other mods may have the same file name.
 - **`-Destination`** is the folder to make the plugin folder in; it defaults to the current folder. The script refuses only a folder inside the SDK that Bazaar's own repository builds, since that build deletes and rebuilds it. Keep the path short: Visual C++ 2008 fails once a path inside the plugin folder passes 260 characters, with PRJ0020 at the link step. If that happens, make the plugin in a folder with a shorter path, rather than shortening the plugin's name.
 - **`-Author`** names the mod's author. Ask the user for it if they have not given one; left out, the template's placeholder `Your name` stays in the `.civ5proj`, and `build.cmd` warns about it on every build until it is changed.
 - **`-Sdk`** is needed only when `BAZAAR_SDK_0_6` is not set.
@@ -56,9 +56,10 @@ When the user wants to publish, follow the guide's Publishing section: raise the
 When the user is turning a modified core DLL into a plugin:
 
 1. List every edit the mod made to the game's code, by comparing it with the code it was built from (Firaxis's, or VMC v97's).
-2. Map each edit to a hook:
+2. When the mod is large enough to ship as several plugins, split it into a core plugin and the plugins that depend on the core. Put what the parts share in the core plugin, the values that the other plugins read and the functions that they call, and make every other plugin depend on the core with `CIV_DEPENDS_ON("", "core")`. Give the port's event names the port's tag. Make each plugin its own Visual C++ project (a `.vcproj` file) in the `src` folder, copied from the template's and given its own name, GUID, DLL file name, and `.cpp` files, and add a `<Content>` entry for each new DLL to the `.civ5proj`.
+3. Map each edit to a hook:
    - code at the start or end of a function becomes a before-hook or an after-hook, and a before-hook can change a value that is passed into the function; when the code at the end of a function uses something that the code at its start worked out, the before-hook leaves it in `call.note` for the after-hook, and an after-hook that must not act on a call that never happened checks `call.vetoed`;
    - code in the middle becomes a hand-placed hook if one exists, and otherwise a request for one or, as a last resort, a replacement;
    - `Game.*` Lua methods added in `CvLuaGame.cpp` become an after-hook on `CvLuaGame::RegisterMembers`, which pushes each one with `host->PushLuaFunction` so that it runs inside Bazaar's crash protection.
-3. Flag code that reads or writes private or protected members: a plugin cannot reach them yet, so it needs another route.
-4. Show the user the list of edits and the hook each one becomes before writing code. That list is the port's design.
+4. Flag code that reads or writes private or protected members: a plugin cannot reach them yet, so it needs another route.
+5. Show the user the list of edits and the hook each one becomes before writing code. That list is the port's design.

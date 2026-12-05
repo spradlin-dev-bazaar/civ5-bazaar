@@ -321,15 +321,16 @@ def log_step(g, step, marks):
 
 
 def plugin_check(g, step):
-    rows = {file.lower(): (status, problems) for file, status, problems in g.plugins()}
+    rows = [row[1:] for row in g.plugins() if row[0].lower() == step["plugin"].lower()]
     status = " as %s" % step["status"] if "status" in step else ""
     problems = " with a problem matching %s" % step["problems"] if "problems" in step else ""
     shows = "shows %s%s%s" % (step["plugin"], status, problems) if status or problems else "lists %s" % step["plugin"]
     what = step.get("what") or "the Plugins screen " + shows
-    row = rows.get(step["plugin"].lower())
-    if row is None:
+    if not rows:
         return Result(what, False, "it does not list %s" % step["plugin"])
-    status, problems = row
+    if len(rows) > 1:
+        return Result(what, False, "the step " + files.shared_name_problem(step["plugin"]))
+    ((status, problems),) = rows
     passed = step.get("status", status) == status and re.search(step.get("problems", ""), problems) is not None
     return Result(what, passed, "it shows %s%s" % (status, ": " + problems if problems else ""))
 
@@ -384,7 +385,7 @@ def switch_on(checks, g, expected, off=()):
     problems = g.files.installed_problems(expected)
     if problems:
         raise CheckError("; ".join(problems))
-    g.files.use_plugin_order(checks.plugin_order)
+    g.files.use_plugin_order(checks.plugin_order, expected)
     installed = g.mods(enabled_only=False)
     wanted = dependencies(expected, installed, g.files.path("MODS"))
     names = {(m, v): name for m, v, name in installed}

@@ -18,8 +18,6 @@ void CivHostSetObjectAliveSink(CivHostObjectAliveSink sink);
 int CivValuesDeclare(int plugin, int objectKind, int valueType, const char* name, int flags, const void* start, std::string* problem);
 void CivValuesCommitPending(const std::string& modId, const std::string& pluginId);
 void CivValuesDiscardPending();
-bool CivValuesPending();
-bool CivValuesDeclaredBy(int plugin);
 // Declared or still pending.
 bool CivValuesCarryOver(int plugin, int objectKind);
 void CivValuesForgetAll();

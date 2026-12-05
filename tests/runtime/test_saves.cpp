@@ -138,10 +138,6 @@ void TestSaveRegistration()
 		"a plugin registers its save and load functions once");
 	Check(registered && registered(4) == CIV_HOOK_NOT_ALLOWED, "a plugin registers them only from its entry function");
 
-	const Listed noData[] = {{"toy_basic.dll", "{MOD-A}"}, {kSave, "{MOD-A}"}};
-	StartWithMods(noData);
-	Check(HasStatus("toy_basic.dll", CIV_PLUGIN_LOADED) && HasStatus(kSave, CIV_PLUGIN_LOADED),
-		"a plugin of the same mod and plugin ID loads when the other keeps no data in saves");
 	const Listed twins[] = {{kSave, "{MOD-A}"}, {kTwin, "{mod-a}"}};
 	StartWithMods(twins);
 	Check(HasStatus(kSave, CIV_PLUGIN_LOADED) && HasStatus(kTwin, CIV_PLUGIN_ID_TAKEN)
