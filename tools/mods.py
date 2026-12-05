@@ -45,9 +45,6 @@ BNW_DLC = "6DA07636-4123-4018-B643-6575B4EC336B"
 VMC_DATA_NAME = "Bazaar - VMC Bootstrap (required)"
 # The id whoward69's VMC and the Community Patch share; mods made for either reference it.
 VMC_MOD_ID = "d1b6328c-ff44-4b0d-aad7-c657f83610cd"
-# Bazaar's mod creates the plugin list before any plugin mod is switched on, so the list's shape is Bazaar's. Plugins
-# create it too, so that without Bazaar they leave no error in the database log.
-DLL_PLUGINS_TABLE = "CREATE TABLE IF NOT EXISTS DllPlugins (File TEXT NOT NULL);\n"
 # Windows' own tar is libarchive, which writes 7z; LZMA is what ModBuddy's packages use.
 TAR = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tar.exe")
 
@@ -253,11 +250,9 @@ def write_dll_mod(mods_folder, name, mod_id, teaser, dll, host_screens=False, ve
     depends on that mod, which makes the game switch it on first. Returns its folder, then the VMC data mod's folder."""
     folder = new_mod_folder(mods_folder, name, version)
     shutil.copyfile(dll, os.path.join(folder, "CvGameCore_Expansion2.dll"))
-    with open(os.path.join(folder, "DllPlugins.sql"), "w") as f:
-        f.write(DLL_PLUGINS_TABLE)
     license_files = copy_license_files(folder)
     vmc_folder, vmc_version = write_vmc_data_mod(mods_folder)
-    files = [("CvGameCore_Expansion2.dll", 1), ("DllPlugins.sql", 0)] + license_files
+    files = [("CvGameCore_Expansion2.dll", 1)] + license_files
     entries = []
     if host_screens:
         files += copy_host_screens(folder)
@@ -268,7 +263,7 @@ def write_dll_mod(mods_folder, name, mod_id, teaser, dll, host_screens=False, ve
         mod_id,
         teaser,
         files,
-        ["DllPlugins.sql"],
+        [],
         entries,
         dll="CvGameCore_Expansion2.dll",
         dependencies=[(VMC_MOD_ID, VMC_DATA_NAME, vmc_version)],

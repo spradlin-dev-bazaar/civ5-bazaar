@@ -123,7 +123,7 @@ void TestPossibleConflicts()
 		"the Plugins screen names the function, the hook and the other plugin");
 	Check(Contains(replacer.problems, "This plugin replaces FakeUnit::PlayedByPlugin(...), which runs the IsPluginControlledPlayer hook"),
 		"each function the conflict runs through is named");
-	Check(replacer.conflictsWith.size() == 1 && replacer.conflictsWith[0] == "toy_hand.dll",
+	Check(replacer.conflictsWith.size() == 1 && replacer.conflictsWith[0] == CivPluginKey("", "toy_hand.dll"),
 		"the Plugins screen knows which plugin it conflicts with, once although they conflict at two functions");
 	const CivPluginReportRow user = ReportRow("toy_hand.dll");
 	Check(HasStatus("toy_hand.dll", CIV_PLUGIN_LOADED) && !user.failed && user.problems.empty() && user.conflictsWith.empty(),
@@ -159,7 +159,7 @@ void TestPossibleConflicts()
 
 	StartWithNone();
 	const std::vector<CivPluginFile> paths = OutFiles(usesFirst);
-	CivHostSetPlugins(paths, CivFilePairs(1, CivFilePair("TOY_HAND_REPLACE.DLL", "toy_hand.dll")));
+	CivHostSetPlugins(paths, CivKeyPairs(1, CivKeyPair(CivPluginKey("", "TOY_HAND_REPLACE.DLL"), CivPluginKey("", "toy_hand.dll"))));
 	Check(HasStatus("toy_hand_replace.dll", CIV_PLUGIN_LOADED) && HasStatus("toy_hand.dll", CIV_PLUGIN_LOADED),
 		"a pair the player chose to use anyway loads together, matched in any case");
 	const CivPluginReportRow chosen = ReportRow("toy_hand_replace.dll");
@@ -171,7 +171,7 @@ void TestPossibleConflicts()
 	ClearLog();
 	unit.CancelOrders(CIV_ORDERS_NO_PATH);
 	Check(unit.m_notified == -1 && !LogHas("[Toy Hand] orders cancelled"), "with both loaded, the replacement runs and the hook inside the original does not");
-	CivHostSetPlugins(paths, CivFilePairs(1, CivFilePair("toy_hand.dll", "toy_hand_replace.dll")));
+	CivHostSetPlugins(paths, CivKeyPairs(1, CivKeyPair(CivPluginKey("", "toy_hand.dll"), CivPluginKey("", "toy_hand_replace.dll"))));
 	Check(HasStatus("toy_hand_replace.dll", CIV_PLUGIN_LOADED), "a pair also loads together when the choice names the held-back plugin second");
 	Check(CivHostSetPlugins(paths) == CIV_PLUGINS_CHANGED && HasStatus("toy_hand_replace.dll", CIV_PLUGIN_POSSIBLE_CONFLICT),
 		"taking the choice back reloads the plugins although the list is the same, and the pair is held back again");

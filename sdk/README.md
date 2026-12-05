@@ -53,7 +53,7 @@ For example, to make every player's score count double, you add an after-hook to
 
 ## Step 1: build and try the template
 
-1. Run `build.cmd` in the `plugin-template` folder, from a Command Prompt. It builds `TemplatePlugin.dll`, then the mod folder `Build\Template Plugin` with the DLL inside, and a package in `Packages\`. Then it checks the package (see [What build.cmd checks](#what-buildcmd-checks)). For the template, the check prints five warnings, about the template's mod ID, name, author, description and DLL name, which Step 2 changes. If the build fails, here is a list of potential causes:
+1. Run `build.cmd` in the `plugin-template` folder, from a Command Prompt. It builds `TemplatePlugin.dll`, then the mod folder `Build\Template Plugin` with the DLL inside, and a package in `Packages\`. Then it checks the package (see [What build.cmd checks](#what-buildcmd-checks)). For the template, the check prints four warnings, about the template's mod ID, name, author, and description, which Step 2 changes. If the build fails, here is a list of potential causes:
 
    | Message | What it means |
    |---|---|
@@ -90,11 +90,11 @@ For example, to make every player's score count double, you add an after-hook to
    - or set the environment variable `BAZAAR_SDK_0_6` to the SDK's folder, then open a new Command Prompt, so that it sees the variable.
 
    The variable's name holds the Bazaar version your mod depends on (see [Bazaar versions](#bazaar-versions)), so you can set up the SDKs of several versions side by side, and `build.cmd` uses the one for your mod's version. With neither, the build looks for the SDK in the folder above yours. To build in Visual C++ itself, rather than with `build.cmd`, set the environment variable `BAZAAR_SDK` to the SDK's folder, because the plugin's Visual C++ project reads `BAZAAR_SDK`.
-3. Choose a file name without spaces, such as `ScoreDoubler`, and a display name, such as `Score Doubler`, without commas: the build passes the display name to MSBuild, which splits it at a comma. Rename the four files with `TemplatePlugin` in their names (`src\TemplatePlugin.cpp`, `src\TemplatePlugin.vcproj`, `mod\TemplatePlugin.sql` and `mod\TemplatePlugin.civ5proj`). Then, in every text file in the folder (the `.cpp`, `.vcproj`, `.sql`, `.civ5proj`, `checks.toml`, and `workshop-description.txt`), replace `TemplatePlugin` with the file name and `Template Plugin` with the display name. The description line then gives your plugin its file name as its plugin ID and its display name as its name.
+3. Choose a file name without spaces, such as `ScoreDoubler`, and a display name, such as `Score Doubler`, without commas: the build passes the display name to MSBuild, which splits it at a comma. Rename the three files with `TemplatePlugin` in their names (`src\TemplatePlugin.cpp`, `src\TemplatePlugin.vcproj` and `mod\TemplatePlugin.civ5proj`). Then, in every text file in the folder (the `.cpp`, `.vcproj`, `.civ5proj`, `checks.toml`, and `workshop-description.txt`), replace `TemplatePlugin` with the file name and `Template Plugin` with the display name. The description line then gives your plugin its file name as its plugin ID and its display name as its name.
 
-   No other mod may ship a DLL with the same name as yours: Bazaar finds each plugin by its file name, among the files of the mods that are turned on. So keep the DLL's `<Content>` entry in the `.civ5proj`: it makes the DLL one of the mod's files.
+   Bazaar finds each plugin among the files of the mods that are turned on. So keep the DLL's `<Content>` entry in the `.civ5proj`: it makes the DLL one of the mod's files.
 4. Give your mod its own ID: replace the GUID on the `.civ5proj`'s `<Guid>` line with a new one (PowerShell's `New-Guid` makes one). It becomes the mod's ID in the `.modinfo`. Leave the `<ProjectGuid>` line above it alone: that one is ModBuddy's ID for the project. Every mod needs its own ID, so the game can tell yours apart from the template.
-5. In the `.civ5proj`, set the teaser, description and authors. In `workshop-description.txt`, replace the template's sentence with a description of your plugin, to use wherever you share it. Your mod's version is the `.civ5proj`'s `<ModVersion>`, and your plugin's version is the text `CivPluginEntry` sets. [Publishing](#publishing) explains when to change them.
+5. In the `.civ5proj`, set the teaser, description and authors. In `workshop-description.txt`, replace the template's sentence with a description of your plugin, to use wherever you share it. Your mod's version is the `.civ5proj`'s `<ModVersion>`, and your plugin's version is the third argument of its `CIV_PLUGIN_DESCRIPTION` line. [Publishing](#publishing) explains when to change them.
 6. Delete the template's examples you do not want, with their `Check(...)` lines in `CivPluginEntry`:
    - `BeforeDoTurn` logs the start of each of your turns, and `AfterDoTurn` logs the end of each of your turns, unless another plugin's before-hook vetoed the turn, and `AfterDoTurn` reads the veto from `call.vetoed`;
    - `NotificationAdded` logs each notification;
@@ -108,20 +108,21 @@ Your code goes in the `.cpp` file. Its first `#include`, `CvGameCoreDLLPCH.h`, b
 
 ## How Bazaar loads your plugin
 
-### Your mod tells Bazaar about the DLL
+### How Bazaar finds your DLL
 
-Your mod's SQL adds your DLL's file name to the `DllPlugins` table:
+When the game switches on mods, Bazaar reads every DLL among the files of the switched-on mods, without running any of it. A DLL that stores the version of Bazaar's plugin API is a plugin, and the `CIV_PLUGIN_DESCRIPTION` line in your code stores that version, so every plugin built with the SDK stores the version in its DLL.
 
-```sql
-CREATE TABLE IF NOT EXISTS DllPlugins (File TEXT NOT NULL);
-INSERT INTO DllPlugins (File) VALUES ('TemplatePlugin.dll');
-```
+So your DLL must be one of your mod's files for Bazaar to find it. The template's `.civ5proj` lists the DLL with a `<Content>` entry, which puts it in the mod description's list of files. The DLL may sit in a subfolder of the mod.
 
-Bazaar's own mod creates that table. The first line only keeps the game's database log free of errors if your mod is ever enabled without Bazaar. The template's `.civ5proj` runs this SQL and declares a dependency on Bazaar, so the game will not enable your mod without Bazaar, and enables Bazaar first.
+Bazaar knows your plugin by your mod's ID and your plugin's ID, so two mods may ship DLLs with the same file name. The plugin ID must be unique within your mod.
+
+Bazaar loads your plugin only when your mod is set to affect saved games, because a save switches on only the mods that are set that way. Without that setting, a game loaded from a save would lack your plugin.
+
+The template's `.civ5proj` declares a dependency on Bazaar, so the game will not enable your mod without Bazaar, and enables Bazaar first.
 
 ### Load order and the Plugins screen
 
-When the game enables mods, Bazaar loads every plugin listed in `DllPlugins`, one after another, in the order shown on the **Plugins screen**. Bazaar puts that screen in place of the game's Advanced Setup (Mods > Single Player > Set Up Game > Advanced Setup). The order of its list, top first, is the **load order**, and it matters when two plugins hook the same function. On the screen, the player can move a plugin up or down, uncheck it to skip it without turning off its mod, and reload the plugins. Bazaar can't tell when the order of two plugins matters, so if yours must be above or below another, say so in your mod's description.
+When the game enables mods, Bazaar loads every plugin it finds among the switched-on mods' files, one after another, in the order shown on the **Plugins screen**. Bazaar puts that screen in place of the game's Advanced Setup (Mods > Single Player > Set Up Game > Advanced Setup). The order of its list, top first, is the **load order**, and it matters when two plugins hook the same function. On the screen, the player can move a plugin up or down, uncheck it to skip it without turning off its mod, and reload the plugins. Bazaar can't tell when the order of two plugins matters, so if yours must be above or below another, say so in your mod's description.
 
 ### The entry function: CivPluginEntry
 
@@ -573,12 +574,15 @@ After building, `build.cmd` checks the package in `Packages\` for mistakes that 
 - Windows' `tar.exe` must be able to unpack the package.
 - The package must hold exactly one mod description (a `.modinfo` file).
 - The mod description must be valid XML and have a `<Mod>` element.
-- A mod that changes the game's database must be set to affect saved games (see [Publishing](#publishing)).
-- The mod's database updates, in SQL or XML, must add the plugin's DLL to `DllPlugins`, and the DLL must be among the mod's files. The plugin's DLL may sit in a subfolder of the mod, because Bazaar finds the DLL by its file name among the mod's files. Only a single file in the mod may have the DLL's file name, because Bazaar loads the last file that has that name in the mod description's list of files. Every database update that is written in XML must be valid XML.
-- Every DLL that a `DllPlugins` row names must be a 32-bit DLL.
-- Each of those DLLs must store the version of Bazaar's plugin API and the release number that it was built for, and both the stored version and the stored release number must be the same as those of the SDK that `build.cmd` used. The `CIV_PLUGIN_DESCRIPTION` line in the plugin's code stores the version and the release number in the DLL. `build.cmd` also checks that each DLL has a description that is no longer than 65535 bytes and that Bazaar can read: an ID and a name that aren't empty, and a version, each given once. Finally, `build.cmd` checks that no two of the mod's DLLs have the same plugin ID, comparing the IDs without regard to upper and lower case, as Bazaar compares them.
+- A mod that changes the game's database must be set to affect saved games, and a mod that holds plugins must be set to affect saved games too (see [Publishing](#publishing)).
+- Every database update that is written in XML must be valid XML.
+- Every DLL in the package must be a 32-bit DLL.
+- The package must hold at least one DLL that stores the version of Bazaar's plugin API, because that is how Bazaar finds the plugin. The `CIV_PLUGIN_DESCRIPTION` line in the plugin's code stores the version in the DLL.
+- Each DLL that stores the version is a plugin DLL, and must be among the mod's files. A plugin DLL may sit in a subfolder of the mod.
+- Each plugin DLL's stored version and release number must be the same as those of the SDK that `build.cmd` used. `build.cmd` also checks that each plugin DLL has a description that is no longer than 65535 bytes and that Bazaar can read: an ID and a name that aren't empty, and a version, each given once.
+- No two of the mod's plugin DLLs may have the same plugin ID, comparing the IDs without regard to upper and lower case, as Bazaar compares them. Two copies of one DLL in two folders of the package count as two DLLs with the same plugin ID.
 
-`build.cmd` also issues a warning, but will still build, when the project still has the template's mod ID, name, author, description, or DLL name. Two mods with the template's mod ID would be treated as a single mod by the game, and Bazaar would mix their saved data.
+`build.cmd` also issues a warning, but will still build, when the project still has the template's mod ID, name, author, or description. Two mods with the template's mod ID would be treated as a single mod by the game, and Bazaar would mix their saved data.
 
 A mod can be a plugin and a Lua mod at the same time, with Lua files living beside the plugin's DLL. Build such a mod from the plugin template, because only the plugin template's `build.cmd` builds the DLL and checks which plugin API version the DLL stores.
 
@@ -609,7 +613,7 @@ Change `checks.toml` to check what your plugin does. `bazaar_check\README.md`, b
 5. Share the package in `Packages\` wherever you share your files, such as your project's GitHub releases. Use `workshop-description.txt` as the plugin's description and your `CHANGES.txt` section as the release's notes. For a later release, add the new package in the same place.
 6. Link to the matching Bazaar release on Bazaar's Releases page, so that players can find the version of Bazaar that your plugin depends on.
 
-The template marks the mod as affecting saved games (`<AffectsSavedGames>` in the `.civ5proj`). Keep it that way. A save lists the mods marked this way, and when someone loads it, the game applies the database changes of those mods only. Your plugin's SQL is a database change, so without the mark, a loaded save would have no `DllPlugins` row for your DLL and Bazaar would not load your plugin. Mods that change nothing in the database, such as ones that only add keyboard shortcuts, are not affected and can be added or removed freely. `build.cmd` stops on a package that changes the game's database without being marked as affecting saved games, and Bazaar refuses to load a plugin whose mod lacks that setting.
+The template marks the mod as affecting saved games (`<AffectsSavedGames>` in the `.civ5proj`). Keep it that way. A save lists the mods marked this way, and when someone loads it, the game switches on only those mods. Bazaar loads your plugin only when your mod is among them, so without the mark, a game loaded from a save would lack your plugin. Mods that change nothing in the database, such as ones that only add keyboard shortcuts, are not affected and can be added or removed freely. `build.cmd` stops on a package that changes the game's database or holds plugins without being marked as affecting saved games, and Bazaar refuses to load a plugin whose mod lacks that setting.
 
 To keep your plugin's own data in saved games, see [Keeping data in saved games](#keeping-data-in-saved-games).
 

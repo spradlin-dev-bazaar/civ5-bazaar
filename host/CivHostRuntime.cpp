@@ -7,6 +7,7 @@
 #include "CivHostImage.h"
 #include "CivHostPath.h"
 #include "CivHostRegister.h"
+#include "CivHostReport.h"
 #include "CivHostRuntime.h"
 #include "CivHostValues.h"
 
@@ -173,6 +174,7 @@ namespace
 		CivPluginRecord rec;
 		rec.path = CivFullPath(file.path);
 		rec.modId = file.modId;
+		rec.key = file.key;
 		rec.name = CivFileName(rec.path);
 		rec.serial = ++s_lastSerial;
 		s_plugins.push_back(rec);
@@ -273,7 +275,8 @@ namespace
 		if (files.size() != s_plugins.size())
 			return false;
 		for (size_t i = 0; i < files.size(); ++i)
-			if (!CivSameText(CivFullPath(files[i].path), s_plugins[i].path) || !CivSameText(files[i].modId, s_plugins[i].modId))
+			if (!CivSameText(CivFullPath(files[i].path), s_plugins[i].path) || !CivSameText(files[i].modId, s_plugins[i].modId)
+				|| !CivSameText(files[i].key, s_plugins[i].key))
 				return false;
 		return true;
 	}
@@ -343,6 +346,16 @@ const char* CivHostPluginName(int plugin)
 	return s_plugins[plugin].name.c_str();
 }
 
+std::string CivPluginKey(const std::string& modId, const std::string& plugin)
+{
+	return modId + "\t" + plugin;
+}
+
+CivPluginFile::CivPluginFile(const std::string& path, const std::string& modId, const std::string& key)
+	: path(path), modId(modId), key(key.empty() ? CivPluginKey(modId, CivFileName(path)) : key)
+{
+}
+
 bool CivSameSaveKey(const std::string& modIdA, const std::string& pluginIdA, const std::string& modIdB, const std::string& pluginIdB)
 {
 	return CivSameText(modIdA, modIdB) && CivSameText(pluginIdA, pluginIdB);
@@ -360,17 +373,17 @@ std::vector<CivPluginReportRow> CivHostReportRows()
 	{
 		const CivPluginRecord& p = s_plugins[i];
 		CivPluginReportRow row;
+		row.key = p.key;
 		row.file = CivFileName(p.path);
 		row.name = p.name;
 		row.version = p.version;
 		row.failed = p.status != CIV_PLUGIN_LOADED || p.quarantined;
-		// Mod authors' checks files compare these words, and CivHostOrder.cpp's, so they stay as they are.
 		if (p.quarantined)
-			row.status = "Turned off after a crash";
+			row.status = CIV_REPORT_TURNED_OFF;
 		else if (row.failed)
 			row.status = CIV_REPORT_NOT_LOADED;
 		else
-			row.status = "Loaded";
+			row.status = CIV_REPORT_LOADED;
 		for (size_t j = 0; j < p.problems.size(); ++j)
 			row.problems += (j ? "\n" : "") + p.problems[j];
 		for (size_t j = 0; j < p.notes.size(); ++j)
@@ -387,7 +400,7 @@ void CivHostLoadPlugins(const std::vector<CivPluginFile>& files)
 		LoadOne(files[i]);
 }
 
-CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivFilePairs& useBoth)
+CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivKeyPairs& useBoth)
 {
 	if (SameAsListed(files) && useBoth == CivConflictsUseBoth())
 		return CIV_PLUGINS_UNCHANGED;
@@ -410,7 +423,7 @@ bool CivHostUnloadPlugins()
 		if (s_plugins[i].module)
 			Unload((int)i);
 	s_plugins.clear();
-	CivConflictsSetUseBoth(CivFilePairs());
+	CivConflictsSetUseBoth(CivKeyPairs());
 	CivRegisterForgetStrayWrites();
 	CivValuesForgetAll();
 	CivFunctionsForgetAll();

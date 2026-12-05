@@ -4,19 +4,31 @@
 #include "CivHostNotices.h"
 #include "CivHostOrder.h"
 #include "CivHostPath.h"
+#include "CivHostReport.h"
 #include "CivHostSetup.h"
 
 #include <stdio.h>
 
 namespace
 {
-	CivOrderEntry Entry(const char* file, bool skip, const char* name)
+	std::string Key(const char* plugin)
+	{
+		return CivPluginKey("{MOD}", plugin);
+	}
+
+	CivOrderEntry Entry(const char* plugin, bool skip)
 	{
 		CivOrderEntry entry;
-		entry.file = file;
+		entry.key = Key(plugin);
 		entry.skip = skip;
-		entry.name = name;
 		return entry;
+	}
+
+	CivFoundPlugin Found(const char* plugin, const char* name)
+	{
+		CivFoundPlugin found(CivPluginFile(std::string("C:\\MODS\\Mod\\") + plugin + ".dll", "{MOD}", Key(plugin)));
+		found.name = name;
+		return found;
 	}
 
 	void WriteText(const std::string& path, const std::string& text)
@@ -112,120 +124,135 @@ namespace
 		return file;
 	}
 
-	void TestOrderListedFiles()
+	void TestPlacePlugins()
 	{
-		std::vector<std::string> listed;
-		listed.push_back("A.dll");
-		listed.push_back("b.dll");
-		listed.push_back("c.dll");
-		listed.push_back("A.dll");
+		std::vector<CivFoundPlugin> found;
+		found.push_back(Found("a", "Toy A"));
+		found.push_back(Found("b", "Toy B"));
+		found.push_back(Found("c", "Toy C"));
+		found.push_back(Found("a", "Toy A Copy"));
 		std::vector<CivOrderEntry> saved;
-		saved.push_back(Entry("c.dll", true, "Toy C"));
-		saved.push_back(Entry("gone.dll", false, ""));
-		saved.push_back(Entry("a.DLL", false, ""));
-		const std::vector<CivOrderEntry> order = CivOrderListedFiles(listed, saved);
-		Check(order.size() == 4, "every listed plugin is in the order once per listing, and a saved one no longer listed is not");
-		if (order.size() != 4)
+		saved.push_back(Entry("c", true));
+		saved.push_back(Entry("gone", false));
+		saved.push_back(Entry("A", false));
+		const std::vector<CivPlacedPlugin> placed = CivPlacePlugins(found, saved);
+		Check(placed.size() == 4, "every found plugin is placed once, and a saved one no longer found is not");
+		if (placed.size() != 4)
 			return;
-		Check(order[0].file == "c.dll" && order[1].file == "A.dll" && order[2].file == "b.dll",
-			"saved plugins come first in the saved order, matched in any case, then the rest in listed order");
-		Check(order[0].skip, "a saved skip is kept");
-		Check(!order[1].skip, "a saved plugin that was not skipped stays unskipped, though matched in another case");
-		Check(!order[2].skip, "a plugin new to the order is not skipped");
-		Check(order[3].file == "A.dll", "a plugin listed twice stays listed twice, so loading can refuse the second");
+		Check(placed[0].plugin.name == "Toy C" && placed[1].plugin.name == "Toy A" && placed[2].plugin.name == "Toy B",
+			"saved plugins come first in the saved order, matched in any case, then the rest in the order they were found");
+		Check(placed[0].choice.skip, "a saved skip is kept");
+		Check(!placed[1].choice.skip && placed[1].choice.key == Key("a"),
+			"a saved plugin that was not skipped stays unskipped, and takes the found plugin's key");
+		Check(!placed[2].choice.skip, "a plugin new to the order is not skipped");
+		Check(placed[3].plugin.name == "Toy A Copy", "a second plugin with the same key stays in the order, so loading can refuse it");
 
-		std::vector<CivOrderEntry> named = order;
-		named[1].name = "Toy\tA";
-		named[1].version = "1.0";
-		const std::vector<CivOrderEntry> parsed = CivParseOrder(CivFormatOrder(named));
-		Check(parsed.size() == 4 && parsed[0].skip && parsed[3].file == "A.dll", "a saved order reads back in the same order, with the same skips");
-		Check(parsed.size() == 4 && parsed[0].name == "Toy C" && parsed[1].version == "1.0", "a saved order reads back with the same names and versions");
-		Check(parsed.size() == 4 && parsed[1].name == "Toy A", "a tab in a name is saved as a space");
+		found[1].notLoaded = CIV_REPORT_NOT_IN_SAVES;
+		const std::vector<CivPluginFile> loading = CivPluginsToLoad(CivPlacePlugins(found, saved));
+		Check(loading.size() == 2 && loading[0].key == Key("a") && loading[1].key == Key("a"),
+			"only the plugins neither skipped nor turned away by the mods' rules are loaded, in their order");
 	}
 
 	void TestOrderText()
 	{
-		const std::vector<CivOrderEntry> messy = CivParseOrder("junk\nskip\tx.dll\nload\t\nload\ty.dll\r\n");
-		Check(messy.size() == 2 && messy[0].skip && messy[0].file == "x.dll", "lines it does not recognise are ignored");
-		Check(messy.size() == 2 && messy[1].file == "y.dll", "a Windows line end is not read as part of the file name");
-		const std::vector<CivOrderEntry> marked = CivParseOrder("\xEF\xBB\xBFskip\tx.dll\n");
+		std::vector<CivOrderEntry> order;
+		order.push_back(Entry("c", true));
+		order.push_back(Entry("My Plugin", false));
+		order.push_back(Entry("toy.dll", false));
+		Check(CivFormatOrder(order).find("skip\t{MOD}\tc\r\n") == 0,
+			"a saved line holds the mod's ID and the plugin ID in fields of their own");
+		const std::vector<CivOrderEntry> parsed = CivParseOrder(CivFormatOrder(order));
+		Check(parsed.size() == 3 && parsed[0].skip && parsed[0].key == Key("c") && !parsed[1].skip && parsed[1].key == Key("My Plugin")
+				&& parsed[2].key == Key("toy.dll"),
+			"a saved order reads back in the same order, with the same keys and skips");
+
+		const std::vector<CivOrderEntry> messy = CivParseOrder("junk\nskip\t{MOD}\tx\nload\t{MOD}\t\nload\t{MOD}\nload\t{MOD}\ty\r\n");
+		Check(messy.size() == 2 && messy[0].skip && messy[0].key == Key("x"), "lines it does not recognise are ignored");
+		Check(messy.size() == 2 && messy[1].key == Key("y"), "a Windows line end is not read as part of the plugin ID");
+		const std::vector<CivOrderEntry> marked = CivParseOrder("\xEF\xBB\xBFskip\t{MOD}\tx\n");
 		Check(marked.size() == 1 && marked[0].skip, "a byte-order mark an editor added does not hide the first line");
 
 		std::vector<CivOrderEntry> applied;
-		applied.push_back(Entry("a.dll", false, ""));
-		applied.push_back(Entry("b.dll", false, ""));
+		applied.push_back(Entry("a", false));
+		applied.push_back(Entry("b", false));
 		std::vector<CivOrderEntry> before;
-		before.push_back(Entry("off.dll", true, "Toy Off"));
-		before.push_back(Entry("A.DLL", true, ""));
+		before.push_back(Entry("off", true));
+		before.push_back(Entry("A", true));
 		const std::vector<CivOrderEntry> kept = CivKeepUnlisted(applied, before);
-		Check(kept.size() == 3 && kept[2].file == "off.dll", "saving keeps a plugin whose mod is off, after the plugins listed now");
+		Check(kept.size() == 3 && kept[2].key == Key("off"), "saving keeps a plugin whose mod is off, after the plugins listed now");
 		Check(kept.size() == 3 && kept[2].skip, "a plugin whose mod is off keeps its skip when the order is saved");
-		Check(kept.size() == 3 && kept[0].file == "a.dll" && !kept[0].skip, "an older saved choice does not override the order being saved");
+		Check(kept.size() == 3 && kept[0].key == Key("a") && !kept[0].skip, "an older saved choice does not override the order being saved");
 	}
 
 	void TestOrderRows()
 	{
-		std::vector<CivOrderEntry> entries;
-		entries.push_back(Entry("first.dll", false, ""));
-		entries.push_back(Entry("skipped.dll", true, "Toy Skipped"));
-		entries.push_back(Entry("missing.dll", false, ""));
-		entries.push_back(Entry("last.dll", false, ""));
-		entries.push_back(Entry("ghost.dll", false, ""));
-		entries.push_back(Entry("unsaved.dll", false, ""));
-		const char* const files[] = {"MISSING.dll", "unsaved.dll", "skipped.dll"};
-		const char* const reasons[] = {CIV_REPORT_FILE_NOT_FOUND, CIV_REPORT_NOT_IN_SAVES, CIV_REPORT_FILE_NOT_FOUND};
-		std::vector<CivNotLoaded> notLoaded(3);
-		for (int i = 0; i < 3; ++i)
-		{
-			notLoaded[i].file = files[i];
-			notLoaded[i].reason = reasons[i];
-		}
+		std::vector<CivFoundPlugin> found;
+		found.push_back(Found("first", "Toy First"));
+		found.push_back(Found("skipped", "Toy Skipped"));
+		found.push_back(Found("unsaved", "Toy Unsaved"));
+		found.push_back(Found("last", "Toy Last"));
+		found.push_back(Found("ghost", "Toy Ghost"));
+		found[1].notLoaded = CIV_REPORT_NOT_IN_SAVES;
+		found[2].notLoaded = CIV_REPORT_NOT_IN_SAVES;
+		found[2].version = "2.0";
 		std::vector<CivPluginReportRow> loaded(2);
-		loaded[0].name = "Toy Last";
-		loaded[0].file = "last.dll";
-		loaded[1].name = "Toy First";
-		loaded[1].file = "FIRST.DLL";
-		const std::vector<CivPluginReportRow> rows = CivOrderReportRows(entries, notLoaded, loaded);
-		Check(rows.size() == 6, "the Plugins screen gets one row per plugin in the order");
-		if (rows.size() != 6)
+		loaded[0].key = Key("last");
+		loaded[0].status = CIV_REPORT_LOADED;
+		loaded[1].key = Key("FIRST");
+		loaded[1].status = CIV_REPORT_LOADED;
+		const std::vector<CivPluginReportRow> rows = CivOrderReportRows(CivPlacePlugins(found, std::vector<CivOrderEntry>(1, Entry("skipped", true))),
+			loaded);
+		Check(rows.size() == 5, "the Plugins screen gets one row per plugin in the order");
+		if (rows.size() != 5)
 			return;
-		Check(rows[0].name == "Toy First" && rows[3].name == "Toy Last",
-			"each loaded plugin's row is matched by its file name and keeps its place among skipped ones and ones not loaded");
-		Check(rows[1].skipped && !rows[1].failed && rows[1].status == "Skipped" && rows[1].problems.empty(),
+		Check(rows[0].name == "Toy Skipped" && rows[1].status == CIV_REPORT_LOADED && rows[3].status == CIV_REPORT_LOADED,
+			"each loaded plugin's row is matched by its key, in any case, and keeps its place among skipped ones and ones not loaded");
+		Check(rows[0].skipped && !rows[0].failed && rows[0].status == CIV_REPORT_SKIPPED && rows[0].problems.empty(),
 			"a skipped plugin is listed as Skipped, not as a failure, even with a reason not to load it");
-		Check(rows[1].name == "Toy Skipped", "a skipped plugin is listed by its saved name");
-		Check(rows[2].failed && rows[2].status == "Not loaded", "a plugin Bazaar did not load is listed in its place as Not loaded");
-		Check(rows[2].problems == CIV_REPORT_FILE_NOT_FOUND && rows[5].problems == CIV_REPORT_NOT_IN_SAVES,
-			"each plugin not loaded gives its own reason");
-		Check(rows[2].name == "missing.dll", "a plugin not loaded is listed by its file name");
-		Check(rows[4].failed && rows[4].status == "Not loaded", "a plugin with no loaded row is listed as Not loaded, not as blank");
-		Check(rows[0].file == "first.dll", "each row carries the file name as listed, which the screen sends back");
+		Check(rows[2].failed && rows[2].status == CIV_REPORT_NOT_LOADED && rows[2].problems == CIV_REPORT_NOT_IN_SAVES,
+			"a plugin that the mods' rules turn away is listed in its place as Not loaded, with the reason");
+		Check(rows[2].name == "Toy Unsaved" && rows[2].version == "2.0", "a plugin that is not loaded is listed by its description's name and version");
+		Check(rows[4].failed && rows[4].status == CIV_REPORT_NOT_LOADED, "a plugin with no loaded row is listed as Not loaded, not as blank");
+		Check(rows[1].key == Key("first") && rows[1].file == "first.dll",
+			"each row carries the plugin's key, which the screen sends back, and its DLL's file name, which the in-game checker reads");
+
+		found.push_back(Found("bare", "BARE.dll"));
+		found[5].notLoaded = CIV_REPORT_NOT_IN_SAVES;
+		const std::vector<std::string> lines = CivNotLoadedLines(CivPlacePlugins(found, std::vector<CivOrderEntry>(1, Entry("skipped", true))));
+		Check(lines.size() == 2 && lines[0] == std::string("Toy Unsaved (unsaved.dll): ") + CIV_REPORT_NOT_IN_SAVES,
+			"the notice names a plugin that the mods' rules turn away by its name and its DLL, and leaves out a skipped one");
+		Check(lines.size() == 2 && lines[1] == std::string("bare.dll: ") + CIV_REPORT_NOT_IN_SAVES,
+			"the notice names a plugin whose name is its DLL's file name only once");
 	}
 
 	void TestUseBoth()
 	{
 		std::vector<CivOrderEntry> order;
-		order.push_back(Entry("a.dll", false, "Toy A"));
-		order.push_back(Entry("b.dll", false, "Toy B"));
-		order[1].version = "2.0";
-		order[1].useBothWith.push_back("a.dll");
-		order[1].useBothWith.push_back("c.dll");
+		order.push_back(Entry("a", false));
+		order.push_back(Entry("b", false));
+		order[1].useBothWith.push_back(Key("a"));
+		order[1].useBothWith.push_back(CivPluginKey("{OTHER}", "c"));
 		const std::vector<CivOrderEntry> parsed = CivParseOrder(CivFormatOrder(order));
 		Check(parsed.size() == 2 && parsed[0].useBothWith.empty(), "a plugin with no Use both anyway choice reads back with none");
-		Check(parsed.size() == 2 && parsed[1].useBothWith == order[1].useBothWith && parsed[1].name == "Toy B" && parsed[1].version == "2.0",
-			"a plugin's Use both anyway choices read back, after its name and version");
-		const std::vector<CivOrderEntry> gap = CivParseOrder("load\tx.dll\tToy X\t1.0\t\ty.dll\n");
-		Check(gap.size() == 1 && gap[0].useBothWith == std::vector<std::string>(1, "y.dll"), "an empty choice in a saved line is ignored");
+		Check(parsed.size() == 2 && parsed[1].useBothWith == order[1].useBothWith,
+			"a plugin's Use both anyway choices read back, each with its mod's ID");
+		const std::vector<CivOrderEntry> gap = CivParseOrder("load\t{MOD}\tx\t{MOD}\t\t{MOD}\ty\n");
+		Check(gap.size() == 1 && gap[0].useBothWith == std::vector<std::string>(1, Key("y")), "an empty choice in a saved line is ignored");
 
-		const CivFilePairs pairs = CivUseBothPairs(order);
-		Check(pairs.size() == 2 && pairs[0] == CivFilePair("b.dll", "a.dll") && pairs[1] == CivFilePair("b.dll", "c.dll"),
+		std::vector<CivFoundPlugin> found;
+		found.push_back(Found("a", "Toy A"));
+		found.push_back(Found("b", "Toy B"));
+		const std::vector<CivPlacedPlugin> placed = CivPlacePlugins(found, order);
+		const CivKeyPairs pairs = CivUseBothPairs(placed);
+		Check(pairs.size() == 2 && pairs[0] == CivKeyPair(Key("b"), Key("a")) && pairs[1] == CivKeyPair(Key("b"), CivPluginKey("{OTHER}", "c")),
 			"each choice pairs the plugin with the one it is used with");
-		const std::vector<CivPluginReportRow> rows = CivOrderReportRows(order, std::vector<CivNotLoaded>(), std::vector<CivPluginReportRow>());
+		const std::vector<CivPluginReportRow> rows = CivOrderReportRows(placed, std::vector<CivPluginReportRow>());
 		Check(rows.size() == 2 && rows[1].useBothWith == order[1].useBothWith, "the Plugins screen gets each plugin's choices");
-		Check(rows.size() == 2 && rows[0].useBothWith == std::vector<std::string>(1, "b.dll"), "a choice saved on one plugin's line also shows on the other plugin's row");
+		Check(rows.size() == 2 && rows[0].useBothWith == std::vector<std::string>(1, Key("b")),
+			"a choice saved on one plugin's line also shows on the other plugin's row");
 		std::vector<CivOrderEntry> bothLines = order;
-		bothLines[0].useBothWith.push_back("B.DLL");
-		const std::vector<CivPluginReportRow> bothRows = CivOrderReportRows(bothLines, std::vector<CivNotLoaded>(), std::vector<CivPluginReportRow>());
+		bothLines[0].useBothWith.push_back(Key("B"));
+		const std::vector<CivPluginReportRow> bothRows = CivOrderReportRows(CivPlacePlugins(found, bothLines), std::vector<CivPluginReportRow>());
 		Check(bothRows.size() == 2 && bothRows[0].useBothWith.size() == 1 && bothRows[1].useBothWith.size() == 2,
 			"a choice saved on both plugins' lines is listed once on each row");
 		const std::vector<CivOrderEntry> kept = CivKeepUnlisted(std::vector<CivOrderEntry>(1, order[0]), order);
@@ -236,7 +263,7 @@ namespace
 	{
 		const std::vector<CivPluginReportRow> plugins(1);
 		const std::vector<CivPluginReportRow> rows = CivWithNote("outer", CivWithNote("inner", plugins));
-		Check(rows.size() == 3 && rows[0].problems == "outer" && rows[1].problems == "inner" && rows[0].file.empty(),
+		Check(rows.size() == 3 && rows[0].problems == "outer" && rows[1].problems == "inner" && rows[0].key.empty(),
 			"Bazaar's notes come before the plugins, the last one added first");
 		Check(CivWithNote(NULL, plugins).size() == 1, "no warning adds no note");
 
@@ -284,7 +311,7 @@ namespace
 
 void TestOrder()
 {
-	TestOrderListedFiles();
+	TestPlacePlugins();
 	TestOrderText();
 	TestOrderRows();
 	TestUseBoth();

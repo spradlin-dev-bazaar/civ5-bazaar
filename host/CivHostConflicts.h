@@ -12,5 +12,5 @@ void CivConflictsOnHandHook(int handHook);
 // are recorded on its record and in the log.
 CivPluginStatus CivConflictsVerdict(int plugin);
 void CivConflictsForget();
-const CivFilePairs& CivConflictsUseBoth();
-void CivConflictsSetUseBoth(const CivFilePairs& useBoth);
+const CivKeyPairs& CivConflictsUseBoth();
+void CivConflictsSetUseBoth(const CivKeyPairs& useBoth);

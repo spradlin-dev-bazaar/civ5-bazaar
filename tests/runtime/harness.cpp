@@ -9,6 +9,7 @@
 #include <string.h>
 
 void TestLoading();
+void TestSameFileNames();
 void TestHooks();
 void TestChangedValues();
 void TestCallRecords();
@@ -41,6 +42,7 @@ void TestPaths();
 void TestDescriptions();
 void TestModSwitch();
 void TestActiveMods();
+void TestFindingPlugins();
 void TestLuaFunctions();
 void TestSaveRegistration();
 void TestSaveRoundTrip();
@@ -103,6 +105,7 @@ namespace
 
 	const Section kSections[] = {
 		{"loading", &TestLoading},
+		{"same file names", &TestSameFileNames},
 		{"hooks", &TestHooks},
 		{"changed values", &TestChangedValues},
 		{"call records", &TestCallRecords},
@@ -135,6 +138,7 @@ namespace
 		{"descriptions", &TestDescriptions},
 		{"mod switch fix", &TestModSwitch},
 		{"active mods", &TestActiveMods},
+		{"finding plugins", &TestFindingPlugins},
 		{"lua functions", &TestLuaFunctions},
 		{"save registration", &TestSaveRegistration},
 		{"save round trip", &TestSaveRoundTrip},

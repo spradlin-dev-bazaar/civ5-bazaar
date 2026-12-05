@@ -384,7 +384,7 @@ def switch_on(checks, g, expected, off=()):
     problems = g.files.installed_problems(expected)
     if problems:
         raise CheckError("; ".join(problems))
-    g.files.use_plugin_order(checks.plugin_order)
+    g.files.use_plugin_order(checks.plugin_order, expected)
     installed = g.mods(enabled_only=False)
     wanted = dependencies(expected, installed, g.files.path("MODS"))
     names = {(m, v): name for m, v, name in installed}

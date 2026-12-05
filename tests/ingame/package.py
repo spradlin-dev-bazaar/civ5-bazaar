@@ -75,19 +75,16 @@ def build_problem(dll, want_bench):
 def write_toy_mod(dll_name, mod_name, mod_id):
     folder = mods.new_mod_folder(MODS, mod_name)
     dll = dll_name + ".dll"
-    sql = dll_name + ".sql"
     shutil.copyfile(os.path.join(OUT, "build", dll), os.path.join(folder, dll))
-    with open(os.path.join(folder, sql), "w") as f:
-        f.write(mods.DLL_PLUGINS_TABLE)
-        f.write("INSERT INTO DllPlugins (File) VALUES ('%s');\n" % dll)
     mods.write_modinfo(
         folder,
         mod_name,
         mod_id,
         "Test plugin for the %s." % mods.HOST_NAME,
-        [(dll, 0), (sql, 0)],
-        [sql],
+        [(dll, 0)],
+        [],
         dependencies=[(mods.HOST_ID, mods.HOST_NAME)],
+        affects_saves=True,
     )
 
 

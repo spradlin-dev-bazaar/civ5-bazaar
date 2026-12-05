@@ -326,7 +326,7 @@ void TestCarriedValuesAndReplacements()
 		"a plugin whose values carry over is held back below one that replaces where they are copied, once for each place");
 
 	StartWithNone();
-	CivHostSetPlugins(files, CivFilePairs(1, CivFilePair(kTakeReplace, kValues)));
+	CivHostSetPlugins(files, CivKeyPairs(1, CivKeyPair(CivPluginKey("{TAKE}", kTakeReplace), CivPluginKey(kValuesMod, kValues))));
 	const CivPluginRecord* chosen = Find(kValues);
 	bool noted = false;
 	for (size_t i = 0; chosen && i < chosen->notes.size(); ++i)

@@ -521,6 +521,26 @@ void TestRegistration()
 	Check(!CivHandKeepDeadSlotOpen(1), "refused hand-placed hook registrations add nothing");
 }
 
+void TestSameFileNames()
+{
+	const std::string folder = OutFile("same name");
+	const std::string twin = folder + "\\toy_basic.dll";
+	CreateDirectoryW(CivWide(folder).c_str(), 0);
+	CopyFileW(CivWide(OutFile("toy_second.dll")).c_str(), CivWide(twin).c_str(), FALSE);
+	std::vector<CivPluginFile> files;
+	files.push_back(CivPluginFile(OutFile("toy_basic.dll"), "{FIRST}"));
+	files.push_back(CivPluginFile(twin, "{SECOND}"));
+	StartWithNone();
+	CivHostLoadPlugins(files);
+	const std::vector<CivPluginRecord>& plugins = CivHostPlugins();
+	Check(plugins.size() == 2 && plugins[0].status == CIV_PLUGIN_LOADED && plugins[1].status == CIV_PLUGIN_LOADED
+			&& plugins[0].name == "Toy Basic" && plugins[1].name == "Toy Second" && plugins[0].module != plugins[1].module,
+		"two DLLs with the same file name in two mods both load, each from its own file");
+	StartWithNone();
+	DeleteFileW(CivWide(twin).c_str());
+	RemoveDirectoryW(CivWide(folder).c_str());
+}
+
 void TestTurnedAwayAfterRegistering()
 {
 	CheckTurnedAwayAfterRegistering("toy_decline.dll", CIV_PLUGIN_ENTRY_DECLINED, "a plugin whose entry function declines is not loaded");

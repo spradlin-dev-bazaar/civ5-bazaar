@@ -43,7 +43,7 @@ Every call from Bazaar into a plugin goes through `GuardedCall` in `host/CivHost
 These fail without any error the player sees, so only reading catches them:
 - A failing SQL statement skips the rest of its file but keeps the statements before it; the only trace is a line in `Database.log`.
 - The game decides the order mods run their SQL: mods with no reference to an enabled mod first, by folder name, then the rest in reference order. A mod that changes a table another mod creates must reference or depend on that mod; `CustomModOptions` exists only after Bazaar's VMC Bootstrap has run.
-- A table that any of several mods may create first, like `DllPlugins`, is created with `CREATE TABLE IF NOT EXISTS` and the same columns everywhere.
+- A table that any of several mods may create first is created with `CREATE TABLE IF NOT EXISTS` and the same columns everywhere.
 - `AffectsSavedGames` must be 1 for a mod that changes the game's rules or database, or saves don't record it. The VMC Bootstrap keeps VMC's own values.
 
 ## Code that runs on other people's machines

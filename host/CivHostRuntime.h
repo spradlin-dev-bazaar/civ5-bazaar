@@ -40,12 +40,19 @@ struct CivApiNumbers
 	int release;
 };
 
+// How the Plugins screen, the saved order and the "Use both anyway" choices name a plugin: its mod's ID and its plugin
+// ID, joined by a tab, or the mod's ID and the DLL's file name when Bazaar cannot read a plugin ID from the file.
+// Compared ignoring case.
+std::string CivPluginKey(const std::string& modId, const std::string& plugin);
+
 struct CivPluginFile
 {
-	CivPluginFile(const std::string& path, const std::string& modId) : path(path), modId(modId) {}
+	// With no key, the mod's ID and the DLL's file name make it, as for a DLL whose plugin ID Bazaar cannot read.
+	CivPluginFile(const std::string& path, const std::string& modId, const std::string& key = std::string());
 
 	std::string path;
 	std::string modId;
+	std::string key;
 };
 
 struct CivPluginRecord
@@ -58,6 +65,7 @@ struct CivPluginRecord
 
 	std::string path;
 	std::string modId;
+	std::string key;
 	std::string pluginId;
 	std::string name;
 	std::string version;
@@ -69,7 +77,7 @@ struct CivPluginRecord
 	std::vector<std::string> problems;
 	// Shown on the Plugins screen after the problems, but never announced in the game.
 	std::vector<std::string> notes;
-	// Files of plugins higher in the list where one of the two replaces a function that runs a hand-placed hook the
+	// Keys of plugins higher in the list where one of the two replaces a function that runs a hand-placed hook the
 	// other uses.
 	std::vector<std::string> conflictsWith;
 	void* module;
@@ -80,12 +88,12 @@ struct CivPluginRecord
 	CivLoadDataFn loadFn;
 };
 
-#define CIV_REPORT_NOT_LOADED "Not loaded"
-
 struct CivPluginReportRow
 {
 	CivPluginReportRow() : failed(false), skipped(false) {}
 
+	std::string key;
+	// The DLL's file name, by which the in-game checker finds the row.
 	std::string file;
 	std::string name;
 	std::string version;
@@ -106,9 +114,9 @@ enum CivPluginListResult
 	CIV_PLUGINS_BUSY,
 };
 
-// Two plugin file names, in either order.
-typedef std::pair<std::string, std::string> CivFilePair;
-typedef std::vector<CivFilePair> CivFilePairs;
+// Two plugin keys, in either order.
+typedef std::pair<std::string, std::string> CivKeyPair;
+typedef std::vector<CivKeyPair> CivKeyPairs;
 
 typedef void (*CivHostLogSink)(const char* line);
 
@@ -118,7 +126,7 @@ void CivHostSetLogSink(CivHostLogSink sink);
 void CivHostLoadPlugins(const std::vector<CivPluginFile>& files);
 // Replaces the loaded plugins with these, unless they are the ones already listed with the same useBoth. BUSY changes
 // nothing. A pair in useBoth loads despite a possible conflict between the two.
-CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivFilePairs& useBoth = CivFilePairs());
+CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivKeyPairs& useBoth = CivKeyPairs());
 // False, with nothing changed, when called while a plugin is running.
 bool CivHostUnloadPlugins();
 const std::vector<CivPluginRecord>& CivHostPlugins();

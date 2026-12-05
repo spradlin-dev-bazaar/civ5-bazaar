@@ -2,8 +2,10 @@
 the plugin order and the autosaves back."""
 
 import os
+import re
 import shutil
 import stat
+import sys
 import tempfile
 import time
 import unittest
@@ -24,6 +26,9 @@ from fakes import (
 )
 
 import version
+
+sys.path.insert(0, os.path.join(HERE, "..", "sdk"))
+import fake_build  # noqa: E402
 
 
 def host_source(name):
@@ -83,15 +88,105 @@ class ModInfoTest(unittest.TestCase):
 
 
 class PluginOrderTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+
+    def mod(self, name, mod_id, dlls):
+        """A mod folder holding each (path, bytes) pair in dlls."""
+        folder = write_mod(os.path.join(self.root, name), mod_id)
+        for dll, data in dlls:
+            os.makedirs(os.path.dirname(os.path.join(folder, dll)), exist_ok=True)
+            with open(os.path.join(folder, dll), "wb") as f:
+                f.write(data)
+        return folder
+
     def test_order_lines_are_the_ones_bazaar_reads(self):
-        """Bazaar reads load or skip, the DLL, its name and version, then the plugins to use both with. The lines
-        looked for are where CivHostOrder.cpp reads them: if it was rewritten, check the format by hand."""
+        """Bazaar reads load or skip, the plugin's mod ID and plugin ID, then the two IDs of each plugin to use both
+        with. The lines looked for are where CivHostOrder.cpp reads them: if it was rewritten, check the format by
+        hand."""
         parser = host_source("CivHostOrder.cpp")
-        for line in ('kLoad = "load"', 'kSkip = "skip"', "entry.file = fields[1];", "for (size_t j = 4;"):
+        for line in (
+            'kLoad = "load"',
+            'kSkip = "skip"',
+            "entry.key = CivPluginKey(fields[1], fields[2]);",
+            "for (size_t j = 3; j + 1 < fields.size(); j += 2)",
+        ):
             self.assertIn(line, parser)
-        self.assertEqual(files.order_line("MCPServer.dll"), "load\tMCPServer.dll\t\t\r\n")
-        entry = {"file": "A.dll", "skip": True, "use_both_with": ["B.dll", "C.dll"]}
-        self.assertEqual(files.order_line(entry), "skip\tA.dll\t\t\tB.dll\tC.dll\r\n")
+        keys = {"a.dll": ("mod-a", "a"), "b.dll": ("mod-b", "b")}
+        self.assertEqual(files.order_line("A.dll", keys), "load\tmod-a\ta\r\n")
+        entry = {"file": "a.dll", "skip": True, "use_both_with": ["B.dll"]}
+        self.assertEqual(files.order_line(entry, keys), "skip\tmod-a\ta\tmod-b\tb\r\n")
+
+    def test_each_plugin_dll_is_named_by_the_ids_that_bazaar_reads_from_it(self):
+        first = self.mod(
+            "First",
+            "mod-a",
+            [
+                ("Core.dll", fake_build.fake_plugin("id\tcore\nname\tCore\nversion\t1\n")),
+                ("Helper.dll", fake_build.fake_dll({"CivPluginEntry": b"code"})),
+                ("Wide.dll", fake_build.fake_plugin("id\twide\nname\tWide\nversion\t1\n", bits=64)),
+                (os.path.join("Bin", "Broken.dll"), fake_build.fake_plugin("name\tBroken\nversion\t1\n")),
+            ],
+        )
+        second = self.mod(
+            "Second", "mod-b", [("Extra.dll", fake_build.fake_plugin("id\textra\nname\tExtra\nversion\t1\n"))]
+        )
+        self.assertEqual(
+            files.plugin_keys([first, second]),
+            {"core.dll": ("mod-a", "core"), "broken.dll": ("mod-a", "Broken.dll"), "extra.dll": ("mod-b", "extra")},
+        )
+
+    def test_a_dll_name_that_two_plugin_dlls_share_or_that_no_checked_mod_holds_stops_the_check(self):
+        core = fake_build.fake_plugin("id\tcore\nname\tCore\nversion\t1\n")
+        in_two_mods = [
+            self.mod("First", "mod-a", [("Core.dll", core)]),
+            self.mod("Second", "mod-b", [("Core.dll", core)]),
+        ]
+        in_one_mod = [self.mod("Third", "mod-c", [("Core.dll", core), (os.path.join("Old", "Core.dll"), core)])]
+        for folders in (in_two_mods, in_one_mod):
+            with (
+                self.subTest(folders=folders),
+                self.assertRaisesRegex(files.CheckError, "Core.dll, which two plugin DLLs share"),
+            ):
+                files.order_line("Core.dll", files.plugin_keys(folders))
+        with self.assertRaisesRegex(files.CheckError, "Other.dll, which no checked mod holds as a plugin"):
+            files.order_line({"file": "Core.dll", "use_both_with": ["Other.dll"]}, {"core.dll": ("mod-a", "core")})
+
+    def test_a_checked_mod_folder_without_a_mod_description_stops_the_check(self):
+        folder = os.path.join(self.root, "No Description")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "Core.dll"), "wb") as f:
+            f.write(fake_build.fake_plugin("id\tcore\nname\tCore\nversion\t1\n"))
+        with self.assertRaisesRegex(files.CheckError, "No Description"):
+            files.plugin_keys([folder])
+
+    def test_a_description_is_read_by_bazaar_s_rules(self):
+        for text, plugin in (
+            ("id\tcore\nname\tCore\nversion\t\n", "core"),
+            ("id\tcore\nlater\tkind\n\nname\tCore\nversion\t1\n", "core"),
+            ("name\tCore\nversion\t1\n", None),
+            ("id\tcore\nid\tother\nname\tCore\nversion\t1\n", None),
+            ("id\tcore\nname\t\nversion\t1\n", None),
+            ("id\tcore\nname\tMy\nCore\nversion\t1\n", None),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(files.dlls.description_id(text), plugin)
+        (limit,) = re.findall(r"#define CIV_IMAGE_TEXT_LIMIT (\d+)", host_source("CivHostImage.h"))
+        self.assertEqual(files.dlls.DESCRIPTION_LIMIT, int(limit))
+        start = "id\tlong\nversion\t1\nname\t"
+        longest = start + "x" * (files.dlls.DESCRIPTION_LIMIT - len(start) - 1) + "\n"
+        folder = self.mod(
+            "Long",
+            "mod-l",
+            [
+                ("Longest.dll", fake_build.fake_plugin(longest)),
+                ("Longer.dll", fake_build.fake_plugin(longest[:-1] + "x\n")),
+            ],
+        )
+        self.assertEqual(
+            files.plugin_keys([folder]), {"longest.dll": ("mod-l", "long"), "longer.dll": ("mod-l", "Longer.dll")}
+        )
 
     def test_the_plugin_order_file_is_the_one_bazaar_reads(self):
         self.assertIn('"\\\\%s"' % files.ORDER_FILE.replace("\\", "\\\\"), host_source("CivHostEngine.cpp"))
@@ -282,7 +377,7 @@ class CopiesTest(PlayerFolderTest):
         self.assertFalse(os.path.exists(copies.folder))
 
     def test_where_the_copies_are_is_said_before_anything_changes(self):
-        self.write(files.ORDER_FILE, b"load\tMCPServer.dll\t\t\r\n")
+        self.write(files.ORDER_FILE, b"load\tmcp-mod\tmcp\r\n")
         write_files(self.path(files.AUTOSAVES), PLAYER_AUTOSAVES)
         copies = self.copy_aside()
         self.assertEqual(
@@ -326,12 +421,12 @@ class CopiesTest(PlayerFolderTest):
             self.files.use_seed(1)
 
     def test_the_plugin_order_is_copied_to_disk_before_the_check_changes_it(self):
-        self.write(files.ORDER_FILE, b"load\tMCPServer.dll\t\t\r\n")
+        self.write(files.ORDER_FILE, b"load\tmcp-mod\tmcp\r\n")
         copies = self.copy_aside()
-        self.files.use_plugin_order(["TemplatePlugin.dll"])
-        self.assertEqual(self.read(files.ORDER_FILE), b"load\tTemplatePlugin.dll\t\t\r\n")
+        self.files.use_plugin_order([])
+        self.assertEqual(self.read(files.ORDER_FILE), b"")
         with open(self.copy_of(copies, files.ORDER_FILE), "rb") as f:
-            self.assertEqual(f.read(), b"load\tMCPServer.dll\t\t\r\n")
+            self.assertEqual(f.read(), b"load\tmcp-mod\tmcp\r\n")
 
     def test_with_no_autosaves_before_the_checks_own_are_removed(self):
         copies = self.copy_aside()
@@ -349,7 +444,7 @@ class CopiesTest(PlayerFolderTest):
     def test_what_the_game_holds_waits_for_it_to_close_but_the_plugin_order_goes_back(self):
         self.write(files.MODS_DATABASE, b"the player's mods")
         self.write(files.CONFIG, b"SyncRandSeed = 0\r\nMapRandSeed = 0\r\n")
-        self.write(files.ORDER_FILE, b"skip\tA.dll\t\t\r\n")
+        self.write(files.ORDER_FILE, b"skip\tmod-a\ta\r\n")
         write_files(self.path(files.AUTOSAVES), PLAYER_AUTOSAVES)
         copies = self.copy_aside(mods=["Added Mod"])
         self.write(files.MODS_DATABASE, b"the check's mods")
@@ -364,7 +459,7 @@ class CopiesTest(PlayerFolderTest):
             " and mod folder Added Mod",
         )
         self.assertTrue(kept.startswith("the copies stay in %s, " % copies.folder))
-        self.assertEqual(self.read(files.ORDER_FILE), b"skip\tA.dll\t\t\r\n")
+        self.assertEqual(self.read(files.ORDER_FILE), b"skip\tmod-a\ta\r\n")
         self.assertEqual(self.read(files.MODS_DATABASE), b"the check's mods")
         self.assertEqual(self.read(files.CONFIG), b"SyncRandSeed = 1\r\nMapRandSeed = 1\r\n")
         self.assertTrue(os.path.isdir(self.path("MODS", "Added Mod")))
@@ -524,7 +619,7 @@ class CopiesTest(PlayerFolderTest):
         self.assertEqual(self.read(files.CONFIG), b"SyncRandSeed = 1")
 
     def test_copies_that_cannot_all_be_put_back_stop_the_next_check(self):
-        self.write(files.ORDER_FILE, b"skip\tA.dll\t\t\r\n")
+        self.write(files.ORDER_FILE, b"skip\tmod-a\ta\r\n")
         self.stopped_run()
         os.remove(self.path(files.ORDER_FILE))
         os.makedirs(self.path(files.ORDER_FILE))
@@ -532,7 +627,7 @@ class CopiesTest(PlayerFolderTest):
             self.files.put_back_leftovers()
 
     def test_a_plugin_order_that_cannot_be_put_back_keeps_its_copy_and_names_it(self):
-        self.write(files.ORDER_FILE, b"skip\tTemplatePlugin.dll\t\t\r\n")
+        self.write(files.ORDER_FILE, b"skip\ttemplate-mod\tTemplatePlugin\r\n")
         copies = self.copy_aside()
         os.remove(self.path(files.ORDER_FILE))
         os.makedirs(self.path(files.ORDER_FILE))
@@ -568,11 +663,11 @@ class CopiesTest(PlayerFolderTest):
         self.assertEqual(self.read(files.ORDER_FILE), b"")
         self.assertEqual(self.files.put_back(copies), [])
         self.assertFalse(os.path.exists(self.path(files.ORDER_FILE)))
-        self.write(files.ORDER_FILE, b"skip\tTemplatePlugin.dll\t\t\r\n")
+        self.write(files.ORDER_FILE, b"skip\ttemplate-mod\tTemplatePlugin\r\n")
         copies = self.copy_aside()
         self.files.use_plugin_order([])
         self.assertEqual(self.files.put_back(copies), [])
-        self.assertEqual(self.read(files.ORDER_FILE), b"skip\tTemplatePlugin.dll\t\t\r\n")
+        self.assertEqual(self.read(files.ORDER_FILE), b"skip\ttemplate-mod\tTemplatePlugin\r\n")
 
     def test_copies_an_earlier_check_left_behind_stop_the_next_one(self):
         stopped_while_copying = os.path.join(self.temp, files.COPIES_PREFIX + "copying")
@@ -604,7 +699,7 @@ class CopiesTest(PlayerFolderTest):
             lines[2:],
             [
                 "- your Mods menu choices: copy Civ5ModsDatabase.db into %s" % self.path("cache"),
-                "- your plugin order: copy Bazaar plugin order.txt into %s" % self.path("ModUserData"),
+                "- your plugin order: copy %s into %s" % (os.path.basename(files.ORDER_FILE), self.path("ModUserData")),
                 "- your config.ini: copy config.ini into %s" % self.user,
                 "- your autosaves: put the folder auto in place of %s" % self.path(files.AUTOSAVES),
                 "Then delete this folder.",

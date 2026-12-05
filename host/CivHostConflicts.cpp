@@ -21,7 +21,7 @@ namespace
 
 	std::vector<PossibleConflict> s_possibleConflicts;
 	std::vector<int> s_loadingHandHooks;
-	CivFilePairs s_useBoth;
+	CivKeyPairs s_useBoth;
 	bool s_replaceTaken = false;
 
 	bool HasText(const std::vector<std::string>& texts, const std::string& text)
@@ -36,7 +36,7 @@ namespace
 	{
 		for (size_t i = 0; i < s_useBoth.size(); ++i)
 		{
-			const CivFilePair& pair = s_useBoth[i];
+			const CivKeyPair& pair = s_useBoth[i];
 			if ((CivSameText(pair.first, a) && CivSameText(pair.second, b)) || (CivSameText(pair.first, b) && CivSameText(pair.second, a)))
 				return true;
 		}
@@ -72,12 +72,12 @@ namespace
 		for (size_t i = 0; i < s_possibleConflicts.size(); ++i)
 		{
 			const PossibleConflict& c = s_possibleConflicts[i];
-			const std::string otherFile = CivFileName(CivHostRecord(c.other).path);
+			const std::string& otherKey = CivHostRecord(c.other).key;
 			const char* otherName = CivHostRecord(c.other).name.c_str();
 			const std::string function = CivHookShortName(c.hookPoint);
 			const char* hook = CivHandHookName(c.handHook);
-			AddOnce(rec.conflictsWith, otherFile);
-			if (UseBoth(CivFileName(rec.path), otherFile))
+			AddOnce(rec.conflictsWith, otherKey);
+			if (UseBoth(rec.key, otherKey))
 			{
 				if (c.carriedValues)
 					AddAndLog(plugin, rec.notes, CivHostFormat("You chose to use this plugin with %s anyway, although one of them replaces %s, where Bazaar carries the other's values over to a new unit or city.",
@@ -204,12 +204,12 @@ void CivConflictsForget()
 	s_replaceTaken = false;
 }
 
-const CivFilePairs& CivConflictsUseBoth()
+const CivKeyPairs& CivConflictsUseBoth()
 {
 	return s_useBoth;
 }
 
-void CivConflictsSetUseBoth(const CivFilePairs& useBoth)
+void CivConflictsSetUseBoth(const CivKeyPairs& useBoth)
 {
 	s_useBoth = useBoth;
 }

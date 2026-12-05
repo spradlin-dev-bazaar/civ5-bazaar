@@ -7,6 +7,7 @@ import io
 import os
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -14,6 +15,9 @@ from unittest import mock
 from fakes import HERE, use_own_temp, write_mod
 
 from bazaar_check import CheckError, files, game, runner, tuner
+
+sys.path.insert(0, os.path.join(HERE, "..", "sdk"))
+import fake_build  # noqa: E402
 
 REPO = os.path.join(HERE, "..", "..")
 
@@ -306,9 +310,12 @@ class PlayTest(FolderTest):
         return g, results
 
     def test_the_plugin_order_is_written_before_bazaar_loads_the_plugins(self):
+        for folder in (self.plugin, self.path("MODS", "Plugin")):
+            with open(os.path.join(folder, "A.dll"), "wb") as f:
+                f.write(fake_build.fake_plugin("id\ta\nname\tA\nversion\t1\n"))
         g = FakeGame(self.root, self.installed)
         runner.play_steps(runner.Checks([self.plugin], ["A.dll"]), g, [self.plugin], [])
-        self.assertEqual(g.order_at_activate, b"load\tA.dll\t\t\r\n")
+        self.assertEqual(g.order_at_activate, b"load\tplugin\ta\r\n")
 
     def test_every_method_of_the_fake_is_one_the_game_has_called_the_same_way(self):
         methods = [name for name, value in vars(FakeGame).items() if callable(value) and not name.startswith("_")]
@@ -844,10 +851,8 @@ class SourceContractTest(unittest.TestCase):
         self.assertNotRegex("Plugin Template Plugin 1 loaded (built for API 0.6.2).", runner.CRASH)
 
     def test_the_status_words_a_checks_file_compares_are_the_ones_the_plugins_screen_shows(self):
-        source = ""
-        for name in ("CivHostRuntime.cpp", "CivHostRuntime.h", "CivHostOrder.cpp"):
-            with open(os.path.join(REPO, "host", name), encoding="latin-1") as f:
-                source += f.read()
+        with open(os.path.join(REPO, "host", "CivHostReport.h"), encoding="latin-1") as f:
+            source = f.read()
         for status in runner.STATUSES:
             self.assertIn('"%s"' % status, source)
 

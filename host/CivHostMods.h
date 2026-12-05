@@ -5,9 +5,6 @@
 #include <string>
 #include <vector>
 
-#define CIV_REPORT_FILE_NOT_FOUND "No mod that is turned on lists this file."
-#define CIV_REPORT_NOT_IN_SAVES "This plugin's mod is not marked as affecting saved games, so Bazaar does not load it: it would be missing from games loaded from a save. Ask the plugin's author to fix this."
-
 struct CivModFile
 {
 	// Full for a mod in MODS, but relative to the game's folder for the game's own scenarios.
@@ -31,17 +28,23 @@ struct CivActiveMod
 void CivAddModRow(std::vector<CivActiveMod>* mods, const std::string& id, int version, const std::string& affectsSavedGames,
 	const std::string& path, bool imported);
 
-// The last file the mod lists with this name, in any case, with Windows slashes; empty when there is none.
-std::string CivModFilePath(const CivActiveMod& mod, const std::string& fileName);
-// The same, among only the files the game loads into its file system.
+// The last file the mod lists with this name, in any case, among only the files the game loads into its file system,
+// with Windows slashes; empty when there is none.
 std::string CivModImportedFilePath(const CivActiveMod& mod, const std::string& fileName);
 
-struct CivNotLoaded
+// A plugin that a switched-on mod holds, as Bazaar names it before running any of its code.
+struct CivFoundPlugin
 {
-	std::string file;
-	std::string reason;
+	explicit CivFoundPlugin(const CivPluginFile& file) : file(file) {}
+
+	CivPluginFile file;
+	// From its description, or the DLL's file name when Bazaar cannot read one.
+	std::string name;
+	std::string version;
+	// Why Bazaar does not load it, or empty.
+	std::string notLoaded;
 };
 
-// A game loaded from a save keeps the DllPlugins rows of only the mods that affect saved games.
-std::vector<CivPluginFile> CivPluginFiles(const std::vector<std::string>& files, const std::vector<CivActiveMod>& mods,
-	std::vector<CivNotLoaded>* notLoaded);
+// Every DLL that a mod lists and that holds Bazaar's plugin API version, in the mods' order and each mod's order of its
+// files. A game loaded from a save keeps the plugins of only the mods that affect saved games.
+std::vector<CivFoundPlugin> CivFindPlugins(const std::vector<CivActiveMod>& mods);

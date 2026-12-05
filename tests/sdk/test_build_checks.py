@@ -102,11 +102,6 @@ def dependency_on(group, mod_id):
     return found
 
 
-def mod_file(folder, extension):
-    (name,) = [n for n in os.listdir(os.path.join(folder, "mod")) if n.endswith(extension)]
-    return os.path.join(folder, "mod", name)
-
-
 class BuildScriptTest(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -140,9 +135,9 @@ class BuildScriptTest(unittest.TestCase):
             folder,
             setting_values(Guid=str(uuid.uuid4()), Name=NAME, Authors="Jane Doe", Teaser=teaser, Description=teaser),
         )
-        for path in (mod_file(folder, ".sql"), os.path.join(folder, "src", "TemplatePlugin.vcproj")):
-            if os.path.exists(path):
-                write(path, read(path).replace("TemplatePlugin.dll", DLL))
+        vcproj = os.path.join(folder, "src", "TemplatePlugin.vcproj")
+        if os.path.exists(vcproj):
+            write(vcproj, read(vcproj).replace("TemplatePlugin.dll", DLL))
         return folder
 
     def run_script(self, folder, step, plugin=True, **env):
@@ -385,71 +380,57 @@ class BuildScriptTest(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             warnings = [line for line in done.stdout.splitlines() if line.startswith("build: warning: ")]
             expected = ["template's mod ID", "the template's name", "'Your name'", "the template's text"]
-            if plugin:
-                expected.append("still adds the template's DLL")
             self.assertEqual(len(warnings), len(expected), done.stdout)
             for words in expected:
                 self.assertTrue(any(words in line for line in warnings), words)
             shutil.rmtree(folder)
 
-    def test_the_template_s_dll_in_an_xml_row_is_a_warning_too_and_the_build_still_passes(self):
-        folder = self.project()
-        template_dll = "Template" + "Plugin.dll"
-        rows = "<GameData><DllPlugins><Row File='%s'/></DllPlugins></GameData>" % template_dll
-        write(os.path.join(folder, "mod", "Rows.xml"), rows)
-        done = self.build(folder, dlls=[DLL, template_dll])
-        self.assert_checked(done)
-        self.assertIn("build: warning: mod\\Rows.xml still adds the template's DLL", done.stdout)
-
     def test_a_mod_that_changes_the_database_must_affect_saved_games(self):
         folder = self.project()
+        write(os.path.join(folder, "mod", "Data.sql"), "UPDATE Units SET Cost = 1;\n")
         for saves in (SAVES_OFF, "<!-- %s -->" % fake_build.SAVES):
-            self.assert_problems(folder, self.build(folder, saves=saves), "not set to affect saved games")
+            self.assert_problems(folder, self.build(folder, saves=saves), "changes the game's database but is not set")
 
-    def test_a_plugin_without_a_dll_plugins_row_is_refused(self):
+    def test_a_mod_with_plugins_must_affect_saved_games(self):
         folder = self.project()
-        sql = mod_file(folder, ".sql")
-        write(sql, "".join(line for line in read(sql).splitlines(True) if not line.startswith("INSERT")))
-        self.assert_problems(folder, self.build(folder), "DllPlugins table")
-
-    def test_dll_plugins_rows_in_an_xml_database_update_are_read(self):
-        folder = self.project()
-        sql = mod_file(folder, ".sql")
-        write(sql, "".join(line for line in read(sql).splitlines(True) if not line.startswith("INSERT")))
-        rows = os.path.join(folder, "mod", "Rows.xml")
-        write(
-            rows,
-            "<GameData><DllPlugins><Row><File>Child.dll</File></Row><!-- <Row File='Commented.dll'/> -->"
-            "<Replace File='Second.dll'/></DllPlugins></GameData>",
+        self.assert_problems(
+            folder, self.build(folder, saves=SAVES_OFF), "it holds plugins but is not set to affect saved games"
         )
-        done = self.build(folder)
-        self.assert_problems(folder, done, "it has no Child.dll", "it has no Second.dll")
-        self.assertNotIn("DllPlugins table", done.stderr)
-        self.assertNotIn("Commented.dll", done.stderr)
-        write(rows, "<GameData>")
-        self.assert_problems(folder, self.build(folder), "Rows.xml is not valid XML", "DllPlugins table")
 
-    def test_a_missing_or_unlisted_dll_is_refused(self):
+    def test_a_plugin_mod_needs_a_dll_that_stores_the_version_of_the_plugin_api(self):
         folder = self.project()
-        self.assert_problems(folder, self.build(folder, skip_dll=DLL), "it has no " + DLL)
+        none = "none of its DLLs stores the version of the plugin API"
+        self.assert_problems(folder, self.build(folder, api=None), none)
+        self.assert_problems(folder, self.build(folder, skip_dll=DLL), none)
+
+    def test_an_xml_database_update_must_be_valid_xml(self):
+        folder = self.project()
+        write(os.path.join(folder, "mod", "Rows.xml"), "<GameData>")
+        self.assert_problems(folder, self.build(folder), "Rows.xml is not valid XML")
+
+    def test_an_unlisted_plugin_dll_is_refused(self):
+        folder = self.project()
         self.assert_problems(folder, self.build(folder, unlisted_dll=DLL), "does not list " + DLL)
 
-    def test_a_dll_in_a_subfolder_of_the_mod_is_found_by_its_file_name_as_bazaar_finds_it(self):
+    def test_a_plugin_dll_in_a_subfolder_passes_when_the_mod_lists_it_at_that_path(self):
         folder = self.project()
         self.assert_checked(self.build(folder, dll_folder="Bin"))
+        for prefix in ("Bin/", ".\\Bin\\", "Bin\\\\"):
+            with self.subTest(prefix=prefix):
+                self.assert_checked(self.build(folder, dll_folder="Bin", listed_prefix=prefix))
+        unlisted = "does not list Bin\\%s among the mod's files" % DLL
+        self.assert_problems(folder, self.build(folder, dll_folder="Bin", listed_prefix=""), unlisted)
         self.assert_problems(folder, self.build(folder, dll_folder="Bin", bits=64), "32-bit Windows DLL")
 
-    def test_two_files_with_the_dll_s_name_are_refused_since_their_order_decides_which_bazaar_loads(self):
+    def test_two_copies_of_a_plugin_dll_are_refused_since_they_share_its_plugin_id(self):
         folder = self.project()
-        words = "more than one file named %s: Old\\%s and %s." % (DLL, DLL, DLL)
+        words = "Old\\%s and %s have the same plugin ID" % (DLL, DLL)
         self.assert_problems(folder, self.build(folder, copy_in="Old"), words)
 
     def test_a_plugin_dll_must_declare_its_sdk_s_api_version_as_a_32_bit_dll(self):
         folder = self.project()
         other = other_version(self.version)
         self.assert_problems(folder, self.build(folder, api=other), "declares API " + other)
-        no_version = "stores no version of the plugin API. Add a CIV_PLUGIN_DESCRIPTION"
-        self.assert_problems(folder, self.build(folder, api=None), no_version)
         self.assert_problems(folder, self.build(folder, bits=64), "32-bit Windows DLL")
 
     def test_a_plugin_dll_must_carry_a_description_that_bazaar_can_read(self):
@@ -480,27 +461,17 @@ class BuildScriptTest(unittest.TestCase):
 
     def test_two_plugin_dlls_of_one_mod_must_not_share_a_plugin_id(self):
         folder = self.project()
-        rows = "<GameData><DllPlugins><Row File='Extra.dll'/></DllPlugins></GameData>"
-        write(os.path.join(folder, "mod", "Rows.xml"), rows)
         self.assert_checked(self.build(folder, dlls=[DLL, "Extra.dll"]))
         shared = "id\tshared\nname\tPlugin\nversion\t1\n"
-        problem = '%s and Extra.dll have the same plugin ID, "shared"' % DLL
+        problem = 'Extra.dll and %s have the same plugin ID, "shared"' % DLL
         self.assert_problems(folder, self.build(folder, dlls=[DLL, "Extra.dll"], description=shared), problem)
         for first, second in (("Shared", "shared"), ("café", "CAFÉ")):
             with self.subTest(ids=(first, second)):
                 texts = {
                     dll: "id\t%s\nname\tPlugin\nversion\t1\n" % i for dll, i in ((DLL, first), ("Extra.dll", second))
                 }
-                problem = "%s and Extra.dll have the same plugin ID" % DLL
+                problem = "Extra.dll and %s have the same plugin ID" % DLL
                 self.assert_problems(folder, self.build(folder, dlls=[DLL, "Extra.dll"], description=texts), problem)
-
-    def test_a_dll_named_by_two_dll_plugins_rows_does_not_clash_with_its_own_plugin_id(self):
-        folder = self.project()
-        write(
-            os.path.join(folder, "mod", "Rows.xml"),
-            "<GameData><DllPlugins><Row File='%s'/></DllPlugins></GameData>" % DLL,
-        )
-        self.assert_checked(self.build(folder))
 
     def test_a_plugin_dll_must_declare_its_sdk_s_release_too(self):
         folder = self.project()
@@ -516,26 +487,14 @@ class BuildScriptTest(unittest.TestCase):
         self.assert_checked(self.build(folder, api=self.version + ".0"))
         self.assert_problems(folder, self.build(folder, api=self.version + ".1"), "declares API %s.1" % self.version)
 
-    def test_a_lua_mod_with_a_dll_gets_every_check_but_the_api_version(self):
+    def test_a_lua_mod_with_a_plugin_dll_gets_every_check_but_the_api_version(self):
         folder = self.project(LUA_TEMPLATE)
-        sql = mod_file(folder, ".sql")
-        write(sql, read(sql) + "INSERT INTO DllPlugins (File) VALUES ('%s');\n" % DLL)
-        self.assert_checked(self.build(folder, False, dlls=[DLL], api=None))
-        self.assert_problems(folder, self.build(folder, False, dlls=[DLL], unlisted_dll=DLL), "does not list " + DLL)
-        self.assert_problems(folder, self.build(folder, False, dlls=[DLL], bits=64), "32-bit Windows DLL")
-
-    def test_every_dll_a_row_names_is_checked_however_the_row_is_written(self):
-        folder = self.project()
-        second = "Second--Half.dll"
-        sql = mod_file(folder, ".sql")
-        write(
-            sql,
-            read(sql) + "-- INSERT INTO DllPlugins (File) VALUES ('Commented.dll');\n"
-            "INSERT OR REPLACE INTO DllPlugins (File) VALUES ('%s');\n" % second,
+        other = other_version(self.version)
+        self.assert_checked(self.build(folder, False, dlls=[DLL], api=other))
+        self.assert_problems(
+            folder, self.build(folder, False, dlls=[DLL], api=other, unlisted_dll=DLL), "does not list " + DLL
         )
-        done = self.build(folder)
-        self.assert_problems(folder, done, "it has no " + second)
-        self.assertNotIn("Commented.dll", done.stderr)
+        self.assert_problems(folder, self.build(folder, False, dlls=[DLL], bits=64), "32-bit Windows DLL")
 
     def test_a_broken_package_is_listed(self):
         folder = self.project()

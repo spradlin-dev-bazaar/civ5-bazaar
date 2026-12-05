@@ -81,7 +81,7 @@ class LayoutTest(unittest.TestCase):
             dll = root.findtext("Actions/OnGetDLLPath/SetDllPath")
             imported = dict((f.text, f.get("import")) for f in root.find("Files"))
             self.assertEqual(imported.get(dll), "1")
-            self.assertEqual([u.text for u in root.find("Actions/OnModActivated")], ["DllPlugins.sql"])
+            self.assertEqual([u.text for u in root.find("Actions/OnModActivated")], [])
 
     def test_the_host_screens_come_with_their_files_and_entry_point(self):
         for host_screens in (True, False):

@@ -30,7 +30,6 @@ $bazaarVersions = [ordered]@{
 $templateIds = @('63a9bd4c-c9fc-4d26-97c7-9a8a86e331be', 'f4d85239-ecea-43dc-b4ff-e64e23ad91b4')
 # Split so the scaffold scripts, which put a new mod's names in place of the template's in every file, leave these.
 $templateNames = @(('Template' + ' Plugin'), ('Template' + ' Lua Mod'))
-$templateDll = 'Template' + 'Plugin.dll'
 $templateTeasers = @('A minimal plugin for the Bazaar Multi-DLL Mod Loader.', 'A minimal Lua mod for the Bazaar Multi-DLL Mod Loader.')
 $latin1 = [Text.Encoding]::GetEncoding(28591)
 # In bytes. Bazaar's tests check that it matches CIV_IMAGE_TEXT_LIMIT in host\CivHostImage.h.
@@ -192,29 +191,6 @@ function Get-BuiltPackages([int] $modVersion) {
         Where-Object { $_.Name.EndsWith(" (v $modVersion).civ5mod", [StringComparison]::OrdinalIgnoreCase) }
 }
 
-function Get-SqlDllPluginRows([string] $sql) {
-    # Quoted text is matched first and kept, so '--' inside a DLL's name is not taken for a comment.
-    $code = [regex]::Replace($sql, "'[^']*'|--[^\r\n]*|/\*[\s\S]*?\*/", { param($found) if ($found.Value[0] -eq "'") { $found.Value } else { '' } })
-    foreach ($insert in [regex]::Matches($code, '(?i)(?:INSERT\s+(?:OR\s+\w+\s+)?|REPLACE\s+)INTO\s+["`\[]?DllPlugins\b[^;]*')) {
-        foreach ($value in [regex]::Matches($insert.Value, "'([^']+)'")) {
-            $value.Groups[1].Value
-        }
-    }
-}
-
-# The game takes a row's column from an attribute or from a child element.
-function Get-XmlDllPluginRows($xml) {
-    foreach ($row in $xml.SelectNodes('/GameData/DllPlugins/Row | /GameData/DllPlugins/Replace')) {
-        $file = $row.GetAttribute('File')
-        if (-not $file -and $row.SelectSingleNode('File')) {
-            $file = $row.SelectSingleNode('File').InnerText
-        }
-        if ($file.Trim()) {
-            $file.Trim()
-        }
-    }
-}
-
 # The file positions of the exports that Bazaar reads, by name; a file that is not a 32-bit DLL throws. Offsets:
 # Microsoft's PE format specification.
 function Get-BazaarExports([byte[]] $data) {
@@ -331,6 +307,15 @@ function Get-DescriptionId([string] $text) {
     }
 }
 
+# A path that Windows can't resolve, such as one with a character no file name may hold, stays as it is.
+function Get-FullPathOrText([string] $path) {
+    try {
+        return [IO.Path]::GetFullPath($path)
+    } catch {
+        return $path
+    }
+}
+
 function Get-UnpackedModProblems([string] $folder, [bool] $isPlugin, [string] $sdkApi) {
     $problems = New-Object 'System.Collections.Generic.List[string]'
     $modinfo = @(Get-ChildItem -LiteralPath $folder -Filter '*.modinfo' -File)
@@ -350,78 +335,60 @@ function Get-UnpackedModProblems([string] $folder, [bool] $isPlugin, [string] $s
     }
     $updates = @($mod.SelectNodes('Actions//UpdateDatabase') | ForEach-Object { $_.InnerText.Trim() })
     $affects = $mod.SelectSingleNode('Properties/AffectsSavedGames')
-    if ($updates.Count -and -not ($affects -and $affects.InnerText -eq '1')) {
+    $affectsSaves = $affects -and $affects.InnerText -eq '1'
+    if ($updates.Count -and -not $affectsSaves) {
         $problems.Add('it changes the game''s database but is not set to affect saved games, so loading a save would leave those changes out. Set <AffectsSavedGames> to true in the .civ5proj')
     }
-    $dlls = @(Get-DllPluginRowsInUpdates $folder $updates $problems)
-    if ($isPlugin -and -not $dlls.Count) {
-        $problems.Add('none of the package''s database updates adds the plugin''s DLL to the DllPlugins table, so Bazaar would never load the plugin (the check recognizes only SQL rows written as INSERT INTO DllPlugins (File) VALUES (''Name.dll''), as in the template, and XML rows inside <GameData><DllPlugins>)')
+    foreach ($update in $updates) {
+        $path = Join-Path $folder $update
+        if ($update.EndsWith('.xml', [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $path -PathType Leaf)) {
+            $rows = Read-Xml $path
+            if ($rows -is [string]) {
+                $problems.Add("the database update $update is not valid XML. The XML reader's error: $rows")
+            }
+        }
     }
-    $listed = @($mod.SelectNodes('Files/File') | ForEach-Object { ($_.InnerText.Trim() -split '[\\/]')[-1] })
-    $packed = @(Get-ChildItem -LiteralPath $folder -Recurse -File)
+    $prefix = (Get-Item -LiteralPath $folder).FullName.TrimEnd('\') + '\'
+    # Resolved as Windows resolves them for Bazaar, so a leading .\ or a doubled backslash names the same file.
+    $listed = @($mod.SelectNodes('Files/File') | ForEach-Object { Get-FullPathOrText (Join-Path $folder $_.InnerText.Trim().Replace('/', '\')) })
+    [string[]] $dlls = @(Get-ChildItem -LiteralPath $folder -Recurse -File -Filter '*.dll' | ForEach-Object { $_.FullName.Substring($prefix.Length) })
+    [Array]::Sort($dlls, [StringComparer]::OrdinalIgnoreCase)
     # Bazaar compares plugin IDs as UTF-8 text, ignoring case the same way on every computer.
     $ids = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
+    $plugins = 0
     foreach ($dll in $dlls) {
-        Add-DllProblems $folder $dll $packed $listed $sdkApi $ids $problems
+        if (Add-DllProblems $folder $dll $listed $sdkApi $ids $problems) {
+            $plugins++
+        }
+    }
+    if ($isPlugin -and -not $plugins) {
+        $problems.Add('none of its DLLs stores the version of the plugin API, so Bazaar would not find the plugin. Add a CIV_PLUGIN_DESCRIPTION line to one of the plugin''s .cpp files')
+    }
+    if ($plugins -and -not $affectsSaves) {
+        $problems.Add('it holds plugins but is not set to affect saved games, so Bazaar does not load them: a game loaded from a save would lack them. Set <AffectsSavedGames> to true in the .civ5proj')
     }
     return $problems
 }
 
-function Get-DllPluginRowsInUpdates([string] $folder, [string[]] $updates, $problems) {
-    foreach ($update in $updates) {
-        $path = Join-Path $folder $update
-        if (Test-Path -LiteralPath $path -PathType Leaf) {
-            Get-FileDllPluginRows $path $update $problems
-        }
-    }
-}
-
-# $problems may be $null, to ignore an XML file that is not valid XML.
-function Get-FileDllPluginRows([string] $path, [string] $name, $problems) {
-    if (-not $path.EndsWith('.xml', [StringComparison]::OrdinalIgnoreCase)) {
-        return Get-SqlDllPluginRows (Read-RawText $path)
-    }
-    $rows = Read-Xml $path
-    if ($rows -isnot [string]) {
-        return Get-XmlDllPluginRows $rows
-    }
-    if ($null -ne $problems) {
-        $problems.Add("the database update $name is not valid XML. The XML reader's error: $rows")
-    }
-}
-
-function Add-DllProblems([string] $folder, [string] $dll, $packed, [string[]] $listed, [string] $sdkApi, $ids, $problems) {
-    # Bazaar matches a plugin's DLL by file name among the mod's files, in any folder (host/CivHostMods.cpp).
-    $file = @($packed | Where-Object { $_.Name -eq $dll })
-    if (-not $file.Count) {
-        $problems.Add("it has no $dll, the DLL that its DllPlugins row names")
-        return
-    }
-    if ($file.Count -gt 1) {
-        $prefix = (Get-Item -LiteralPath $folder).FullName.TrimEnd('\') + '\'
-        $paths = @($file | ForEach-Object { $_.FullName.Substring($prefix.Length) } | Sort-Object)
-        $list = if ($paths.Count -lt 3) { $paths -join ' and ' } else { ($paths[0..($paths.Count - 2)] -join ', ') + ', and ' + $paths[-1] }
-        $problems.Add("the package holds more than one file named $($dll): $list. Bazaar finds the plugin's DLL by its file name among the mod's files and loads the last file that has that name in the mod description's list of files, so which copy loads depends on the order of that list. Keep a single file named $dll in the mod")
-        return
-    }
-    if ($listed -notcontains $dll) {
-        $problems.Add("its mod description does not list $dll among the mod's files, so Bazaar would not find the DLL. Keep the DLL's <Content> entry in the .civ5proj")
-    }
+# $dll is the DLL's path inside the package. True when the DLL is a plugin, one that stores the version of the plugin API,
+# as Bazaar tells plugins from other DLLs (host/CivHostMods.cpp).
+function Add-DllProblems([string] $folder, [string] $dll, [string[]] $listed, [string] $sdkApi, $ids, $problems) {
     try {
-        $bytes = [IO.File]::ReadAllBytes($file[0].FullName)
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $folder $dll))
         $exports = Get-BazaarExports $bytes
         $api = Get-ExportedApi $bytes $exports
         $description = Get-ExportedDescription $bytes $exports
     } catch {
         $problems.Add("$dll could not be read as a 32-bit Windows DLL, the format that Civilization V requires")
-        return
-    }
-    if (-not $sdkApi) {
-        return
+        return $false
     }
     if (-not $api) {
-        $problems.Add("$dll stores no version of the plugin API. Add a CIV_PLUGIN_DESCRIPTION line to one of its .cpp files")
-    } elseif ($api -ne $sdkApi) {
+        return $false
+    }
+    if ($listed -notcontains (Get-FullPathOrText (Join-Path $folder $dll))) {
+        $problems.Add("its mod description does not list $dll among the mod's files, so Bazaar would not find the DLL. Keep the DLL's <Content> entry in the .civ5proj")
+    }
+    if ($sdkApi -and $api -ne $sdkApi) {
         $problems.Add("$dll declares API $api, but the SDK that it was built with is for $sdkApi")
     } elseif ($null -eq $description) {
         $problems.Add("$dll has no description. Add a CIV_PLUGIN_DESCRIPTION line to one of its .cpp files")
@@ -431,12 +398,13 @@ function Add-DllProblems([string] $folder, [string] $dll, $packed, [string[]] $l
         $problems.Add("the description in $dll $problem")
     } else {
         $id = [Text.Encoding]::UTF8.GetString($latin1.GetBytes((Get-DescriptionId $description)))
-        if ($ids.ContainsKey($id) -and $ids[$id] -ne $dll) {
+        if ($ids.ContainsKey($id)) {
             $problems.Add("$($ids[$id]) and $dll have the same plugin ID, `"$id`". Give each of the mod's plugins its own plugin ID")
         } else {
             $ids[$id] = $dll
         }
     }
+    return $true
 }
 
 function Get-PackageProblems([string] $package, [bool] $isPlugin, [string] $sdkApi) {
@@ -465,11 +433,6 @@ function Get-TemplateLeftovers($project) {
     foreach ($teaser in $templateTeasers) {
         if ($project.Teaser.Contains($teaser) -or $project.Description.Contains($teaser)) {
             "the .civ5proj's <Teaser> or <Description> still has the template's text '$teaser'. Describe your mod in those elements"
-        }
-    }
-    foreach ($update in Get-ChildItem -LiteralPath (Join-Path $root 'mod') -File | Where-Object { $_.Extension -in '.sql', '.xml' }) {
-        if (@(Get-FileDllPluginRows $update.FullName $update.Name $null) -contains $templateDll) {
-            "mod\$($update.Name) still adds the template's DLL, $templateDll, to DllPlugins. No two plugins may ship a DLL with the same name. Rename the DLL and its row as the guide's Step 2 explains"
         }
     }
 }
