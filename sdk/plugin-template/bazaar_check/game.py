@@ -445,6 +445,12 @@ class Game:
         turn = self.turn()
         self.lua(IN_GAME, READY_TO_END)
 
+        def ready():
+            if self.blocker()[0] == NOT_BLOCKED:
+                return True
+            self.close_popups()
+            return False
+
         def next_turn():
             if self.lua(IN_GAME, END_TURN % {"turn": turn}) == ["true"]:
                 return True
@@ -452,7 +458,7 @@ class Game:
             return False
 
         try:
-            self.wait("turn %d ready to end" % turn, lambda: self.blocker()[0] == NOT_BLOCKED, 20)
+            self.wait("turn %d ready to end" % turn, ready, 20)
             self.wait("turn %d starting" % (turn + 1), next_turn, timeout)
         except GameClosed:
             raise

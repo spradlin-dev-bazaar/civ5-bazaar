@@ -36023,7 +36023,7 @@ class CvPlayerTraits	size(1244):
 1228	| ?$vector@UFreeResourceXCities@@V?$allocator@UFreeResourceXCities@@@std@@ m_aFreeResourceXCities
 	+---
 
-class CvPlot	size(492):
+class CvPlot	size(496):
 	+---
  0	| m_iX
  2	| m_iY
@@ -36065,49 +36065,49 @@ class CvPlot	size(492):
 386	| m_iImprovementDuration
 388	| m_iUpgradeProgress
 390	| m_iCulture
-392	| m_uiTradeRouteBitFlags
-396	| ?$FAutoArchiveClassContainer@VCvPlot@@ m_syncArchive
-432	| ?$FAutoVariable@DVCvPlot@@ m_eFeatureType
-444	| m_eResourceType
-445	| m_eImprovementType
-446	| m_eImprovementTypeUnderConstruction
-447	| m_ePlayerBuiltImprovement
-448	| m_ePlayerResponsibleForImprovement
-449	| m_ePlayerResponsibleForRoute
-450	| m_ePlayerThatClearedBarbCampHere
-451	| m_eRouteType
-452	| m_eUnitIncrement
-454	| m_eWorldAnchor
-455	| m_cWorldAnchorData
-456	| m_eRiverEFlowDirection
-457	| m_eRiverSEFlowDirection
-458	| m_eRiverSWFlowDirection
-459	| m_iFeatureVariety
-460	| m_iNumMajorCivsRevealed
-461	| m_iCityRadiusCount
-462	| m_iReconCount
-463	| m_iRiverCrossingCount
-464	| m_iResourceNum
-465	| m_cContinentType
-466	| m_cRiverCrossing
-467.	| m_bImprovementPillaged (bitstart=0,nbits=1)
-467.	| m_bRoutePillaged (bitstart=1,nbits=1)
-467.	| m_bStartingPlot (bitstart=2,nbits=1)
-467.	| m_bHills (bitstart=3,nbits=1)
-467.	| m_bNEOfRiver (bitstart=4,nbits=1)
-467.	| m_bWOfRiver (bitstart=5,nbits=1)
-467.	| m_bNWOfRiver (bitstart=6,nbits=1)
-467.	| m_bPotentialCityWork (bitstart=7,nbits=1)
-468.	| m_bPlotLayoutDirty (bitstart=0,nbits=1)
-468.	| m_bLayoutStateWorked (bitstart=1,nbits=1)
-468.	| m_bBarbCampNotConverting (bitstart=2,nbits=1)
-468.	| m_bRoughFeature (bitstart=3,nbits=1)
-468.	| m_bResourceLinkedCityActive (bitstart=4,nbits=1)
-468.	| m_bImprovedByGiftFromMajor (bitstart=5,nbits=1)
-468.	| m_bIsAdjacentToLand (bitstart=6,nbits=1)
-468.	| m_bIsImpassable (bitstart=7,nbits=1)
+392	| m_auiTradeRouteBitFlags
+400	| ?$FAutoArchiveClassContainer@VCvPlot@@ m_syncArchive
+436	| ?$FAutoVariable@DVCvPlot@@ m_eFeatureType
+448	| m_eResourceType
+449	| m_eImprovementType
+450	| m_eImprovementTypeUnderConstruction
+451	| m_ePlayerBuiltImprovement
+452	| m_ePlayerResponsibleForImprovement
+453	| m_ePlayerResponsibleForRoute
+454	| m_ePlayerThatClearedBarbCampHere
+455	| m_eRouteType
+456	| m_eUnitIncrement
+458	| m_eWorldAnchor
+459	| m_cWorldAnchorData
+460	| m_eRiverEFlowDirection
+461	| m_eRiverSEFlowDirection
+462	| m_eRiverSWFlowDirection
+463	| m_iFeatureVariety
+464	| m_iNumMajorCivsRevealed
+465	| m_iCityRadiusCount
+466	| m_iReconCount
+467	| m_iRiverCrossingCount
+468	| m_iResourceNum
+469	| m_cContinentType
+470	| m_cRiverCrossing
+471.	| m_bImprovementPillaged (bitstart=0,nbits=1)
+471.	| m_bRoutePillaged (bitstart=1,nbits=1)
+471.	| m_bStartingPlot (bitstart=2,nbits=1)
+471.	| m_bHills (bitstart=3,nbits=1)
+471.	| m_bNEOfRiver (bitstart=4,nbits=1)
+471.	| m_bWOfRiver (bitstart=5,nbits=1)
+471.	| m_bNWOfRiver (bitstart=6,nbits=1)
+471.	| m_bPotentialCityWork (bitstart=7,nbits=1)
+472.	| m_bPlotLayoutDirty (bitstart=0,nbits=1)
+472.	| m_bLayoutStateWorked (bitstart=1,nbits=1)
+472.	| m_bBarbCampNotConverting (bitstart=2,nbits=1)
+472.	| m_bRoughFeature (bitstart=3,nbits=1)
+472.	| m_bResourceLinkedCityActive (bitstart=4,nbits=1)
+472.	| m_bImprovedByGiftFromMajor (bitstart=5,nbits=1)
+472.	| m_bIsAdjacentToLand (bitstart=6,nbits=1)
+472.	| m_bIsImpassable (bitstart=7,nbits=1)
   	| <alignment member> (size=3)
-472	| CvArchaeologyData m_kArchaeologyData
+476	| CvArchaeologyData m_kArchaeologyData
 	+---
 
 class CvPlotInfo	size(268):
@@ -49663,6 +49663,8 @@ enum CvPlayer::ConqueredByBoolField::eCount = 4
 
 enum CvPlayer::ConqueredByBoolField::eSize = 32
 
+enum CvPlot::NUM_TRADE_ROUTE_WORDS = 2
+
 enum CvPlot::PlotBoolField::eCount = 4
 
 enum CvPlot::PlotBoolField::eSize = 32
@@ -61423,7 +61425,7 @@ types CvPlot:
  field m_iImprovementDuration: short
  field m_iUpgradeProgress: short
  field m_iCulture: short
- field m_uiTradeRouteBitFlags: unsigned int
+ field m_auiTradeRouteBitFlags: unsigned int[2]
  field m_syncArchive: FAutoArchiveClassContainer<CvPlot>
  field m_eFeatureType: FAutoVariable<char, CvPlot>
  field m_eResourceType: char
