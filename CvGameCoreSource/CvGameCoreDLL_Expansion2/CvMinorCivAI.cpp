@@ -323,13 +323,13 @@ int CvMinorCivQuest::GetContestValueForPlayer(PlayerTypes ePlayer)
 	if(eType == MINOR_CIV_QUEST_CONTEST_CULTURE)
 	{
 		int iStartCulture = pMinor->GetMinorCivAI()->GetQuestData1(ePlayer, eType);
-		int iEndCulture = GET_PLAYER(ePlayer).GetJONSCultureEverGenerated();
+		int iEndCulture = (int)(GET_PLAYER(ePlayer).GetJONSCultureEverGeneratedTimes100() / 100);
 		iValue = iEndCulture - iStartCulture;
 	}
 	else if(eType == MINOR_CIV_QUEST_CONTEST_FAITH)
 	{
 		int iStartFaith = pMinor->GetMinorCivAI()->GetQuestData1(ePlayer, eType);
-		int iEndFaith = GET_PLAYER(ePlayer).GetFaithEverGenerated();
+		int iEndFaith = (int)(GET_PLAYER(ePlayer).GetFaithEverGeneratedTimes100() / 100);
 		iValue = iEndFaith - iStartFaith;
 	}
 	else if(eType == MINOR_CIV_QUEST_CONTEST_TECHS)
@@ -1182,7 +1182,7 @@ void CvMinorCivQuest::DoStartQuest(int iStartTurn)
 	// Culture contest
 	else if(m_eType == MINOR_CIV_QUEST_CONTEST_CULTURE)
 	{
-		int iStartingCulture = pAssignedPlayer->GetJONSCultureEverGenerated();
+		int iStartingCulture = (int)(pAssignedPlayer->GetJONSCultureEverGeneratedTimes100() / 100);
 
 		m_iData1 = iStartingCulture;
 
@@ -1197,7 +1197,7 @@ void CvMinorCivQuest::DoStartQuest(int iStartTurn)
 	// Faith contest
 	else if(m_eType == MINOR_CIV_QUEST_CONTEST_FAITH)
 	{
-		int iStartingFaith = pAssignedPlayer->GetFaithEverGenerated();
+		int iStartingFaith = (int)(pAssignedPlayer->GetFaithEverGeneratedTimes100() / 100);
 
 		m_iData1 = iStartingFaith;
 
@@ -2654,8 +2654,8 @@ void CvMinorCivAI::DoFirstContactWithMajor(TeamTypes eTeam, bool bSuppressMessag
 
 						// Give the gifts to this team member
 						GET_PLAYER(ePlayer).GetTreasury()->ChangeGold(iGoldGift);
-						GET_PLAYER(ePlayer).changeJONSCulture(iCultureGift);
-						GET_PLAYER(ePlayer).ChangeFaith(iFaithGift);
+						GET_PLAYER(ePlayer).changeJONSCultureTimes100(iCultureGift * 100);
+						GET_PLAYER(ePlayer).ChangeFaithTimes100(iFaithGift * 100);
 
 						iGift = iGoldGift + iCultureGift + iFaithGift;
 
@@ -2727,7 +2727,7 @@ void CvMinorCivAI::DoFirstContactWithMajor(TeamTypes eTeam, bool bSuppressMessag
 
 						// Faith gift
 						if(iFaithGift > 0)
-							GET_PLAYER(ePlayer).ChangeFaith(iFaithGift);
+							GET_PLAYER(ePlayer).ChangeFaithTimes100(iFaithGift * 100);
 #if defined(MOD_GLOBAL_CS_GIFTS)
 					}
 #endif

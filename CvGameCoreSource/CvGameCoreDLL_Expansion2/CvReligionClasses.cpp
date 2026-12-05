@@ -400,16 +400,16 @@ void CvGameReligions::DoPlayerTurn(CvPlayer& kPlayer)
 {
 	AI_PERF_FORMAT("AI-perf.csv", ("CvGameReligions::DoPlayerTurn, Turn %03d, %s", GC.getGame().getElapsedGameTurns(), kPlayer.getCivilizationShortDescription()) );
 #if defined(MOD_RELIGION_RECURRING_PURCHASE_NOTIFIY)
-	int iFaithAtStart = kPlayer.GetFaith();
+	int iFaithAtStart = kPlayer.GetFaithTimes100() / 100;
 #else
 	bool bCouldAtStartAffordFaithPurchase = kPlayer.GetReligions()->CanAffordFaithPurchase();
 #endif
 	const PlayerTypes ePlayer = kPlayer.GetID();
 
-	int iFaithPerTurn = kPlayer.GetTotalFaithPerTurn();
+	int iFaithPerTurn = kPlayer.GetTotalFaithPerTurnTimes100();
 	if(iFaithPerTurn > 0)
 	{
-		kPlayer.ChangeFaith(iFaithPerTurn);
+		kPlayer.ChangeFaithTimes100(iFaithPerTurn);
 	}
 
 	// If just now can afford missionary, add a notification
@@ -421,7 +421,7 @@ void CvGameReligions::DoPlayerTurn(CvPlayer& kPlayer)
 			bSendFaithPurchaseNotification = kPlayer.GetReligions()->CanAffordNextPurchase();
 		} else {
 			bool bCouldAtStartAffordFaithPurchase = kPlayer.GetReligions()->CanAffordFaithPurchase(iFaithAtStart);
-			bool bCanNowAffordFaithPurchase = kPlayer.GetReligions()->CanAffordFaithPurchase(kPlayer.GetFaith());
+			bool bCanNowAffordFaithPurchase = kPlayer.GetReligions()->CanAffordFaithPurchase(kPlayer.GetFaithTimes100() / 100);
 
 			bSendFaithPurchaseNotification = !bCouldAtStartAffordFaithPurchase && bCanNowAffordFaithPurchase;
 		}
@@ -441,16 +441,16 @@ void CvGameReligions::DoPlayerTurn(CvPlayer& kPlayer)
 			pNotifications->Add(NOTIFICATION_CAN_BUILD_MISSIONARY, strBuffer, strSummary, -1, -1, -1);
 
 #if defined(MOD_RELIGION_RECURRING_PURCHASE_NOTIFIY)
-			kPlayer.GetReligions()->SetFaithAtLastNotify(kPlayer.GetFaith());
+			kPlayer.GetReligions()->SetFaithAtLastNotify(kPlayer.GetFaithTimes100() / 100);
 #endif
 		}
 	}
 
 	// Check for pantheon or great prophet spawning (now restricted so must occur before Industrial era)
 #if defined(MOD_CONFIG_GAME_IN_XML)
-	if(kPlayer.GetFaith() > 0 && !kPlayer.isMinorCiv() && kPlayer.GetCurrentEra() <= GD_INT_GET(RELIGION_LAST_FOUND_ERA))
+	if(kPlayer.GetFaithTimes100() / 100 > 0 && !kPlayer.isMinorCiv() && kPlayer.GetCurrentEra() <= GD_INT_GET(RELIGION_LAST_FOUND_ERA))
 #else
-	if(kPlayer.GetFaith() > 0 && !kPlayer.isMinorCiv() && kPlayer.GetCurrentEra() < GC.getInfoTypeForString("ERA_INDUSTRIAL"))
+	if(kPlayer.GetFaithTimes100() / 100 > 0 && !kPlayer.isMinorCiv() && kPlayer.GetCurrentEra() < GC.getInfoTypeForString("ERA_INDUSTRIAL"))
 #endif
 	{
 		if(CanCreatePantheon(kPlayer.GetID(), true) == FOUNDING_OK)
@@ -648,7 +648,7 @@ CvGameReligions::FOUNDING_RESULT CvGameReligions::CanCreatePantheon(PlayerTypes 
 		return FOUNDING_INVALID_PLAYER;
 
 	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
-	const int iFaith = kPlayer.GetFaith();
+	const int iFaith = kPlayer.GetFaithTimes100() / 100;
 
 	if(kPlayer.isMinorCiv())
 	{
@@ -919,7 +919,7 @@ void CvGameReligions::FoundPantheon(PlayerTypes ePlayer, BeliefTypes eBelief)
 
 	// Update game systems
 	kPlayer.UpdateReligion();
-	kPlayer.ChangeFaith(-GetMinimumFaithNextPantheon());
+	kPlayer.ChangeFaithTimes100(-GetMinimumFaithNextPantheon() * 100);
 
 	int iIncrement = GC.getRELIGION_GAME_FAITH_DELTA_NEXT_PANTHEON();
 	iIncrement *= GC.getGame().getGameSpeedInfo().getTrainPercent();
@@ -2628,7 +2628,7 @@ bool CvGameReligions::CheckSpawnGreatProphet(CvPlayer& kPlayer)
 	}
 
 	const CvReligion* pReligion = NULL;
-	const int iFaith = kPlayer.GetFaith();
+	const int iFaith = kPlayer.GetFaithTimes100() / 100;
 #if defined(MOD_GLOBAL_TRULY_FREE_GP)
 	int iCost = kPlayer.GetReligions()->GetCostNextProphet(true /*bIncludeBeliefDiscounts*/, true /*bAdjustForSpeedDifficulty*/, MOD_GLOBAL_TRULY_FREE_GP);
 #else
@@ -2689,10 +2689,10 @@ bool CvGameReligions::CheckSpawnGreatProphet(CvPlayer& kPlayer)
 #endif
 #if defined(MOD_RELIGION_KEEP_PROPHET_OVERFLOW)
 		if (MOD_RELIGION_KEEP_PROPHET_OVERFLOW && iBaseChance >= 100) {
-			kPlayer.ChangeFaith(-1 * iCost);
+			kPlayer.ChangeFaithTimes100(-100 * iCost);
 		} else {
 #endif
-			kPlayer.SetFaith(0);
+			kPlayer.SetFaithTimes100(0);
 #if defined(MOD_RELIGION_KEEP_PROPHET_OVERFLOW)
 		}
 #endif
@@ -2717,10 +2717,10 @@ bool CvGameReligions::CheckSpawnGreatProphet(CvPlayer& kPlayer)
 #endif
 #if defined(MOD_RELIGION_KEEP_PROPHET_OVERFLOW)
 		if (MOD_RELIGION_KEEP_PROPHET_OVERFLOW && iBaseChance >= 100) {
-			kPlayer.ChangeFaith(-1 * iCost);
+			kPlayer.ChangeFaithTimes100(-100 * iCost);
 		} else {
 #endif
-			kPlayer.SetFaith(0);
+			kPlayer.SetFaithTimes100(0);
 #if defined(MOD_RELIGION_KEEP_PROPHET_OVERFLOW)
 		}
 #endif
@@ -3082,7 +3082,7 @@ bool CvPlayerReligions::CanAffordFaithPurchase(int iMinimumFaith) const
 bool CvPlayerReligions::CanAffordFaithPurchase() const
 #endif
 {
-	int iFaith = m_pPlayer->GetFaith();
+	int iFaith = m_pPlayer->GetFaithTimes100() / 100;
 	CvCity* pCapital = m_pPlayer->getCapitalCity();
 	if(pCapital)
 	{
@@ -3134,7 +3134,7 @@ bool CvPlayerReligions::CanAffordFaithPurchase() const
 #if defined(MOD_RELIGION_RECURRING_PURCHASE_NOTIFIY)
 bool CvPlayerReligions::CanAffordNextPurchase()
 {
-	int iPlayerFaith = m_pPlayer->GetFaith();
+	int iPlayerFaith = m_pPlayer->GetFaithTimes100() / 100;
 
 	if (iPlayerFaith < m_iFaithAtLastNotify) {
 		// We've spent faith, so reduce the threshold we're checking at
@@ -5969,7 +5969,7 @@ void CvReligionAI::DoFaithPurchases()
 		if(GC.getLogging())
 		{
 			CvString strFaith;
-			strFaith.Format(", Faith: %d", m_pPlayer->GetFaith());
+			strFaith.Format(", Faith: %d", m_pPlayer->GetFaithTimes100() / 100);
 			strLogMsg += strFaith;
 			GC.getGame().GetGameReligions()->LogReligionMessage(strLogMsg);
 		}
@@ -5989,7 +5989,7 @@ void CvReligionAI::BuyMissionary(ReligionTypes eReligion)
 	if (pCapital)
 	{
 		int iCost = pCapital->GetFaithPurchaseCost(eMissionary, true /*bIncludeBeliefDiscounts*/);
-		if (iCost <= kPlayer.GetFaith())
+		if (iCost * 100 <= kPlayer.GetFaithTimes100())
 		{
 			CvCity *pBestCity = CvReligionAIHelpers::GetBestCityFaithUnitPurchase(kPlayer, eMissionary, eReligion);
 			if (pBestCity)
@@ -6013,7 +6013,7 @@ void CvReligionAI::BuyInquisitor(ReligionTypes eReligion)
 	if (pCapital)
 	{
 		int iCost = pCapital->GetFaithPurchaseCost(eInquisitor, true /*bIncludeBeliefDiscounts*/);
-		if (iCost <= kPlayer.GetFaith())
+		if (iCost * 100 <= kPlayer.GetFaithTimes100())
 		{
 			CvCity *pBestCity = CvReligionAIHelpers::GetBestCityFaithUnitPurchase(kPlayer, eInquisitor, eReligion);
 			if (pBestCity)
@@ -6032,7 +6032,7 @@ void CvReligionAI::BuyGreatPerson(UnitTypes eUnit)
 	if (pCapital)
 	{
 		int iCost = pCapital->GetFaithPurchaseCost(eUnit, true /*bIncludeBeliefDiscounts*/);
-		if (iCost <= kPlayer.GetFaith())
+		if (iCost * 100 <= kPlayer.GetFaithTimes100())
 		{
 			CvCity *pBestCity = CvReligionAIHelpers::GetBestCityFaithUnitPurchase(kPlayer, eUnit, NO_RELIGION);
 			if (pBestCity)
@@ -6052,7 +6052,7 @@ void CvReligionAI::BuyFaithBuilding(ReligionTypes eReligion, BuildingClassTypes 
 	if (pCapital)
 	{
 		int iCost = pCapital->GetFaithPurchaseCost(eBuilding);
-		if (iCost <= kPlayer.GetFaith())
+		if (iCost * 100 <= kPlayer.GetFaithTimes100())
 		{
 			CvCity *pBestCity = CvReligionAIHelpers::GetBestCityFaithBuildingPurchase(kPlayer, eBuilding, eReligion);
 			if (pBestCity)

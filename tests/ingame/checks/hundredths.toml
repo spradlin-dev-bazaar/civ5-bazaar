@@ -1,0 +1,87 @@
+# Culture and faith keep hundredths: in the culture per turn, in what a player has stored, and in saved games. The Lua
+# methods without Times100 still read and change whole numbers, and the game's top panel shows culture from a golden
+# age only in a golden age.
+mods = [
+    "../out/MODS/Bazaar 0.6 - Multi-DLL Mod Loader (v 900)",
+    "../out/MODS/Bazaar - VMC Bootstrap (required) (v 97)",
+]
+
+[[steps]]
+start_game = "duel"
+
+[[steps]]
+run = '''me = Players[Game.GetActivePlayer()]
+for unit in me:Units() do
+    if unit:IsFound() then
+        me:InitCity(unit:GetX(), unit:GetY())
+        unit:Kill(false, -1)
+        break
+    end
+end
+me:GetCapitalCity():SetNumRealBuilding(GameInfoTypes.BUILDING_BROADCAST_TOWER, 1)
+function TopPanelGoldenAgeCulture()
+    return me:GetTotalJONSCulturePerTurn() - me:GetJONSCulturePerTurnForFree() - me:GetJONSCulturePerTurnFromCities()
+        - me:GetJONSCulturePerTurnFromExcessHappiness() - me:GetCulturePerTurnFromMinorCivs()
+        - me:GetCulturePerTurnFromReligion() - me:GetJONSCulturePerTurnFromTraits() - me:GetCulturePerTurnFromBonusTurns()
+end
+perTurn = me:GetTotalJONSCulturePerTurnTimes100()
+goldenAgeCultureBefore = TopPanelGoldenAgeCulture()
+me:ChangeGoldenAgeTurns(10)
+perTurnGolden = me:GetTotalJONSCulturePerTurnTimes100()
+goldenAgeCulture = TopPanelGoldenAgeCulture()
+cultureBefore = me:GetJONSCultureTimes100()
+everBefore = me:GetJONSCultureEverGeneratedTimes100()'''
+
+[[steps]]
+lua = "me:GetCapitalCity():GetJONSCulturePerTurnTimes100() % 100 ~= 0 and me:GetJONSCulturePerTurnFromCitiesTimes100() == me:GetCapitalCity():GetJONSCulturePerTurnTimes100()"
+what = "the capital's culture per turn keeps the hundredths of the broadcast tower's modifier"
+
+[[steps]]
+lua = "goldenAgeCultureBefore == 0"
+what = "outside a golden age, the top panel's sum shows no culture from a golden age, though the capital's culture has hundredths"
+
+[[steps]]
+lua = "perTurnGolden > perTurn and goldenAgeCulture == math.floor((perTurnGolden - perTurn) / 100)"
+what = "in a golden age, the top panel's culture from a golden age is the golden age's bonus in whole culture"
+
+[[steps]]
+end_turns = 1
+
+[[steps]]
+lua = "me:GetJONSCultureTimes100() == cultureBefore + perTurnGolden and me:GetJONSCultureEverGeneratedTimes100() == everBefore + perTurnGolden"
+what = "a turn adds the culture per turn, hundredths included, to the culture stored and to the culture ever generated"
+
+[[steps]]
+run = '''me:SetJONSCultureTimes100(1234)
+me:ChangeJONSCulture(1)
+me:SetFaithTimes100(789)
+me:GetCapitalCity():SetJONSCultureStoredTimes100(250)'''
+
+[[steps]]
+lua = '''me:GetJONSCultureTimes100() == 1334 and me:GetJONSCulture() == 13
+    and me:GetFaithTimes100() == 789 and me:GetFaith() == 7
+    and me:GetCapitalCity():GetJONSCultureStoredTimes100() == 250 and me:GetCapitalCity():GetJONSCultureStored() == 2'''
+what = "the Lua methods without Times100 read and change whole numbers, and the ones with Times100 read hundredths"
+
+# Loading a game starts Lua afresh, so the capital's name carries the culture ever generated across the load.
+[[steps]]
+run = "me:GetCapitalCity():SetName(tostring(me:GetJONSCultureEverGeneratedTimes100()))"
+
+[[steps]]
+save = "Bazaar check hundredths"
+
+[[steps]]
+end_turns = 1
+
+[[steps]]
+load = "Bazaar check hundredths"
+
+[[steps]]
+lua = '''(function()
+    local me = Players[Game.GetActivePlayer()]
+    local capital = me:GetCapitalCity()
+    return me:GetJONSCultureTimes100() == 1334 and me:GetFaithTimes100() == 789
+        and capital:GetJONSCultureStoredTimes100() == 250
+        and capital:GetName() == tostring(me:GetJONSCultureEverGeneratedTimes100())
+end)()'''
+what = "a saved game keeps the hundredths of the culture and faith stored, and the 64-bit culture ever generated"

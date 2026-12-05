@@ -999,7 +999,7 @@ void CvCityStrategyAI::ChooseProduction(bool bUseAsyncRandom, BuildingTypes eIgn
 
 								if (bIsCultureRelatedBuilding)
 								{
-									cityScore += pLoopCity->getJONSCulturePerTurn();
+									cityScore += pLoopCity->getJONSCulturePerTurnTimes100() / 100;
 								}
 								if(bIsScienceBoostBuilding)
 								{

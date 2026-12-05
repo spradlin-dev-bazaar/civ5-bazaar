@@ -130,7 +130,7 @@ CvCity::CvCity() :
 	, m_iNumGreatPeople("CvCity::m_iNumGreatPeople", m_syncArchive)
 	, m_iBaseGreatPeopleRate("CvCity::m_iBaseGreatPeopleRate", m_syncArchive)
 	, m_iGreatPeopleRateModifier("CvCity::m_iGreatPeopleRateModifier", m_syncArchive)
-	, m_iJONSCultureStored("CvCity::m_iJONSCultureStored", m_syncArchive, true)
+	, m_iJONSCultureStoredTimes100("CvCity::m_iJONSCultureStoredTimes100", m_syncArchive, true)
 	, m_iJONSCultureLevel("CvCity::m_iJONSCultureLevel", m_syncArchive)
 	, m_iJONSCulturePerTurnFromBuildings("CvCity::m_iJONSCulturePerTurnFromBuildings", m_syncArchive)
 	, m_iJONSCulturePerTurnFromPolicies("CvCity::m_iJONSCulturePerTurnFromPolicies", m_syncArchive)
@@ -862,7 +862,7 @@ void CvCity::reset(int iID, PlayerTypes eOwner, int iX, int iY, bool bConstructo
 	m_iNumGreatPeople = 0;
 	m_iBaseGreatPeopleRate = 0;
 	m_iGreatPeopleRateModifier = 0;
-	m_iJONSCultureStored = 0;
+	m_iJONSCultureStoredTimes100 = 0;
 	m_iJONSCultureLevel = 0;
 	m_iJONSCulturePerTurnFromBuildings = 0;
 	m_iJONSCulturePerTurnFromPolicies = 0;
@@ -1795,13 +1795,13 @@ void CvCity::doTurn()
 		DoTestResourceDemanded();
 
 		// Culture accumulation
-		if(getJONSCulturePerTurn() > 0)
+		if(getJONSCulturePerTurnTimes100() > 0)
 		{
-			ChangeJONSCultureStored(getJONSCulturePerTurn());
+			ChangeJONSCultureStoredTimes100(getJONSCulturePerTurnTimes100());
 		}
 
 		// Enough Culture to acquire a new Plot?
-		if(GetJONSCultureStored() >= GetJONSCultureThreshold())
+		if(GetJONSCultureStoredTimes100() >= GetJONSCultureThreshold() * 100)
 		{
 			DoJONSCultureLevelIncrease();
 		}
@@ -1826,7 +1826,7 @@ void CvCity::doTurn()
 		//Check for Achievements
 		if(isHuman() && !GC.getGame().isGameMultiPlayer() && GET_PLAYER(GC.getGame().getActivePlayer()).isLocalPlayer())
 		{
-			if(getJONSCulturePerTurn()>=100)
+			if(getJONSCulturePerTurnTimes100()>=10000)
 			{
 				gDLL->UnlockAchievement(ACHIEVEMENT_CITY_100CULTURE);
 			}
@@ -8132,26 +8132,26 @@ void CvCity::changeGreatPeopleRateModifier(int iChange)
 
 //	--------------------------------------------------------------------------------
 /// Amount of Culture in this City
-int CvCity::GetJONSCultureStored() const
+int CvCity::GetJONSCultureStoredTimes100() const
 {
 	VALIDATE_OBJECT
-	return m_iJONSCultureStored;
+	return m_iJONSCultureStoredTimes100;
 }
 
 //	--------------------------------------------------------------------------------
 /// Sets the amount of Culture in this City
-void CvCity::SetJONSCultureStored(int iValue)
+void CvCity::SetJONSCultureStoredTimes100(int iValue)
 {
 	VALIDATE_OBJECT
-	m_iJONSCultureStored = iValue;
+	m_iJONSCultureStoredTimes100 = iValue;
 }
 
 //	--------------------------------------------------------------------------------
 /// Changes the amount of Culture in this City
-void CvCity::ChangeJONSCultureStored(int iChange)
+void CvCity::ChangeJONSCultureStoredTimes100(int iChange)
 {
 	VALIDATE_OBJECT
-	SetJONSCultureStored(GetJONSCultureStored() + iChange);
+	SetJONSCultureStoredTimes100(GetJONSCultureStoredTimes100() + iChange);
 }
 
 
@@ -8185,14 +8185,14 @@ void CvCity::DoJONSCultureLevelIncrease()
 {
 	VALIDATE_OBJECT
 
-	int iOverflow = GetJONSCultureStored() - GetJONSCultureThreshold();
+	int iOverflow = GetJONSCultureStoredTimes100() - GetJONSCultureThreshold() * 100;
 #if defined(MOD_UI_CITY_EXPANSION)
 	bool bIsHumanControlled = (GET_PLAYER(getOwner()).isHuman() && !IsPuppet());
 	bool bSendEvent = true;
 	if (!(MOD_UI_CITY_EXPANSION && bIsHumanControlled)) {
 		// We need to defer this for humans picking their own tiles
 #endif
-		SetJONSCultureStored(iOverflow);
+		SetJONSCultureStoredTimes100(iOverflow);
 		ChangeJONSCultureLevel(1);
 #if defined(MOD_UI_CITY_EXPANSION)
 	}
@@ -8228,7 +8228,7 @@ void CvCity::DoJONSCultureLevelIncrease()
 				// The cheapest plot we can have is outside our working/buying distance, so just acquire it
 				DoAcquirePlot(pPlotToAcquire->getX(), pPlotToAcquire->getY());
 				// and also the deferred stuff
-				SetJONSCultureStored(iOverflow);
+				SetJONSCultureStoredTimes100(iOverflow);
 				ChangeJONSCultureLevel(1);
 			}
 		} else {
@@ -8288,7 +8288,7 @@ void CvCity::DoJONSCultureLevelIncrease()
 #if defined(MOD_UI_CITY_EXPANSION)
 	} else if (MOD_UI_CITY_EXPANSION && bIsHumanControlled) {
 		// Do the stuff we deferred as we though we'd do it when the human bought a tile but can't as there are no tiles to buy!
-		SetJONSCultureStored(iOverflow);
+		SetJONSCultureStoredTimes100(iOverflow);
 		ChangeJONSCultureLevel(1);
 #endif
 	}
@@ -8365,7 +8365,7 @@ int CvCity::GetJONSCultureThreshold() const
 
 
 //	--------------------------------------------------------------------------------
-int CvCity::getJONSCulturePerTurn() const
+int CvCity::getJONSCulturePerTurnTimes100() const
 {
 	VALIDATE_OBJECT
 
@@ -8401,10 +8401,7 @@ int CvCity::getJONSCulturePerTurn() const
 		iModifier += GC.getPUPPET_CULTURE_MODIFIER();
 	}
 
-	iCulture *= iModifier;
-	iCulture /= 100;
-
-	return iCulture;
+	return iCulture * iModifier;
 }
 
 //	--------------------------------------------------------------------------------
@@ -8551,7 +8548,7 @@ int CvCity::GetJONSCulturePerTurnFromLeagues() const
 }
 
 //	--------------------------------------------------------------------------------
-int CvCity::GetFaithPerTurn() const
+int CvCity::GetFaithPerTurnTimes100() const
 {
 	VALIDATE_OBJECT
 
@@ -8606,20 +8603,16 @@ int CvCity::GetFaithPerTurn() const
 		iModifier += GC.getPUPPET_FAITH_MODIFIER();
 	}
 
-	iFaith *= iModifier;
-	iFaith /= 100;
+	return iFaith * iModifier;
 #else
 	// Puppet?
 	int iModifier = 0;
 	if(IsPuppet())
 	{
 		iModifier = GC.getPUPPET_FAITH_MODIFIER();
-		iFaith *= (100 + iModifier);
-		iFaith /= 100;
 	}
+	return iFaith * (100 + iModifier);
 #endif
-
-	return iFaith;
 }
 
 //	--------------------------------------------------------------------------------
@@ -12390,7 +12383,7 @@ int CvCity::GetBuyPlotCost(int iPlotX, int iPlotY) const
 #if defined(MOD_UI_CITY_EXPANSION)
 	if (MOD_UI_CITY_EXPANSION && GET_PLAYER(getOwner()).isHuman()) {
 		// If we have a culture surplus, we get a discount on the tile
-		if (GetJONSCultureStored() >= GetJONSCultureThreshold()) {
+		if (GetJONSCultureStoredTimes100() >= GetJONSCultureThreshold() * 100) {
 			iCost -= GET_PLAYER(getOwner()).GetBuyPlotCost();
 		}
 	}
@@ -12430,9 +12423,9 @@ void CvCity::BuyPlot(int iPlotX, int iPlotY)
 	bool bWithGold = true;
 	if (MOD_UI_CITY_EXPANSION && GET_PLAYER(getOwner()).isHuman()) {
 		// If we have a culture surplus, we got a discount on the tile, so remove the surplus
-		int iOverflow = GetJONSCultureStored() - GetJONSCultureThreshold();
+		int iOverflow = GetJONSCultureStoredTimes100() - GetJONSCultureThreshold() * 100;
 		if (iOverflow >= 0) {
-			SetJONSCultureStored(iOverflow);
+			SetJONSCultureStoredTimes100(iOverflow);
 			ChangeJONSCultureLevel(1);
 			bWithGold = false;
 		}
@@ -14114,7 +14107,7 @@ bool CvCity::IsCanPurchase(bool bTestPurchaseCost, bool bTestTrainable, UnitType
 			if(bTestPurchaseCost)
 			{
 				// Trying to buy something when you don't have enough faith!!
-				if(iFaithCost > GET_PLAYER(getOwner()).GetFaith())
+				if(iFaithCost * 100 > GET_PLAYER(getOwner()).GetFaithTimes100())
 				{
 					return false;
 				}
@@ -14406,7 +14399,7 @@ void CvCity::Purchase(UnitTypes eUnitType, BuildingTypes eBuildingType, ProjectT
 				pUnit->SetTourismBlastStrength(kPlayer.GetCulture()->GetTourismBlastStrength(pUnit->getUnitInfo().GetOneShotTourism()));
 			}
 
-			kPlayer.ChangeFaith(-iFaithCost);
+			kPlayer.ChangeFaithTimes100(-iFaithCost * 100);
 
 			UnitClassTypes eUnitClass = pUnit->getUnitClassType();
 			if (eUnitClass == GC.getInfoTypeForString("UNITCLASS_WRITER"))
@@ -14468,7 +14461,7 @@ void CvCity::Purchase(UnitTypes eUnitType, BuildingTypes eBuildingType, ProjectT
 				temp.Format("%d", iFaithCost);
 				strLogMsg += temp;
 				strLogMsg += ", Faith Left: ";
-				temp.Format("%d", kPlayer.GetFaith());
+				temp.Format("%d", kPlayer.GetFaithTimes100() / 100);
 				strLogMsg += temp;
 				GC.getGame().GetGameReligions()->LogReligionMessage(strLogMsg);
 			}
@@ -14503,7 +14496,7 @@ void CvCity::Purchase(UnitTypes eUnitType, BuildingTypes eBuildingType, ProjectT
 			}
 #endif
 
-			kPlayer.ChangeFaith(-iFaithCost);
+			kPlayer.ChangeFaithTimes100(-iFaithCost * 100);
 
 			if(GC.getLogging())
 			{
@@ -14527,7 +14520,7 @@ void CvCity::Purchase(UnitTypes eUnitType, BuildingTypes eBuildingType, ProjectT
 				temp.Format("%d", iFaithCost);
 				strLogMsg += temp;
 				strLogMsg += ", Faith Left: ";
-				temp.Format("%d", kPlayer.GetFaith());
+				temp.Format("%d", kPlayer.GetFaithTimes100() / 100);
 				strLogMsg += temp;
 				GC.getGame().GetGameReligions()->LogReligionMessage(strLogMsg);
 			}
@@ -15162,7 +15155,7 @@ void CvCity::read(FDataStream& kStream)
 	kStream >> m_iNumGreatPeople;
 	kStream >> m_iBaseGreatPeopleRate;
 	kStream >> m_iGreatPeopleRateModifier;
-	kStream >> m_iJONSCultureStored;
+	kStream >> m_iJONSCultureStoredTimes100;
 	kStream >> m_iJONSCultureLevel;
 	kStream >> m_iJONSCulturePerTurnFromBuildings;
 	kStream >> m_iJONSCulturePerTurnFromPolicies;
@@ -15537,7 +15530,7 @@ void CvCity::write(FDataStream& kStream) const
 	kStream << m_iNumGreatPeople;
 	kStream << m_iBaseGreatPeopleRate;
 	kStream << m_iGreatPeopleRateModifier;
-	kStream << m_iJONSCultureStored;
+	kStream << m_iJONSCultureStoredTimes100;
 	kStream << m_iJONSCultureLevel;
 	kStream << m_iJONSCulturePerTurnFromBuildings;
 	kStream << m_iJONSCulturePerTurnFromPolicies;

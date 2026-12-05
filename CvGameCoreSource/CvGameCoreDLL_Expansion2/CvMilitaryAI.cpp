@@ -912,7 +912,7 @@ CvUnit* CvMilitaryAI::BuyEmergencyUnit(UnitAITypes eUnitType, CvCity* pCity)
 
 			if(pCity->getOwner() == m_pPlayer->GetID())		// Player must own the city or this will create a unit for another player
 			{
-				m_pPlayer->ChangeFaith(-iFaithCost);
+				m_pPlayer->ChangeFaithTimes100(-iFaithCost * 100);
 
 				// This is an EXTRA build for the operation beyond any that are already assigned to this city, so pass in the right flag to CreateUnit()
 				int iResult = pCity->CreateUnit(eType, NO_UNITAI, false /*bUseToSatisfyOperation*/);

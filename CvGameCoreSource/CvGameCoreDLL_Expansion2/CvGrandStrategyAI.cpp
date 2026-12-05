@@ -560,7 +560,7 @@ int CvGrandStrategyAI::GetCulturePriority()
 
 	// Loop through Players to see how we are doing on Tourism and Culture
 	PlayerTypes eLoopPlayer;
-	int iOurCulture = m_pPlayer->GetTotalJONSCulturePerTurn();
+	int iOurCulture = m_pPlayer->GetTotalJONSCulturePerTurnTimes100() / 100;
 	int iOurTourism = m_pPlayer->GetCulture()->GetTourism();
 	int iNumCivsBehindCulture = 0;
 	int iNumCivsAheadCulture = 0;
@@ -575,7 +575,7 @@ int CvGrandStrategyAI::GetCulturePriority()
 
 		if (kPlayer.isAlive() && !kPlayer.isMinorCiv() && !kPlayer.isBarbarian() && iPlayerLoop != m_pPlayer->GetID())
 		{
-			if (iOurCulture > kPlayer.GetTotalJONSCulturePerTurn())
+			if (iOurCulture > kPlayer.GetTotalJONSCulturePerTurnTimes100() / 100)
 			{
 				iNumCivsAheadCulture++;
 			}
@@ -906,7 +906,7 @@ void CvGrandStrategyAI::DoGuessOtherPlayersActiveGrandStrategy()
 
 		if(GET_PLAYER(eMajor).isAlive())
 		{
-			iWorldCultureAverage += GET_PLAYER(eMajor).GetJONSCultureEverGenerated();
+			iWorldCultureAverage += (int)(GET_PLAYER(eMajor).GetJONSCultureEverGeneratedTimes100() / 100);
 			iWorldTourismAverage += GET_PLAYER(eMajor).GetCulture()->GetTourism();
 			iNumPlayersAlive++;
 		}
@@ -1074,7 +1074,7 @@ int CvGrandStrategyAI::GetGuessOtherPlayerCulturePriority(PlayerTypes ePlayer, i
 	// Compare their Culture to the world average; Possible range is 75 to -75
 	if(iWorldCultureAverage > 0)
 	{
-		iRatio = (GET_PLAYER(ePlayer).GetJONSCultureEverGenerated() - iWorldCultureAverage) * /*75*/ GC.getAI_GS_CULTURE_RATIO_MULTIPLIER() / iWorldCultureAverage;
+		iRatio = ((int)(GET_PLAYER(ePlayer).GetJONSCultureEverGeneratedTimes100() / 100) - iWorldCultureAverage) * /*75*/ GC.getAI_GS_CULTURE_RATIO_MULTIPLIER() / iWorldCultureAverage;
 		if (iRatio > GC.getAI_GS_CULTURE_RATIO_MULTIPLIER())
 		{
 			iCulturePriority += GC.getAI_GS_CULTURE_RATIO_MULTIPLIER();

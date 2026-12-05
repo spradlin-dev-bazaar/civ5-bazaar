@@ -146,13 +146,13 @@ CvPlayer::CvPlayer() :
 	, m_iJONSCulturePerTurnForFree("CvPlayer::m_iJONSCulturePerTurnForFree", m_syncArchive)
 	, m_iJONSCulturePerTurnFromMinorCivs("CvPlayer::m_iJONSCulturePerTurnFromMinorCivs", m_syncArchive)
 	, m_iJONSCultureCityModifier("CvPlayer::m_iJONSCultureCityModifier", m_syncArchive)
-	, m_iJONSCulture("CvPlayer::m_iJONSCulture", m_syncArchive, true)
-	, m_iJONSCultureEverGenerated("CvPlayer::m_iJONSCulture", m_syncArchive)
+	, m_iJONSCultureTimes100("CvPlayer::m_iJONSCultureTimes100", m_syncArchive, true)
+	, m_lJONSCultureEverGeneratedTimes100(0)
 	, m_iCulturePerWonder("CvPlayer::m_iCulturePerWonder", m_syncArchive)
 	, m_iCultureWonderMultiplier("CvPlayer::m_iCultureWonderMultiplier", m_syncArchive)
 	, m_iCulturePerTechResearched("CvPlayer::m_iCulturePerTechResearched", m_syncArchive)
-	, m_iFaith(0)
-	, m_iFaithEverGenerated(0)
+	, m_iFaithTimes100(0)
+	, m_lFaithEverGeneratedTimes100(0)
 	, m_iHappiness("CvPlayer::m_iHappiness", m_syncArchive)
 	, m_iUprisingCounter("CvPlayer::m_iUprisingCounter", m_syncArchive)
 	, m_iExtraHappinessPerLuxury("CvPlayer::m_iExtraHappinessPerLuxury", m_syncArchive)
@@ -844,13 +844,13 @@ void CvPlayer::uninit()
 	m_iJONSCulturePerTurnForFree = 0;
 	m_iJONSCulturePerTurnFromMinorCivs = 0;
 	m_iJONSCultureCityModifier = 0;
-	m_iJONSCulture = 0;
-	m_iJONSCultureEverGenerated = 0;
+	m_iJONSCultureTimes100 = 0;
+	m_lJONSCultureEverGeneratedTimes100 = 0;
 	m_iCulturePerWonder = 0;
 	m_iCultureWonderMultiplier = 0;
 	m_iCulturePerTechResearched = 0;
-	m_iFaith = 0;
-	m_iFaithEverGenerated = 0;
+	m_iFaithTimes100 = 0;
+	m_lFaithEverGeneratedTimes100 = 0;
 	m_iHappiness = 0;
 	m_iUprisingCounter = 0;
 	m_iExtraHappinessPerLuxury = 0;
@@ -1523,7 +1523,7 @@ void CvPlayer::initFreeState(CvGameInitialItemsOverrides& kOverrides)
 		int iInitialCulture = kHandicapInfo.getStartingPolicyPoints() + GC.getGame().getStartEraInfo().getStartingCulture();
 		iInitialCulture *= GC.getGame().getGameSpeedInfo().getTrainPercent();
 		iInitialCulture /= 100;
-		setJONSCulture(iInitialCulture);
+		setJONSCultureTimes100(iInitialCulture * 100);
 
 		 // I think policy points is a better name than Jon's Culture, don't you?
 		ChangeJONSCulturePerTurnForFree(kHandicapInfo.getFreeCulturePerTurn()); // No, IMNSHO ;P
@@ -2138,12 +2138,12 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bGift)
 
 	if(bConquest)
 	{
-		iCaptureCulture = pOldCity->getJONSCulturePerTurn();
+		iCaptureCulture = pOldCity->getJONSCulturePerTurnTimes100() / 100;
 		iCaptureCulture *= GetPlayerPolicies()->GetNumericModifier(POLICYMOD_CULTURAL_PLUNDER_MULTIPLIER);
 
 		if(iCaptureCulture > 0)
 		{
-			changeJONSCulture(iCaptureCulture);
+			changeJONSCultureTimes100(iCaptureCulture * 100);
 		}
 	}
 
@@ -4786,15 +4786,15 @@ void CvPlayer::doTurnPostDiplomacy()
 	// Culture
 
 	// Prevent exploits in turn timed MP games - no accumulation of culture if player hasn't picked yet
-	GetCulture()->SetLastTurnLifetimeCulture(GetJONSCultureEverGenerated());
+	GetCulture()->SetLastTurnLifetimeCulture((int)(GetJONSCultureEverGeneratedTimes100() / 100));
 	if(kGame.isOption(GAMEOPTION_END_TURN_TIMER_ENABLED))
 	{
-		if(getJONSCulture() < getNextPolicyCost())
-			changeJONSCulture(GetTotalJONSCulturePerTurn());
+		if(getJONSCultureTimes100() < getNextPolicyCost() * 100)
+			changeJONSCultureTimes100(GetTotalJONSCulturePerTurnTimes100());
 	}
 	else
 	{
-		changeJONSCulture(GetTotalJONSCulturePerTurn());
+		changeJONSCultureTimes100(GetTotalJONSCulturePerTurnTimes100());
 	}
 
 	// Compute the cost of policies for this turn
@@ -4805,7 +4805,7 @@ void CvPlayer::doTurnPostDiplomacy()
 	{
 		if(!GC.GetEngineUserInterface()->IsPolicyNotificationSeen())
 		{
-			if(getNextPolicyCost() <= getJONSCulture() && GetPlayerPolicies()->GetNumPoliciesCanBeAdopted() > 0)
+			if(getNextPolicyCost() * 100 <= getJONSCultureTimes100() && GetPlayerPolicies()->GetNumPoliciesCanBeAdopted() > 0)
 			{
 				CvNotifications* pNotifications = GetNotifications();
 				if(pNotifications)
@@ -6755,7 +6755,7 @@ void CvPlayer::receiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit)
 		iCulture *= GC.getGame().getGameSpeedInfo().getCulturePercent();
 		iCulture /= 100;
 
-		changeJONSCulture(iCulture);
+		changeJONSCultureTimes100(iCulture * 100);
 
 #if defined(MOD_BUGFIX_GOODY_HUT_MESSAGES)
 		strBuffer += GetLocalizedText("TXT_KEY_MISC_RECEIVED_CULTURE", iCulture);
@@ -6770,7 +6770,7 @@ void CvPlayer::receiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit)
 		iFaith *= GC.getGame().getGameSpeedInfo().getFaithPercent();
 		iFaith /= 100;
 
-		ChangeFaith(iFaith);
+		ChangeFaithTimes100(iFaith * 100);
 
 #if defined(MOD_BUGFIX_GOODY_HUT_MESSAGES)
 		strBuffer += GetLocalizedText("TXT_KEY_MISC_RECEIVED_FAITH", iFaith);
@@ -6786,7 +6786,7 @@ void CvPlayer::receiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit)
 		int iDivisor = /*10*/ GC.getGOLD_PURCHASE_VISIBLE_DIVISOR();
 		iFaith /= iDivisor;
 		iFaith *= iDivisor;
-		ChangeFaith(iFaith);
+		ChangeFaithTimes100(iFaith * 100);
 
 #if defined(MOD_BUGFIX_GOODY_HUT_MESSAGES)
 		strBuffer += GetLocalizedText("TXT_KEY_MISC_RECEIVED_FAITH", iFaith);
@@ -6805,7 +6805,7 @@ void CvPlayer::receiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit)
 		int iDivisor = /*10*/ GC.getGOLD_PURCHASE_VISIBLE_DIVISOR();
 		iFaith /= iDivisor;
 		iFaith *= iDivisor;
-		ChangeFaith(iFaith);
+		ChangeFaithTimes100(iFaith * 100);
 
 #if defined(MOD_BUGFIX_GOODY_HUT_MESSAGES)
 		strBuffer += GetLocalizedText("TXT_KEY_MISC_RECEIVED_FAITH", iFaith);
@@ -9643,9 +9643,9 @@ int CvPlayer::calculateTotalYield(YieldTypes eYield) const
 	// This is based on the switch in CvEconomicAI::LogMonitor() that calls different methods for culture and faith
 	// I've added this here as a "safe guard"
 	if (eYield == YIELD_CULTURE) {
-		return GetTotalJONSCulturePerTurn();
+		return GetTotalJONSCulturePerTurnTimes100() / 100;
 	} else if (eYield == YIELD_FAITH) {
-		return GetTotalFaithPerTurn();
+		return GetTotalFaithPerTurnTimes100() / 100;
 	}
 #endif
 
@@ -10317,7 +10317,7 @@ void CvPlayer::changeTotalLandScored(int iChange)
 
 //	--------------------------------------------------------------------------------
 /// Total culture per turn
-int CvPlayer::GetTotalJONSCulturePerTurn() const
+int CvPlayer::GetTotalJONSCulturePerTurnTimes100() const
 {
 	if(GC.getGame().isOption(GAMEOPTION_NO_POLICIES))
 	{
@@ -10333,25 +10333,25 @@ int CvPlayer::GetTotalJONSCulturePerTurn() const
 	int iCulturePerTurn = 0;
 
 	// Culture per turn from Cities
-	iCulturePerTurn += GetJONSCulturePerTurnFromCities();
+	iCulturePerTurn += GetJONSCulturePerTurnFromCitiesTimes100();
 
 	// Special bonus which adds excess Happiness to Culture?
-	iCulturePerTurn += GetJONSCulturePerTurnFromExcessHappiness();
+	iCulturePerTurn += GetJONSCulturePerTurnFromExcessHappinessTimes100();
 
 	// Trait bonus which adds Culture for trade partners? 
-	iCulturePerTurn += GetJONSCulturePerTurnFromTraits();
+	iCulturePerTurn += GetJONSCulturePerTurnFromTraits() * 100;
 
 	// Free culture that's part of the player
-	iCulturePerTurn += GetJONSCulturePerTurnForFree();
+	iCulturePerTurn += GetJONSCulturePerTurnForFree() * 100;
 
 	// Culture from Minor Civs
-	iCulturePerTurn += GetCulturePerTurnFromMinorCivs();
+	iCulturePerTurn += GetCulturePerTurnFromMinorCivs() * 100;
 
 	// Culture from Religion
-	iCulturePerTurn += GetCulturePerTurnFromReligion();
+	iCulturePerTurn += GetCulturePerTurnFromReligionTimes100();
 	
 	// Temporary boost from bonus turns
-	iCulturePerTurn += GetCulturePerTurnFromBonusTurns();
+	iCulturePerTurn += GetCulturePerTurnFromBonusTurnsTimes100();
 
 	// Golden Age bonus
 	if (isGoldenAge() && !IsGoldenAgeCultureBonusDisabled())
@@ -10364,7 +10364,7 @@ int CvPlayer::GetTotalJONSCulturePerTurn() const
 
 //	--------------------------------------------------------------------------------
 /// Culture per turn from Cities
-int CvPlayer::GetJONSCulturePerTurnFromCities() const
+int CvPlayer::GetJONSCulturePerTurnFromCitiesTimes100() const
 {
 	int iCulturePerTurn = 0;
 
@@ -10373,7 +10373,7 @@ int CvPlayer::GetJONSCulturePerTurnFromCities() const
 	int iLoop;
 	for(pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
 	{
-		iCulturePerTurn += pLoopCity->getJONSCulturePerTurn();
+		iCulturePerTurn += pLoopCity->getJONSCulturePerTurnTimes100();
 	}
 
 	return iCulturePerTurn;
@@ -10381,7 +10381,7 @@ int CvPlayer::GetJONSCulturePerTurnFromCities() const
 
 //	--------------------------------------------------------------------------------
 /// Special bonus which adds excess Happiness to Culture?
-int CvPlayer::GetJONSCulturePerTurnFromExcessHappiness() const
+int CvPlayer::GetJONSCulturePerTurnFromExcessHappinessTimes100() const
 {
 	if(GC.getGame().isOption(GAMEOPTION_NO_HAPPINESS))
 	{
@@ -10392,10 +10392,7 @@ int CvPlayer::GetJONSCulturePerTurnFromExcessHappiness() const
 	{
 		if(GetExcessHappiness() > 0)
 		{
-			int iFreeCulture = GetExcessHappiness() * getHappinessToCulture();
-			iFreeCulture /= 100;
-
-			return iFreeCulture;
+			return GetExcessHappiness() * getHappinessToCulture();
 		}
 	}
 
@@ -10479,16 +10476,16 @@ int CvPlayer::GetCulturePerTurnFromMinor(PlayerTypes eMinor) const
 
 //	--------------------------------------------------------------------------------
 /// Culture per turn from religion
-int CvPlayer::GetCulturePerTurnFromReligion() const
+int CvPlayer::GetCulturePerTurnFromReligionTimes100() const
 {
 	int iOtherCulturePerTurn = 0;
 	int iReligionCulturePerTurn = 0;
 
 	// Start by seeing how much the other types are bringing in
-	iOtherCulturePerTurn += GetJONSCulturePerTurnFromCities();
-	iOtherCulturePerTurn += GetJONSCulturePerTurnFromExcessHappiness();
-	iOtherCulturePerTurn += GetJONSCulturePerTurnForFree();
-	iOtherCulturePerTurn += GetCulturePerTurnFromMinorCivs();
+	iOtherCulturePerTurn += GetJONSCulturePerTurnFromCitiesTimes100();
+	iOtherCulturePerTurn += GetJONSCulturePerTurnFromExcessHappinessTimes100();
+	iOtherCulturePerTurn += GetJONSCulturePerTurnForFree() * 100;
+	iOtherCulturePerTurn += GetCulturePerTurnFromMinorCivs() * 100;
 
 	// Founder beliefs
 	CvGameReligions* pReligions = GC.getGame().GetGameReligions();
@@ -10519,6 +10516,7 @@ int CvPlayer::GetCulturePerTurnFromReligion() const
 				}
 			}
 #endif
+			iReligionCulturePerTurn *= 100;
 
 			bool bAtPeace = GET_TEAM(getTeam()).getAtWarCount(false) == 0;
 			int iMod = pReligion->m_Beliefs.GetPlayerCultureModifier(bAtPeace);
@@ -10536,7 +10534,7 @@ int CvPlayer::GetCulturePerTurnFromReligion() const
 
 //	--------------------------------------------------------------------------------
 /// Culture from Bonus Turns
-int CvPlayer::GetCulturePerTurnFromBonusTurns() const
+int CvPlayer::GetCulturePerTurnFromBonusTurnsTimes100() const
 {
 	int iValue = 0;
 
@@ -10544,11 +10542,11 @@ int CvPlayer::GetCulturePerTurnFromBonusTurns() const
 	{
 		// Start by seeing how much the other types are bringing in
 		int iOtherCulturePerTurn = 0;
-		iOtherCulturePerTurn += GetJONSCulturePerTurnFromCities();
-		iOtherCulturePerTurn += GetJONSCulturePerTurnFromExcessHappiness();
-		iOtherCulturePerTurn += GetJONSCulturePerTurnForFree();
-		iOtherCulturePerTurn += GetCulturePerTurnFromMinorCivs();
-		iOtherCulturePerTurn += GetCulturePerTurnFromReligion();
+		iOtherCulturePerTurn += GetJONSCulturePerTurnFromCitiesTimes100();
+		iOtherCulturePerTurn += GetJONSCulturePerTurnFromExcessHappinessTimes100();
+		iOtherCulturePerTurn += GetJONSCulturePerTurnForFree() * 100;
+		iOtherCulturePerTurn += GetCulturePerTurnFromMinorCivs() * 100;
+		iOtherCulturePerTurn += GetCulturePerTurnFromReligionTimes100();
 
 		iValue += ((iOtherCulturePerTurn * GC.getTEMPORARY_CULTURE_BOOST_MOD()) / 100);
 	}
@@ -10579,7 +10577,7 @@ void CvPlayer::ChangeJONSCultureCityModifier(int iChange)
 }
 
 //	--------------------------------------------------------------------------------
-int CvPlayer::getJONSCulture() const
+int CvPlayer::getJONSCultureTimes100() const
 {
 	// City States can't pick Policies, sorry!
 	if(isMinorCiv())
@@ -10590,22 +10588,22 @@ int CvPlayer::getJONSCulture() const
 		return 0;
 	}
 
-	return m_iJONSCulture;
+	return m_iJONSCultureTimes100;
 }
 
 
 //	--------------------------------------------------------------------------------
-void CvPlayer::setJONSCulture(int iNewValue)
+void CvPlayer::setJONSCultureTimes100(int iNewValue)
 {
-	if(getJONSCulture() != iNewValue)
+	if(getJONSCultureTimes100() != iNewValue)
 	{
 		// Add to the total we've ever had
-		if(iNewValue > m_iJONSCulture)
+		if(iNewValue > m_iJONSCultureTimes100)
 		{
-			ChangeJONSCultureEverGenerated(iNewValue - m_iJONSCulture);
+			ChangeJONSCultureEverGeneratedTimes100(iNewValue - m_iJONSCultureTimes100);
 		}
 
-		m_iJONSCulture = iNewValue;
+		m_iJONSCultureTimes100 = iNewValue;
 
 		if(GC.getGame().getActivePlayer() == GetID())
 		{
@@ -10615,39 +10613,36 @@ void CvPlayer::setJONSCulture(int iNewValue)
 }
 
 //	--------------------------------------------------------------------------------
-void CvPlayer::changeJONSCulture(int iChange)
+void CvPlayer::changeJONSCultureTimes100(int iChange)
 {
-	setJONSCulture(getJONSCulture() + iChange);
+	setJONSCultureTimes100(getJONSCultureTimes100() + iChange);
 }
 
 
 //	--------------------------------------------------------------------------------
-int CvPlayer::GetJONSCultureEverGenerated() const
+long long CvPlayer::GetJONSCultureEverGeneratedTimes100() const
 {
-	return m_iJONSCultureEverGenerated;
+	return m_lJONSCultureEverGeneratedTimes100;
 }
 
 
 //	--------------------------------------------------------------------------------
-void CvPlayer::SetJONSCultureEverGenerated(int iNewValue)
+void CvPlayer::SetJONSCultureEverGeneratedTimes100(long long iNewValue)
 {
-	if(GetJONSCultureEverGenerated() != iNewValue)
-	{
-		m_iJONSCultureEverGenerated = iNewValue;
-	}
+	m_lJONSCultureEverGeneratedTimes100 = iNewValue;
 }
 
 //	--------------------------------------------------------------------------------
-void CvPlayer::ChangeJONSCultureEverGenerated(int iChange)
+void CvPlayer::ChangeJONSCultureEverGeneratedTimes100(long long iChange)
 {
-	SetJONSCultureEverGenerated(GetJONSCultureEverGenerated() + iChange);
+	SetJONSCultureEverGeneratedTimes100(GetJONSCultureEverGeneratedTimes100() + iChange);
 }
 
 
 //	--------------------------------------------------------------------------------
 int CvPlayer::GetJONSCulturePerCityPerTurn() const
 {
-	int iCulture = GetJONSCultureEverGenerated();
+	long long iCultureTimes100 = GetJONSCultureEverGeneratedTimes100();
 	int iNumCities = getNumCities();
 
 	// Puppet Cities don't count
@@ -10660,7 +10655,7 @@ int CvPlayer::GetJONSCulturePerCityPerTurn() const
 		iNumTurns = 1;
 	}
 
-	int iCulturePerCityPerTurn = 100 * iCulture / iNumCities / iNumTurns;
+	int iCulturePerCityPerTurn = (int)(iCultureTimes100 / iNumCities / iNumTurns);
 	return iCulturePerCityPerTurn;
 }
 
@@ -10801,7 +10796,7 @@ int CvPlayer::GetCultureYieldFromPreviousTurns(int iGameTurn, int iNumPreviousTu
 		}
 		else if (iTurnCulture == -1) // No data for this turn (ex. late era start)
 		{
-			iSum += (3 * GetTotalJONSCulturePerTurn());
+			iSum += (3 * GetTotalJONSCulturePerTurnTimes100() / 100);
 		}
 	}
 
@@ -11009,10 +11004,10 @@ void CvPlayer::DoYieldBonusFromKill(YieldTypes eYield, UnitTypes eAttackingUnitT
 					GetTreasury()->ChangeGold(iValue);
 					break;
 				case YIELD_CULTURE:
-					changeJONSCulture(iValue);
+					changeJONSCultureTimes100(iValue * 100);
 					break;
 				case YIELD_FAITH:
-					ChangeFaith(iValue);
+					ChangeFaithTimes100(iValue * 100);
 					break;
 #if defined(MOD_API_UNIFIED_YIELDS)
 				case YIELD_GOLDEN_AGE_POINTS:
@@ -11273,7 +11268,7 @@ int CvPlayer::GetYieldPerTurnFromTraits(YieldTypes eYield) const
 
 //	--------------------------------------------------------------------------------
 /// Total faith per turn
-int CvPlayer::GetTotalFaithPerTurn() const
+int CvPlayer::GetTotalFaithPerTurnTimes100() const
 {
 	int iFaithPerTurn = 0;
 
@@ -11282,25 +11277,25 @@ int CvPlayer::GetTotalFaithPerTurn() const
 		return 0;
 
 	// Faith per turn from Cities
-	iFaithPerTurn += GetFaithPerTurnFromCities();
+	iFaithPerTurn += GetFaithPerTurnFromCitiesTimes100();
 
 #if defined(MOD_API_UNIFIED_YIELDS)
 	// Trait bonus which adds Faith for trade partners? 
-	iFaithPerTurn += GetYieldPerTurnFromTraits(YIELD_FAITH);
+	iFaithPerTurn += GetYieldPerTurnFromTraits(YIELD_FAITH) * 100;
 #endif
 
 	// Faith per turn from Minor Civs
-	iFaithPerTurn += GetFaithPerTurnFromMinorCivs();
+	iFaithPerTurn += GetFaithPerTurnFromMinorCivs() * 100;
 
 	// Faith per turn from Religion (Founder beliefs)
-	iFaithPerTurn += GetFaithPerTurnFromReligion();
+	iFaithPerTurn += GetFaithPerTurnFromReligion() * 100;
 
 	return iFaithPerTurn;
 }
 
 //	--------------------------------------------------------------------------------
 /// Faith per turn from Cities
-int CvPlayer::GetFaithPerTurnFromCities() const
+int CvPlayer::GetFaithPerTurnFromCitiesTimes100() const
 {
 	int iFaithPerTurn = 0;
 
@@ -11309,7 +11304,7 @@ int CvPlayer::GetFaithPerTurnFromCities() const
 	int iLoop;
 	for(pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
 	{
-		iFaithPerTurn += pLoopCity->GetFaithPerTurn();
+		iFaithPerTurn += pLoopCity->GetFaithPerTurnTimes100();
 	}
 
 	return iFaithPerTurn;
@@ -11387,28 +11382,28 @@ int CvPlayer::GetFaithPerTurnFromReligion() const
 }
 
 //	--------------------------------------------------------------------------------
-int CvPlayer::GetFaith() const
+int CvPlayer::GetFaithTimes100() const
 {
-	return m_iFaith;
+	return m_iFaithTimes100;
 }
 
 //	--------------------------------------------------------------------------------
-void CvPlayer::SetFaith(int iNewValue)
+void CvPlayer::SetFaithTimes100(int iNewValue)
 {
 	if(GC.getGame().isOption(GAMEOPTION_NO_RELIGION))
 	{
 		return;
 	}
 
-	if(GetFaith() != iNewValue)
+	if(GetFaithTimes100() != iNewValue)
 	{
 		// Add to the total we've ever had
-		if(iNewValue > m_iFaith)
+		if(iNewValue > m_iFaithTimes100)
 		{
-			ChangeFaithEverGenerated(iNewValue - m_iFaith);
+			ChangeFaithEverGeneratedTimes100(iNewValue - m_iFaithTimes100);
 		}
 
-		m_iFaith = iNewValue;
+		m_iFaithTimes100 = iNewValue;
 
 		if(GC.getGame().getActivePlayer() == GetID())
 		{
@@ -11418,33 +11413,32 @@ void CvPlayer::SetFaith(int iNewValue)
 }
 
 //	--------------------------------------------------------------------------------
-void CvPlayer::ChangeFaith(int iChange)
+void CvPlayer::ChangeFaithTimes100(int iChange)
 {
 	if(GC.getGame().isOption(GAMEOPTION_NO_RELIGION))
 	{
 		return;
 	}
 
-	SetFaith(GetFaith() + iChange);
+	SetFaithTimes100(GetFaithTimes100() + iChange);
 }
 
 //	--------------------------------------------------------------------------------
-int CvPlayer::GetFaithEverGenerated() const
+long long CvPlayer::GetFaithEverGeneratedTimes100() const
 {
-	return m_iFaithEverGenerated;
+	return m_lFaithEverGeneratedTimes100;
 }
 
 //	--------------------------------------------------------------------------------
-void CvPlayer::SetFaithEverGenerated(int iNewValue)
+void CvPlayer::SetFaithEverGeneratedTimes100(long long iNewValue)
 {
-	if(m_iFaithEverGenerated != iNewValue)
-		m_iFaithEverGenerated = iNewValue;
+	m_lFaithEverGeneratedTimes100 = iNewValue;
 }
 
 //	--------------------------------------------------------------------------------
-void CvPlayer::ChangeFaithEverGenerated(int iChange)
+void CvPlayer::ChangeFaithEverGeneratedTimes100(long long iChange)
 {
-	SetFaithEverGenerated(GetFaithEverGenerated() + iChange);
+	SetFaithEverGeneratedTimes100(GetFaithEverGeneratedTimes100() + iChange);
 }
 
 //	--------------------------------------------------------------------------------
@@ -13406,7 +13400,7 @@ void CvPlayer::doAdoptPolicy(PolicyTypes ePolicy)
 	}
 	else
 	{
-		changeJONSCulture(-getNextPolicyCost());
+		changeJONSCultureTimes100(-getNextPolicyCost() * 100);
 	}
 
 	setHasPolicy(ePolicy, true);
@@ -14473,10 +14467,10 @@ void CvPlayer::DoGreatPersonExpended(UnitTypes eGreatPersonUnit)
 					GetTreasury()->ChangeGold(iYieldBonus);
 					break;
 				case YIELD_CULTURE:
-					changeJONSCulture(iYieldBonus);
+					changeJONSCultureTimes100(iYieldBonus * 100);
 					break;
 				case YIELD_FAITH:
-					ChangeFaith(iYieldBonus);
+					ChangeFaithTimes100(iYieldBonus * 100);
 					break;
 				case YIELD_GOLDEN_AGE_POINTS:
 					ChangeGoldenAgeProgressMeter(iYieldBonus);
@@ -14528,7 +14522,7 @@ void CvPlayer::DoGreatPersonExpended(UnitTypes eGreatPersonUnit)
 			{
 				iFaith *= GC.getGame().getGameSpeedInfo().getTrainPercent();
 				iFaith /= 100;
-				ChangeFaith(iFaith);
+				ChangeFaithTimes100(iFaith * 100);
 			}
 		}
 	}
@@ -20716,7 +20710,7 @@ bool CvPlayer::IsCanHurry(HurryTypes eIndex) const
 	if(pkHurryInfo->getGoldPerCulture() > 0)
 	{
 		// If we already have enough Culture for the next Policy, there's nothing to rush!
-		if(getNextPolicyCost() > getJONSCulture())
+		if(getNextPolicyCost() * 100 > getJONSCultureTimes100())
 		{
 			return true;
 		}
@@ -20764,7 +20758,7 @@ int CvPlayer::GetHurryGoldCost(HurryTypes eHurry) const
 
 		if(iCurrentPolicyCost > 0)
 		{
-			int iCultureLeft = iCurrentPolicyCost - getJONSCulture();
+			int iCultureLeft = iCurrentPolicyCost - getJONSCultureTimes100() / 100;
 
 			// Cost of Gold rushing based on the ORIGINAL Culture price
 			int iGoldForFullPrice = iCurrentPolicyCost * pkHurryInfo->getGoldPerCulture();
@@ -20801,7 +20795,7 @@ void CvPlayer::DoHurry(HurryTypes eIndex)
 			// Culture Rushing
 			if(pkHurryInfo->getGoldPerCulture() > 0)
 			{
-				setJONSCulture(getNextPolicyCost());
+				setJONSCultureTimes100(getNextPolicyCost() * 100);
 			}
 		}
 	}
@@ -24745,13 +24739,13 @@ void CvPlayer::Read(FDataStream& kStream)
 	kStream >> m_iJONSCulturePerTurnForFree;
 	kStream >> m_iJONSCulturePerTurnFromMinorCivs;
 	kStream >> m_iJONSCultureCityModifier;
-	kStream >> m_iJONSCulture;
-	kStream >> m_iJONSCultureEverGenerated;
+	kStream >> m_iJONSCultureTimes100;
+	kStream >> m_lJONSCultureEverGeneratedTimes100;
 	kStream >> m_iCulturePerWonder;
 	kStream >> m_iCultureWonderMultiplier;
 	kStream >> m_iCulturePerTechResearched;
-	kStream >> m_iFaith;
-	kStream >> m_iFaithEverGenerated;
+	kStream >> m_iFaithTimes100;
+	kStream >> m_lFaithEverGeneratedTimes100;
 	kStream >> m_iHappiness;
 	kStream >> m_iUprisingCounter;
 	kStream >> m_iExtraHappinessPerLuxury;
@@ -25382,13 +25376,13 @@ void CvPlayer::Write(FDataStream& kStream) const
 	kStream << m_iJONSCulturePerTurnForFree;
 	kStream << m_iJONSCulturePerTurnFromMinorCivs;
 	kStream << m_iJONSCultureCityModifier;
-	kStream << m_iJONSCulture;
-	kStream << m_iJONSCultureEverGenerated;
+	kStream << m_iJONSCultureTimes100;
+	kStream << m_lJONSCultureEverGeneratedTimes100;
 	kStream << m_iCulturePerWonder;
 	kStream << m_iCultureWonderMultiplier;
 	kStream << m_iCulturePerTechResearched;
-	kStream << m_iFaith;
-	kStream << m_iFaithEverGenerated;
+	kStream << m_iFaithTimes100;
+	kStream << m_lFaithEverGeneratedTimes100;
 	kStream << m_iHappiness;
 	kStream << m_iUprisingCounter;
 	kStream << m_iExtraHappinessPerLuxury;
@@ -27997,10 +27991,10 @@ void CvPlayer::GatherPerTurnReplayStats(int iGameTurn)
 		// or is disabled, CvPlayer::GetScienceYieldFromPreviousTurns must also change.
 
 		// 	Total Culture
-		setReplayDataValue(getReplayDataSetIndex("REPLAYDATASET_TOTALCULTURE"), iGameTurn, getJONSCulture());
+		setReplayDataValue(getReplayDataSetIndex("REPLAYDATASET_TOTALCULTURE"), iGameTurn, getJONSCultureTimes100() / 100);
 
 		// 	Culture per turn
-		setReplayDataValue(getReplayDataSetIndex("REPLAYDATASET_CULTUREPERTURN"), iGameTurn, GetTotalJONSCulturePerTurn());
+		setReplayDataValue(getReplayDataSetIndex("REPLAYDATASET_CULTUREPERTURN"), iGameTurn, GetTotalJONSCulturePerTurnTimes100() / 100);
 
 		// 	Happiness
 		setReplayDataValue(getReplayDataSetIndex("REPLAYDATASET_EXCESSHAPINESS"), iGameTurn, GetExcessHappiness());

@@ -30,7 +30,8 @@ Each goal below names the game functions to hook for it, and a Lua event when a 
 
 ### Change a city's yields
 
-- An after-hook on [[CvCity::getYieldRateTimes100]]: a city's total food, production, gold, science, culture or faith per turn, in hundredths.
+- An after-hook on [[CvCity::getYieldRateTimes100]]: a city's total food, production, gold or science per turn, in hundredths.
+- An after-hook on [[CvCity::getJONSCulturePerTurnTimes100]] or [[CvCity::GetFaithPerTurnTimes100]]: the culture or faith that a city adds each turn, in hundredths.
 
 ### Change a tile's yields
 

@@ -638,6 +638,14 @@ Your plugin can call any function the game's headers declare, use the game's glo
 
 `GET_PLAYER` and `GET_TEAM` return references, so their members are reached with `.`; pointers such as `self` use `->`.
 
+### Culture and faith in hundredths
+
+Bazaar 0.6 stores culture and faith in hundredths, as the game already stores gold, production, and science. A fraction of culture or faith now carries over from one turn to the next, so a city that makes 3 culture with a +25% modifier now gets 3.75 culture a turn, instead of the 3 that the game gave it before. This changes how the game plays, on purpose.
+
+The amounts that are now in hundredths are a player's stored culture and stored faith, the totals of culture and faith that the player has ever generated, a city's stored culture (the culture that grows its borders), and the culture and faith per turn of a player and of a city. The game's C++ functions that read or change these amounts now have `Times100` at the end of their names, and take and return hundredths. For example, `GET_PLAYER(id).getJONSCultureTimes100()` returns 1234 when the player has 12.34 culture, and `GET_PLAYER(id).ChangeFaithTimes100(150)` gives the player 1.5 faith. In C++, only the `Times100` versions of these functions exist, so a plugin that uses a name without `Times100` fails to compile, instead of its culture and faith numbers being 100 times off. The totals of culture and faith that the player has ever generated are 64-bit integers (`long long` in C++).
+
+In Lua, the culture and faith methods keep their original names and read and change whole numbers, so the game's screens and existing Lua mods work as before. Each Lua method that reads or changes stored culture or faith, or that reads a culture or faith per turn that can have a fraction, now has a partner whose name ends in `Times100` and that reads or changes hundredths, such as `Player:GetJONSCultureTimes100()`, `Player:ChangeFaithTimes100(150)`, and `City:GetJONSCulturePerTurnTimes100()`. A whole-number Lua method that sets an amount, such as `Player:SetFaith(n)`, sets the faith to exactly n and drops the fraction that the player had. A whole-number Lua method that changes an amount, such as `Player:ChangeFaith(n)`, keeps the fraction. `Player:GetTotalJONSCulturePerTurn()` returns the sum of the whole-number parts that the game's top panel lists, so it can be lower than the culture that the player actually gets each turn. `Player:GetTotalJONSCulturePerTurnTimes100()` returns the culture that the player actually gets each turn, in hundredths.
+
 ## Porting a big mod as several plugins
 
 A big DLL mod can become several plugins that ship together in one mod. Put what the parts share in a core plugin: the values that the other plugins read, and the functions that they call. Make every other plugin depend on the core with `CIV_DEPENDS_ON("", "core")`, where the empty mod ID names your own mod.

@@ -237,8 +237,11 @@ protected:
 	static int lGetGreatPeopleRateModifier(lua_State* L);
 
 	static int lGetJONSCultureStored(lua_State* L);
+	static int lGetJONSCultureStoredTimes100(lua_State* L);
 	static int lSetJONSCultureStored(lua_State* L);
+	static int lSetJONSCultureStoredTimes100(lua_State* L);
 	static int lChangeJONSCultureStored(lua_State* L);
+	static int lChangeJONSCultureStoredTimes100(lua_State* L);
 	static int lGetJONSCultureLevel(lua_State* L);
 	static int lSetJONSCultureLevel(lua_State* L);
 	static int lChangeJONSCultureLevel(lua_State* L);
@@ -246,6 +249,7 @@ protected:
 	static int lGetJONSCultureThreshold(lua_State* L);
 
 	static int lGetJONSCulturePerTurn(lua_State* L);
+	static int lGetJONSCulturePerTurnTimes100(lua_State* L);
 
 	static int lGetBaseJONSCulturePerTurn(lua_State* L);
 	static int lGetJONSCulturePerTurnFromBuildings(lua_State* L);
@@ -283,6 +287,7 @@ protected:
 	static int lGetThemingTooltip(lua_State* L);
 
 	static int lGetFaithPerTurn(lua_State* L);
+	static int lGetFaithPerTurnTimes100(lua_State* L);
 	static int lGetFaithPerTurnFromBuildings(lua_State* L);
 	static int lGetFaithPerTurnFromPolicies(lua_State* L);
 	static int lGetFaithPerTurnFromTraits(lua_State* L);

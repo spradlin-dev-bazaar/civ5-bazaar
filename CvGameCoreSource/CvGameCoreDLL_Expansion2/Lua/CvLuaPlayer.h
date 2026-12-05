@@ -210,10 +210,13 @@ protected:
 	static int lGetGoldPerTurnFromTraits(lua_State* L);
 
 	static int lGetTotalJONSCulturePerTurn(lua_State* L);
+	static int lGetTotalJONSCulturePerTurnTimes100(lua_State* L);
 
 	static int lGetJONSCulturePerTurnFromCities(lua_State* L);
+	static int lGetJONSCulturePerTurnFromCitiesTimes100(lua_State* L);
 
 	static int lGetJONSCulturePerTurnFromExcessHappiness(lua_State* L);
+	static int lGetJONSCulturePerTurnFromExcessHappinessTimes100(lua_State* L);
 	static int lGetJONSCulturePerTurnFromTraits(lua_State* L);
 
 	static int lGetCultureWonderMultiplier(lua_State* L);
@@ -227,14 +230,20 @@ protected:
 	static int lGetCulturePerTurnFromMinor(lua_State* L);
 
 	static int lGetCulturePerTurnFromReligion(lua_State* L);
+	static int lGetCulturePerTurnFromReligionTimes100(lua_State* L);
 	static int lGetCulturePerTurnFromBonusTurns(lua_State* L);
+	static int lGetCulturePerTurnFromBonusTurnsTimes100(lua_State* L);
 	static int lGetCultureCityModifier(lua_State* L);
 
 	static int lGetJONSCulture(lua_State* L);
+	static int lGetJONSCultureTimes100(lua_State* L);
 	static int lSetJONSCulture(lua_State* L);
+	static int lSetJONSCultureTimes100(lua_State* L);
 	static int lChangeJONSCulture(lua_State* L);
+	static int lChangeJONSCultureTimes100(lua_State* L);
 
 	static int lGetJONSCultureEverGenerated(lua_State* L);
+	static int lGetJONSCultureEverGeneratedTimes100(lua_State* L);
 
 	static int lGetLastTurnLifetimeCulture(lua_State* L);
 	static int lGetInfluenceOn(lua_State* L);
@@ -274,10 +283,15 @@ protected:
 	static int lGetNumGreatWorkSlots(lua_State *L);
 
 	static int lGetFaith(lua_State* L);
+	static int lGetFaithTimes100(lua_State* L);
 	static int lSetFaith(lua_State* L);
+	static int lSetFaithTimes100(lua_State* L);
 	static int lChangeFaith(lua_State* L);
+	static int lChangeFaithTimes100(lua_State* L);
 	static int lGetTotalFaithPerTurn(lua_State* L);
+	static int lGetTotalFaithPerTurnTimes100(lua_State* L);
 	static int lGetFaithPerTurnFromCities(lua_State* L);
+	static int lGetFaithPerTurnFromCitiesTimes100(lua_State* L);
 	static int lGetFaithPerTurnFromMinorCivs(lua_State* L);
 	static int lGetFaithPerTurnFromReligion(lua_State* L);
 	static int lHasCreatedPantheon(lua_State* L);

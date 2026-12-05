@@ -2148,7 +2148,7 @@ void CvTeamTechs::SetResearchProgressTimes100(TechTypes eIndex, int iNewValue, P
 					iCulture = kLoopPlayer.GetCulturePerTechResearched();
 					if(iCulture != 0)
 					{
-						kLoopPlayer.changeJONSCulture(iCulture);
+						kLoopPlayer.changeJONSCultureTimes100(iCulture * 100);
 					}
 				}
 			}
