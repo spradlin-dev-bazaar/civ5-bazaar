@@ -226,6 +226,11 @@ int CivCallsEntryPlugin()
 	return s_loadingPlugin;
 }
 
+bool CivCallsAllLoaded(CivEntryCall* call, unsigned int* code)
+{
+	return GuardedCall(&EntryThunk, call, code);
+}
+
 bool CivCallsShutDown(int plugin)
 {
 	const CivPluginRecord& rec = CivHostRecord(plugin);
@@ -238,12 +243,12 @@ bool CivCallsShutDown(int plugin)
 }
 
 // Plugins unload bottom-up without being turned off, so a shutdown function could reach one already freed but for
-// the module check; a plugin kept in memory calls with index -1 and numbers from before a reload.
+// CivHostAlive's module check; a plugin kept in memory calls with index -1 and numbers from before a reload.
 bool CivCallsFunction(int plugin, int function, CivFunctionRunner run, void* args)
 {
 	int owner = -1;
 	void* fn = 0;
-	if (!run || !CivHostAlive(plugin) || !CivFunctionsGet(function, &owner, &fn) || !CivHostAlive(owner) || !CivHostRecord(owner).module)
+	if (!run || !CivHostAlive(plugin) || !CivFunctionsGet(function, &owner, &fn) || !CivHostAlive(owner))
 		return false;
 	FunctionCall c = { run, fn, args };
 	unsigned int code = 0;

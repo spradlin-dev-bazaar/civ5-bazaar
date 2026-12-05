@@ -175,6 +175,25 @@ namespace
 		return false;
 	}
 
+	bool DependsOn(const CivPluginRecord& rec, const CivPluginRecord& other)
+	{
+		for (size_t d = 0; d < rec.dependsOn.size(); ++d)
+			if (CivSameSaveKey(other, rec.dependsOn[d].modId, rec.dependsOn[d].pluginId))
+				return true;
+		return false;
+	}
+
+	std::string NotLoadedDependencyText(const std::string& name)
+	{
+		return CivHostFormat("It depends on %s, which is not loaded, so this plugin was not loaded.", name.c_str());
+	}
+
+	// Authors' copies of the in-game checker find load crashes by these words; see Quarantine in CivHostCalls.cpp.
+	std::string LoadCrashText(unsigned int code)
+	{
+		return CivHostFormat("It stopped working while loading (code 0x%08X) and was turned off until you return to the main menu.", code);
+	}
+
 	// Plugins load after the plugins they depend on, so a dependency that is not running above this plugin will not run.
 	bool RefusedForMissingDependency(int plugin)
 	{
@@ -195,7 +214,7 @@ namespace
 			}
 			if (running)
 				continue;
-			Refuse(rec, CIV_PLUGIN_DEPENDENCY_NOT_LOADED, CivHostFormat("It depends on %s, which is not loaded, so this plugin was not loaded.", name.c_str()));
+			Refuse(rec, CIV_PLUGIN_DEPENDENCY_NOT_LOADED, NotLoadedDependencyText(name));
 			return true;
 		}
 		return false;
@@ -277,8 +296,7 @@ namespace
 		{
 			CivRegisterDiscard();
 			rec.quarantined = true;
-			// Authors' copies of the in-game checker find load crashes by these words; see Quarantine in CivHostCalls.cpp.
-			Refuse(rec, CIV_PLUGIN_FAULTED_AT_LOAD, CivHostFormat("It stopped working while loading (code 0x%08X) and was turned off until you return to the main menu.", code));
+			Refuse(rec, CIV_PLUGIN_FAULTED_AT_LOAD, LoadCrashText(code));
 			CivCallsLogCrash(&code);
 			return false;
 		}
@@ -323,6 +341,40 @@ namespace
 			KeepOrTurnAway(plugin);
 	}
 
+	void TurnAwayLoaded(int plugin, CivPluginStatus status, const std::string& problem)
+	{
+		CivPluginRecord& rec = s_plugins[plugin];
+		Refuse(rec, status, problem);
+		// The dependents go first, as in CivHostUnloadPlugins, so their shutdown functions can still call this plugin.
+		for (size_t i = s_plugins.size(); i-- > 0;)
+			if (CivHostRunning(s_plugins[i]) && DependsOn(s_plugins[i], rec))
+				TurnAwayLoaded((int)i, CIV_PLUGIN_DEPENDENCY_NOT_LOADED, NotLoadedDependencyText(rec.name));
+		CivHookRemovePlugin(plugin);
+		Unload(plugin);
+	}
+
+	void CallAllLoaded(int plugin)
+	{
+		CivPluginRecord& rec = s_plugins[plugin];
+		if (!CivHostRunning(rec))
+			return;
+		CivPluginAllLoadedFn allLoaded = (CivPluginAllLoadedFn)GetProcAddress((HMODULE)rec.module, CIV_PLUGIN_ALL_LOADED_NAME);
+		if (!allLoaded)
+			return;
+		CivEntryCall call = { allLoaded, rec.host, false };
+		unsigned int code = 0;
+		if (!CivCallsAllLoaded(&call, &code))
+		{
+			rec.quarantined = true;
+			Refuse(rec, CIV_PLUGIN_FAULTED_AT_LOAD, LoadCrashText(code));
+			CivCallsLogCrash(&code);
+			CivHostTurnOffDependents(plugin);
+			return;
+		}
+		if (!call.accepted)
+			TurnAwayLoaded(plugin, CIV_PLUGIN_ENTRY_DECLINED, "Declined to load once every plugin had loaded.");
+	}
+
 	bool SameAsListed(const std::vector<CivPluginFile>& files)
 	{
 		if (files.size() != s_plugins.size())
@@ -360,12 +412,17 @@ std::string CivHostFormat(const char* format, ...)
 
 bool CivHostAlive(int plugin)
 {
-	return plugin >= 0 && plugin < (int)s_plugins.size() && !s_plugins[plugin].quarantined;
+	return plugin >= 0 && plugin < (int)s_plugins.size() && !s_plugins[plugin].quarantined && s_plugins[plugin].module;
 }
 
 bool CivHostRunning(const CivPluginRecord& rec)
 {
 	return rec.status == CIV_PLUGIN_LOADED && !rec.quarantined;
+}
+
+bool CivHostLoaded(int plugin)
+{
+	return plugin >= 0 && plugin < (int)s_plugins.size() && s_plugins[plugin].status == CIV_PLUGIN_LOADED;
 }
 
 void CivHostAddAndLog(CivPluginRecord& rec, std::vector<std::string>& texts, const std::string& text)
@@ -438,12 +495,7 @@ void CivHostTurnOffDependents(int plugin)
 	for (size_t i = 0; i < s_plugins.size(); ++i)
 	{
 		CivPluginRecord& rec = s_plugins[i];
-		if (!CivHostRunning(rec))
-			continue;
-		bool depends = false;
-		for (size_t d = 0; d < rec.dependsOn.size() && !depends; ++d)
-			depends = CivSameSaveKey(stopped, rec.dependsOn[d].modId, rec.dependsOn[d].pluginId);
-		if (!depends)
+		if (!CivHostRunning(rec) || !DependsOn(rec, stopped))
 			continue;
 		rec.quarantined = true;
 		CivHostAddAndLog(rec, rec.problems, CivHostFormat("Turned off because %s, which it depends on, stopped working.", stopped.name.c_str()));
@@ -481,8 +533,11 @@ std::vector<CivPluginReportRow> CivHostReportRows()
 
 void CivHostLoadPlugins(const std::vector<CivPluginFile>& files)
 {
+	const size_t first = s_plugins.size();
 	for (size_t i = 0; i < files.size(); ++i)
 		LoadOne(files[i]);
+	for (size_t i = first; i < s_plugins.size(); ++i)
+		CallAllLoaded((int)i);
 }
 
 CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivKeyPairs& useBoth)

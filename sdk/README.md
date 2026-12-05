@@ -144,9 +144,9 @@ CIV_PLUGIN_DESCRIPTION("units", "My Port: Units", "1.2")
     CIV_FIRES_EVENT("MyPortUnitPromoted");
 ```
 
-**Dependencies.** Before it loads your plugins, Bazaar sorts them so that each one loads after the plugins that it depends on. Any other plugin keeps the place that the player gave it on the Plugins screen, and a plugin that others depend on moves up ahead of them. The Plugins screen shows the sorted order. When a plugin that yours depends on isn't loaded, Bazaar refuses your plugin before any of its code runs: when no switched-on mod holds the other plugin, when the player skipped it, or when Bazaar refused it or it crashed while loading. Bazaar checks again after your plugin's entry function has run: when a plugin that yours depends on stopped working while the entry function ran, such as by crashing in one of its functions that your entry function called, Bazaar refuses your plugin and discards everything that your plugin registered. When two or more plugins depend on one another in a loop, they keep the player's order, and each one gets a note on the Plugins screen naming the others. Since each one depends on another plugin that isn't loaded yet when it loads, none of them loads. To split a big mod into a core plugin and plugins that depend on the core, see [Porting a big mod as several plugins](#porting-a-big-mod-as-several-plugins).
+**Dependencies.** Before it loads your plugins, Bazaar sorts them so that each one loads after the plugins that it depends on. Any other plugin keeps the place that the player gave it on the Plugins screen, and a plugin that others depend on moves up ahead of them. The Plugins screen shows the sorted order. When a plugin that yours depends on isn't loaded, Bazaar refuses your plugin before any of its code runs: when no switched-on mod holds the other plugin, when the player skipped it, or when Bazaar refused it or it crashed while loading. Bazaar checks again after your plugin's entry function has run: when a plugin that yours depends on stopped working while the entry function ran, such as by crashing in one of its functions that your entry function called, Bazaar refuses your plugin and discards everything that your plugin registered. When a plugin that yours depends on declines in its `CivPluginAllLoaded`, Bazaar turns your plugin away as well, removing your plugin's hooks, calling its `CivPluginShutdown`, and unloading it. When that plugin crashes in its `CivPluginAllLoaded` instead, Bazaar turns your plugin off along with it. When two or more plugins depend on one another in a loop, they keep the player's order, and each one gets a note on the Plugins screen naming the others. Since each one depends on another plugin that isn't loaded yet when it loads, none of them loads. To split a big mod into a core plugin and plugins that depend on the core, see [Porting a big mod as several plugins](#porting-a-big-mod-as-several-plugins).
 
-**Conflicts.** Either of two plugins may name the other as a conflict. Bazaar refuses whichever of the two is lower in the load order, before any of its code runs, and the Plugins screen shows which plugin named the conflict. Only a plugin that is running higher in the load order makes Bazaar refuse the lower one: a plugin that Bazaar refused, or that stopped working, does not make Bazaar refuse a plugin below it that conflicts with it. Conflict records are for conflicts that Bazaar can't find on its own, such as two plugins that each multiply the same reward.
+**Conflicts.** Either of two plugins may name the other as a conflict. Bazaar refuses whichever of the two is lower in the load order, before any of its code runs, and the Plugins screen shows which plugin named the conflict. Only a plugin that is running higher in the load order makes Bazaar refuse the lower one: a plugin that Bazaar refused, or that stopped working, does not make Bazaar refuse a plugin below it that conflicts with it. But a plugin below yours that Bazaar already refused because of your plugin stays refused even when your plugin then returns `false` from `CivPluginAllLoaded`. See [When every plugin has loaded: CivPluginAllLoaded](#when-every-plugin-has-loaded-civpluginallloaded). Conflict records are for conflicts that Bazaar can't find on its own, such as two plugins that each multiply the same reward.
 
 **Event names.** One plugin owns each event name. Bazaar refuses a plugin that fires an event that a plugin running higher in the load order fires too, before any of the refused plugin's code runs. A plugin that Bazaar refused, or that stopped working, does not own the event names that it fires, so it does not make Bazaar refuse a plugin below it that fires the same name. The names of the events that the game's code, VMC, and Bazaar itself fire are reserved, and Bazaar refuses a plugin that fires one of the reserved names. By convention, your plugin's own event names start with a short tag of your plugin's, such as `MyPort`.
 
@@ -177,6 +177,40 @@ PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 - **The `Check(...)` lines** register the hooks. `Check` is a helper in the template that logs a failed registration. `CivRegisterBefore<CivHooks::CvPlayer_doTurn>(host, &BeforeDoTurn)` registers `BeforeDoTurn` as a before-hook on `CvPlayer::doTurn`; [Registering a hook](#registering-a-hook) explains it. Hooks can only be registered from `CivPluginEntry`.
 - **The last three lines** keep the template's data in saved games; [Keeping data in saved games](#keeping-data-in-saved-games) explains them.
 - **Returning `true`** loads the plugin. Returning `false` tells Bazaar not to load it, and the Plugins screen shows it as Not loaded: "Declined to load."
+
+### When every plugin has loaded: CivPluginAllLoaded
+
+Your plugin may export a second, optional function besides the entry function, `CivPluginAllLoaded`. It has the same signature as the entry function, `bool CivPluginAllLoaded(const CivHostInfo* host)`, and you export it the same way, with the template's `PLUGIN_EXPORT`.
+
+Bazaar calls `CivPluginAllLoaded` once every plugin's `CivPluginEntry` has run, for every plugin that loaded, in load order from the top of the Plugins screen down. Bazaar loads the plugins when the game enables mods and when the player reloads the plugins from the Plugins screen, and it calls `CivPluginAllLoaded` each time it loads the plugins. Because the calls run in load order, by the time your plugin's `CivPluginAllLoaded` runs, the plugins above yours have already run theirs.
+
+In `CivPluginAllLoaded`, `Find` finds the values and functions of every loaded plugin, including the plugins below yours in the load order. In `CivPluginEntry`, `Find` finds only the values and functions of the plugins above yours, because the plugins below yours have not loaded yet.
+
+A plugin that works without another plugin, but uses the other plugin's values or functions when the other plugin is loaded, calls `Find` in `CivPluginAllLoaded`, so that it finds the other plugin's values and functions wherever the other plugin sits in the load order.
+
+You can only register in `CivPluginEntry`. When you register a hook, a hand-placed hook, save data, a value, or a published function in `CivPluginAllLoaded`, Bazaar refuses the registration.
+
+Returning `true` from `CivPluginAllLoaded` keeps your plugin loaded. Returning `false` turns your plugin away. Bazaar turns away every plugin that depends on yours, directly or through other plugins, before shutting your plugin down. The lowest of them shuts down first, so that each one's `CivPluginShutdown` can still call the functions of your plugin that it found earlier. Bazaar removes your plugin's hooks, calls its `CivPluginShutdown`, and unloads it. Once Bazaar unloads your plugin, another plugin cannot find your plugin's values and functions, and Bazaar does not call your plugin's save function. A call to one of your functions that another plugin found earlier does not run, and Bazaar sets that call's `called` flag to false so that the other plugin can tell the call did not run.
+
+The Plugins screen shows your plugin as Not loaded, with the reason "Declined to load once every plugin had loaded." The Plugins screen shows each plugin that depends on yours as Not loaded, with the reason "It depends on <name>, which is not loaded, so this plugin was not loaded."
+
+A plugin below yours that Bazaar already refused because of your plugin stays refused when your plugin then returns `false` from `CivPluginAllLoaded`. Bazaar refuses that plugin while your plugin is still loaded, before any `CivPluginAllLoaded` runs, and does not check that plugin again. Such a plugin is one that names yours as a conflict or that yours names, one that replaces a function that your plugin already replaces, one that fires an event name that your plugin owns, one with your mod ID and plugin ID, or one that Bazaar held back because it might conflict with yours. The Plugins screen still names your plugin as the reason.
+
+Return `false` when your plugin finds that it cannot work. A plugin that works with either of two other plugins but finds neither of them in `CivPluginAllLoaded` returns `false`.
+
+If your plugin crashes in `CivPluginAllLoaded`, Bazaar turns your plugin off the same way it turns off a plugin that crashes while loading. The Plugins screen shows "Turned off after a crash" with the reason "It stopped working while loading (code ...) and was turned off until you return to the main menu." Your plugin's hooks never run, and Bazaar turns off the plugins that depend on yours too.
+
+For example, your plugin can find another plugin's published `TurnsToVictory` function in `CivPluginAllLoaded`:
+
+```cpp
+static CivFunction<int (int)> s_turnsToVictory;
+
+PLUGIN_EXPORT bool CivPluginAllLoaded(const CivHostInfo* host)
+{
+	s_turnsToVictory.Find(host, "<the other mod's ID>", "<the other plugin's ID>", "TurnsToVictory");
+	return true;
+}
+```
 
 ### Writing to the log
 
@@ -475,7 +509,7 @@ static CivValue<CvPlayer, int> s_theirTurns;
 s_theirTurns.Find(host, "<the other mod's ID>", "<the other plugin's ID>", "TurnsStarted");
 ```
 
-The arguments are the other plugin's mod ID (the GUID on its `.civ5proj`'s `<Guid>` line, without braces), its plugin ID, and the value's name. The kind of object must match the declaration, and the type must be kept in the same form, so a value declared as an `int` can be found as a `long`. You can call `Find` in `CivPluginEntry` or any time later. It returns `false` when there is no such published value. While plugins load, the plugins below yours in the load order are not loaded yet, so in `CivPluginEntry` it finds only the values of plugins above yours; called later, it finds them all. When your plugin depends on the other one with `CIV_DEPENDS_ON`, Bazaar loads yours below the other plugin, so `Find` finds its values even in `CivPluginEntry`. Setting a found value sets nothing, returns `false` and is logged.
+The arguments are the other plugin's mod ID (the GUID on its `.civ5proj`'s `<Guid>` line, without braces), its plugin ID, and the value's name. The kind of object must match the declaration, and the type must be kept in the same form, so a value declared as an `int` can be found as a `long`. You can call `Find` in `CivPluginEntry` or any time later. It returns `false` when there is no such published value. While plugins load, the plugins below yours in the load order are not loaded yet, so in `CivPluginEntry` it finds only the values of plugins above yours. In `CivPluginAllLoaded` and any time after that, it finds the values of every loaded plugin, including the plugins below yours. When your plugin depends on the other one with `CIV_DEPENDS_ON`, Bazaar loads yours below the other plugin, so `Find` finds its values even in `CivPluginEntry`. Setting a found value sets nothing, returns `false` and is logged.
 
 **Reading values from Lua.** Lua code can read published values with `Game.GetPluginValue(modId, pluginId, name, first, second)`. `first` and `second` name the object: a player's ID alone, a city's or unit's owner and ID, or a plot's x and y. It returns `nil` when no loaded plugin publishes a value of that name. Lua keeps every number as a decimal, so whole numbers come back exact up to about 9 million billion (2 to the power 53). Lua's `print` shows only 14 digits of a number; `string.format("%.0f", n)` shows them all. `true` and `false` come back as 1 and 0, so compare with `== 1`: Lua counts 0 as true. A unit or city that is gone has no values, so its reads return `nil` too.
 
@@ -540,7 +574,7 @@ Another plugin calls it through `CivFunction`:
 ```cpp
 static CivFunction<int (int)> s_turnsToVictory;
 
-// in CivPluginEntry, or any time later:
+// in CivPluginEntry, CivPluginAllLoaded, or any time later:
 s_turnsToVictory.Find(host, "<the other mod's ID>", "<the other plugin's ID>", "TurnsToVictory");
 
 // wherever you need it:
@@ -549,7 +583,7 @@ const int turns = s_turnsToVictory.Call(player, &called);
 ```
 
 - **`CivFunction<int (int)>`** is another plugin's function that takes an `int` and returns an `int`. In the angle brackets goes the function's type: what it returns, then the types of its parameters in parentheses. `CivFunction<void (int, const char*)>` is one that takes an `int` and a C string and returns nothing.
-- **`Find(host, modId, pluginId, name)`** takes the same arguments as a value's `Find` and follows the same load-order rule: in `CivPluginEntry` it finds only the functions of plugins above yours, and called later it finds them all. When your plugin depends on the other one, Bazaar loads yours below the other plugin, so `Find` finds its functions even in `CivPluginEntry`. It returns `false` when there is no such function. The type must match the published function's exactly, so one published as `int (int)` is not found as `long (int)`.
+- **`Find(host, modId, pluginId, name)`** takes the same arguments as a value's `Find` and follows the same load-order rule: in `CivPluginEntry` it finds only the functions of plugins above yours, and in `CivPluginAllLoaded` or any time after that it finds the functions of every loaded plugin, including the plugins below yours. When your plugin depends on the other one, Bazaar loads yours below the other plugin, so `Find` finds its functions even in `CivPluginEntry`. It returns `false` when there is no such function. The type must match the published function's exactly, so one published as `int (int)` is not found as `long (int)`.
 - **`Call(arguments, &called)`** runs the function and returns its result. When the function did not run, `Call` returns zero, `false` or a null pointer, and sets `called` to `false`: when `Find` found nothing, when the other plugin is off or already unloaded, or when the function crashed. `&called` is optional.
 
 Keep in mind:
@@ -557,7 +591,7 @@ Keep in mind:
 - Call other plugins only this way, never by loading their DLL and calling into it yourself. Then a crash counts against the plugin that crashed, not yours, and a call to a plugin that is off or unloaded doesn't run.
 - A crash in a published function counts as a crash of the plugin that published it, even when the caller handed it something bad, such as a pointer to a unit that is gone. See [When something goes wrong](#when-something-goes-wrong).
 - Bazaar tells types apart by their names. A type of your own, such as a struct, matches any type of the same name, so both plugins must build with the same definition of it, such as from a header the publisher shares. If the type changes, publish the function under a new name.
-- If your plugin cannot work without the other one, declare a dependency on it with `CIV_DEPENDS_ON(modId, pluginId)`. Bazaar then loads your plugin below the other one, so that `Find` finds the other plugin's functions in `CivPluginEntry`. Bazaar refuses your plugin when the other one isn't loaded, and turns your plugin off when the other one stops working. If your plugin can work without the other one, check `called` after each call, or what `Find` returns, and carry on without the other plugin's answer.
+- If your plugin cannot work without the other one, declare a dependency on it with `CIV_DEPENDS_ON(modId, pluginId)`. Bazaar then loads your plugin below the other one, so that `Find` finds the other plugin's functions in `CivPluginEntry`. Bazaar refuses your plugin when the other one isn't loaded, and turns your plugin off when the other one stops working. If your plugin can work without the other one, check `called` after each call, or what `Find` returns, and carry on without the other plugin's answer. To find the other plugin's values and functions wherever the other plugin sits in the load order, call `Find` in `CivPluginAllLoaded` rather than in `CivPluginEntry`. If your plugin finds that it cannot work at all, return `false` from `CivPluginAllLoaded`. For instance, your plugin works with either of two other plugins and finds neither of them, so it returns `false`.
 - A function runs on the thread of the plugin that calls it. If a plugin calls it from its save function, it runs on the game's save thread, where it must not use Lua.
 - Plugins unload from the bottom of the load order up, so a call from your `CivPluginShutdown` to a plugin below yours does not run.
 
@@ -661,6 +695,7 @@ Change `checks.toml` to check what your plugin does. `bazaar_check\README.md`, b
   - Loaded;
   - Not loaded, with the reason:
     - the plugin declined to load ("Declined to load.", when its entry function returns false);
+    - the plugin declined to load once every plugin had loaded ("Declined to load once every plugin had loaded.", when its `CivPluginAllLoaded` returns false);
     - Windows could not load the file, such as when a DLL that the plugin uses is missing (the screen gives Windows' error number, such as error 126);
     - the DLL has no `CivPluginEntry` function;
     - the plugin is listed more than once;

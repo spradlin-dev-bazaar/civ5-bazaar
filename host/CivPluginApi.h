@@ -158,7 +158,8 @@ struct CivHostInfo
 	// the value's type, or is the text itself; null starts it at zero or empty. The CivValue class below does this for you.
 	int (*DeclareValue)(int pluginIndex, int objectKind, int valueType, const char* name, int flags, const void* start);
 	// Another plugin's published value, or -1 when it has none of that name, or it is on another kind of object or of
-	// another type. While plugins load, only the values of the plugins loaded before this one can be found.
+	// another type, or that plugin is not loaded. In CivPluginEntry, only the values of the plugins above this one can be
+	// found; from CivPluginAllLoaded on, those of every loaded plugin.
 	int (*FindValue)(int pluginIndex, const char* modId, const char* pluginId, const char* name, int objectKind, int valueType);
 	// A value never set, or read on a null object, reads as its starting value. A value of the wrong type, or another
 	// plugin's private one, reads as zero or empty. Only the plugin that declared a value can set it, and not on a null
@@ -176,8 +177,9 @@ struct CivHostInfo
 	// CIV_HOOK_BAD_ID, and Bazaar.log says why. Lets other plugins call fn; signature names its type, so a plugin that
 	// looks it up as a type of another name finds nothing. CivPublishFunction below does this for you.
 	int (*PublishFunction)(int pluginIndex, const char* name, const char* signature, void* fn);
-	// Another plugin's published function, or -1 when it has none of that name and signature. While plugins load, only
-	// the functions of the plugins loaded before this one can be found.
+	// Another plugin's published function, or -1 when it has none of that name and signature, or that plugin is not
+	// loaded. In CivPluginEntry, only the functions of the plugins above this one can be found; from CivPluginAllLoaded
+	// on, those of every loaded plugin.
 	int (*FindFunction)(int pluginIndex, const char* modId, const char* pluginId, const char* name, const char* signature);
 	// Runs run(fn, args) inside Bazaar's crash guard, fn being the published function. False when function is -1, either
 	// plugin is off or unloaded, or it crashed; a crash turns off the plugin whose function it is, not the caller. Plugins
@@ -559,9 +561,14 @@ struct CivApiVersion
 #define CIV_FIRES_EVENT(name) "event\t" name "\n"
 
 typedef bool (*CivPluginEntryFn)(const CivHostInfo* host);
+typedef bool (*CivPluginAllLoadedFn)(const CivHostInfo* host);
 typedef void (*CivPluginShutdownFn)();
 
 #define CIV_PLUGIN_ENTRY_NAME "CivPluginEntry"
+// Optional. Bazaar calls it in load order once every plugin's entry function has run, so Find also finds the plugins
+// below this one; registering works only in CivPluginEntry. Returning false turns away the plugin, and the plugins that
+// depend on it, as CivPluginEntry's false does.
+#define CIV_PLUGIN_ALL_LOADED_NAME "CivPluginAllLoaded"
 // Optional, for anything your plugin holds outside the host (threads, sockets, files); the host removes your hooks itself.
 // If your plugin crashes or is refused after its entry function ran, it still needs to be shut down, so it needs to be able to shut down from a partially-loaded state.
 // If one of your threads is still running inside your DLL after it returns, your DLL stays in memory until Civilization V restarts.

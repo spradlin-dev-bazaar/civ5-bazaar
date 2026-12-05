@@ -72,6 +72,9 @@ TOY_EXPORT ToyReaderCrashFn ToyReaderCrash;
 TOY_EXPORT ToyReaderCallUnfoundFn ToyReaderCallUnfound;
 TOY_EXPORT ToyReaderFindDoubledNowFn ToyReaderFindDoubledNow;
 TOY_EXPORT ToyKeptCallerDoubledFn ToyKeptCallerDoubled;
+TOY_EXPORT ToyAllLoadedResultFn ToyAllLoadedResult;
+TOY_EXPORT ToyAllLoadedDoubledFn ToyAllLoadedDoubled;
+TOY_EXPORT ToyAllLoadedFindsFn ToyAllLoadedFinds;
 
 #if defined(TOY_NEWER) || defined(TOY_NEWER_IMPORTS)
 TOY_EXPORT const CivApiVersion CivPluginApiVersion = {CIV_HOST_API_MAJOR, CIV_HOST_API_MINOR + 1};
@@ -781,35 +784,68 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	return true;
 }
 
-#elif defined(TOY_DECLINE) || defined(TOY_LATE_FAULT)
+#elif defined(TOY_DECLINE) || defined(TOY_LATE_FAULT) || defined(TOY_DECLINE_ALL_LOADED) || defined(TOY_FAULT_ALL_LOADED)
 
 static void AfterAdd(const CivHookCall&, const FakeUnit*, int, int, int& result)
 {
 	result += 500000;
 }
 
-#if defined(TOY_DECLINE)
+#if !defined(TOY_LATE_FAULT)
 static int TimesFive(int n)
 {
 	return n * 5;
+}
+
+static void SaveNothing(void*)
+{
+}
+
+static void LoadNothing(const void*, int)
+{
 }
 #endif
 
 #if defined(TOY_DECLINE)
 TOY_DESCRIPTION("Toy Decline");
+#elif defined(TOY_DECLINE_ALL_LOADED)
+TOY_DESCRIPTION("Toy Decline All Loaded");
+#elif defined(TOY_FAULT_ALL_LOADED)
+TOY_DESCRIPTION("Toy Fault All Loaded");
 #else
 TOY_DESCRIPTION("Toy Late Fault");
+#endif
+
+#if defined(TOY_DECLINE_ALL_LOADED)
+TOY_EXPORT bool CivPluginAllLoaded(const CivHostInfo*)
+{
+	return false;
+}
+#elif defined(TOY_FAULT_ALL_LOADED)
+TOY_EXPORT bool CivPluginAllLoaded(const CivHostInfo*)
+{
+	volatile int zero = 0;
+	return 10 / zero == 1;
+}
 #endif
 
 TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
-#if defined(TOY_DECLINE)
+#if !defined(TOY_LATE_FAULT)
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	RegisterHand(CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&SayYes);
 	host->DeclareValue(host->pluginIndex, CIV_ON_UNIT, CIV_VALUE_INT, "Kills", CIV_VALUE_PUBLISHED, 0);
 	CivPublishFunction(host, "Doubled", &TimesFive);
+	host->RegisterSaveData(host->pluginIndex, &SaveNothing, &LoadNothing);
+#if defined(TOY_DECLINE_ALL_LOADED)
+	LogResult("replace result", CivRegisterReplace<CivHooks::FakeUnit_notify>(s_host, &ReplaceNothing));
+#endif
+#if defined(TOY_DECLINE)
 	return false;
+#else
+	return true;
+#endif
 #else
 	CivRegisterAfter<CivHooks::FakeUnit_add>(s_host, &AfterAdd);
 	RegisterHand(CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&SayYes);
@@ -1694,6 +1730,46 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	return true;
 }
 
+#elif defined(TOY_ALL_LOADED)
+
+static CivFunction<int (int)> s_doubled;
+static int s_results[4] = {-2, -2, -2, -2};
+
+TOY_EXPORT int ToyAllLoadedResult(int which)
+{
+	return which >= 0 && which < 4 ? s_results[which] : -2;
+}
+
+TOY_EXPORT int ToyAllLoadedDoubled(int n, bool* called)
+{
+	return s_doubled.Call(n, called);
+}
+
+TOY_EXPORT bool ToyAllLoadedFinds(const char* modId, const char* pluginId, const char* name)
+{
+	CivFunction<int (int)> function;
+	CivValue<CvUnit, int> value;
+	return function.Find(s_host, modId, pluginId, name) || value.Find(s_host, modId, pluginId, name);
+}
+
+TOY_DESCRIPTION("Toy All Loaded");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	s_results[0] = s_doubled.Find(host, "{VALUES}", "values", "Doubled") ? 1 : 0;
+	return true;
+}
+
+TOY_EXPORT bool CivPluginAllLoaded(const CivHostInfo* host)
+{
+	s_results[1] = s_doubled.Find(host, "{VALUES}", "values", "Doubled") ? 1 : 0;
+	s_results[2] = CivRegisterReplace<CivHooks::FakeUnit_notify>(host, &ReplaceNothing);
+	CivFunction<int (int)> declinersDoubled;
+	s_results[3] = declinersDoubled.Find(host, "{DECLINE}", "Toy Decline All Loaded", "Doubled") ? 1 : 0;
+	return true;
+}
+
 #elif defined(TOY_FUNCTION_TWIN)
 
 static int Tripled(int n)
@@ -1712,7 +1788,8 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 
 #elif defined(TOY_DEPENDS) || defined(TOY_DEPENDS_MISSING) || defined(TOY_DEPENDS_ON_FAULT) || defined(TOY_CONFLICTS) \
 	|| defined(TOY_EVENT) || defined(TOY_EVENT_TWIN) || defined(TOY_EVENT_RESERVED) || defined(TOY_DEPENDS_ON_DEPENDENT) \
-	|| defined(TOY_DEPENDS_ON_KEPT) || defined(TOY_LOOP_A) || defined(TOY_LOOP_B)
+	|| defined(TOY_DEPENDS_ON_KEPT) || defined(TOY_LOOP_A) || defined(TOY_LOOP_B) || defined(TOY_DEPENDS_ON_FAULTER) \
+	|| defined(TOY_DEPENDS_THROUGH_DECLINER)
 
 #if defined(TOY_DEPENDS)
 TOY_DESCRIPTION("Toy Depends") CIV_DEPENDS_ON("", "Toy Second");
@@ -1730,6 +1807,10 @@ TOY_DESCRIPTION("Toy Event Twin") CIV_FIRES_EVENT("ToyEvent");
 TOY_DESCRIPTION("Toy Depends On Dependent") CIV_DEPENDS_ON("", "Toy Depends On Fault");
 #elif defined(TOY_DEPENDS_ON_KEPT)
 TOY_DESCRIPTION("Toy Depends On Kept") CIV_DEPENDS_ON("", "Toy Kept");
+#elif defined(TOY_DEPENDS_THROUGH_DECLINER)
+TOY_DESCRIPTION("Toy Depends Through Decliner") CIV_DEPENDS_ON("", "Toy Depends On Decliner");
+#elif defined(TOY_DEPENDS_ON_FAULTER)
+TOY_DESCRIPTION("Toy Depends On Faulter") CIV_DEPENDS_ON("", "Toy Fault All Loaded");
 #elif defined(TOY_LOOP_A)
 TOY_DESCRIPTION("Toy Loop A") CIV_DEPENDS_ON("", "Toy Loop B");
 #elif defined(TOY_LOOP_B)
@@ -1744,6 +1825,28 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
 	host->Log(host->pluginIndex, "a declaring toy ran");
+	return true;
+}
+
+#elif defined(TOY_DEPENDS_ON_DECLINER)
+
+static CivFunction<int (int)> s_declinersDoubled;
+
+static void CallDeclinersDoubled()
+{
+	bool called = false;
+	const int result = s_declinersDoubled.Call(4, &called);
+	s_host->Log(s_host->pluginIndex,
+		called && result == 20 ? "the decliner's Doubled ran while shutting down" : "the decliner's Doubled did not run while shutting down");
+}
+
+TOY_DESCRIPTION("Toy Depends On Decliner") CIV_DEPENDS_ON("", "Toy Decline All Loaded");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	s_declinersDoubled.Find(host, "", "Toy Decline All Loaded", "Doubled");
+	s_ownShutdown = &CallDeclinersDoubled;
 	return true;
 }
 

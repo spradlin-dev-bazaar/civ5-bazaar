@@ -73,7 +73,7 @@ int CivFunctionsFind(int, const char* modId, const char* pluginId, const char* n
 	{
 		const Function& f = s_functions[i];
 		if (f.name == OrEmpty(name) && f.signature == OrEmpty(signature)
-			&& CivSameSaveKey(f.modId, f.pluginId, OrEmpty(modId), OrEmpty(pluginId)))
+			&& CivSameSaveKey(f.modId, f.pluginId, OrEmpty(modId), OrEmpty(pluginId)) && CivHostLoaded(f.plugin))
 			return (int)i;
 	}
 	return -1;

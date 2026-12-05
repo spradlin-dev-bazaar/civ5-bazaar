@@ -4,9 +4,12 @@
 #include "CivHooks.h"
 #include "CivHostCrash.h"
 #include "CivHostHand.h"
+#include "CivHostHookList.h"
 #include "CivHostHooks.h"
 #include "CivHostImage.h"
 #include "CivHostPath.h"
+#include "CivHostReport.h"
+#include "CivHostSaves.h"
 
 #include <dbghelp.h>
 #include <malloc.h>
@@ -44,6 +47,11 @@ namespace
 		for (const CivHookEntry* e = g_CivHookPoints[hookId].after; e; e = e->next)
 			++count;
 		return count;
+	}
+
+	bool Contains(const std::string& text, const char* part)
+	{
+		return text.find(part) != std::string::npos;
 	}
 
 	// The toy registers a hook and is then declined or refused; toy_second loads after it and doubles add's result.
@@ -561,7 +569,7 @@ void TestSameFileNames()
 void TestTurnedAwayAfterRegistering()
 {
 	CheckTurnedAwayAfterRegistering("toy_decline.dll", CIV_PLUGIN_ENTRY_DECLINED, "a plugin whose entry function declines is not loaded");
-	Check(ReportRow("toy_decline.dll").problems.find("Declined") != std::string::npos, "the Plugins screen says the plugin declined");
+	Check(Contains(ReportRow("toy_decline.dll").problems, "Declined"), "the Plugins screen says the plugin declined");
 	Check(LogHas("[Toy Decline] shutting down"), "a plugin that declined is shut down");
 	Check(!IsInMemory("toy_decline.dll"), "a plugin that declined is released");
 	const char* const declined[] = {"toy_decline.dll", "toy_decline_twin.dll"};
@@ -569,6 +577,50 @@ void TestTurnedAwayAfterRegistering()
 	Check(HasStatus("toy_decline_twin.dll", CIV_PLUGIN_LOADED),
 		"a plugin loads below one of the same mod with the same plugin ID that declined, as only a loaded plugin holds its ID");
 	CheckTurnedAwayAfterRegistering("toy_late_fault.dll", CIV_PLUGIN_FAULTED_AT_LOAD, "a plugin that faults after registering a hook is refused");
+}
+
+void TestTurnedAwayOnceAllLoaded()
+{
+	const char* const decliner = "toy_decline_all_loaded.dll";
+	CheckTurnedAwayAfterRegistering(decliner, CIV_PLUGIN_ENTRY_DECLINED, "a plugin whose CivPluginAllLoaded declines is not loaded");
+	Check(ReportRow(decliner).status == CIV_REPORT_NOT_LOADED && Contains(ReportRow(decliner).problems, "once every plugin had loaded"),
+		"the Plugins screen says the plugin declined once every plugin had loaded");
+	Check(LogHas("[Toy Decline All Loaded] shutting down") && !IsInMemory(decliner), "a plugin that declined then is shut down and released");
+	Check(LogHas("[Toy Decline All Loaded] replace result 0") && CivHookReplacer(CivHooks::FakeUnit_notify::ID) == -1,
+		"its replacement is removed");
+	const int faults = FaultCount();
+	CivHostSavePart();
+	Check(FaultCount() == faults, "a save does not call the save function of a plugin that declined then");
+
+	const char* const declined[] = {decliner, "toy_depends_on_decliner.dll", "toy_depends_through_decliner.dll", "toy_second.dll"};
+	StartWith(declined);
+	Check(HasStatus("toy_depends_on_decliner.dll", CIV_PLUGIN_DEPENDENCY_NOT_LOADED)
+			&& Contains(ReportRow("toy_depends_on_decliner.dll").problems, "Toy Decline All Loaded")
+			&& !IsInMemory("toy_depends_on_decliner.dll"),
+		"a plugin that depends on one that declined then is turned away and released too, and the Plugins screen names the other");
+	Check(HasStatus("toy_depends_through_decliner.dll", CIV_PLUGIN_DEPENDENCY_NOT_LOADED)
+			&& Contains(ReportRow("toy_depends_through_decliner.dll").problems, "Toy Depends On Decliner")
+			&& !IsInMemory("toy_depends_through_decliner.dll"),
+		"a plugin that depends on it through another plugin is turned away and released too");
+	const int dependentDown = LogIndex("[Toy Depends On Decliner] shutting down");
+	const int throughDown = LogIndex("[Toy Depends Through Decliner] shutting down");
+	Check(throughDown >= 0 && throughDown < dependentDown && LogIndex("[Toy Decline All Loaded] shutting down", dependentDown) >= 0,
+		"the plugins that depend on it shut down before it, the lowest first");
+	Check(LogHas("[Toy Depends On Decliner] the decliner's Doubled ran while shutting down"),
+		"the shutdown function of a plugin that depends on it can still call a function of it found earlier");
+	Check(HasStatus("toy_second.dll", CIV_PLUGIN_LOADED), "a plugin that doesn't depend on it stays loaded");
+
+	const char* const faulted[] = {"toy_fault_all_loaded.dll", "toy_depends_on_faulter.dll", "toy_second.dll"};
+	StartWith(faulted);
+	FakeUnit unit;
+	Check(IsQuarantined("toy_fault_all_loaded.dll") && HasStatus("toy_fault_all_loaded.dll", CIV_PLUGIN_FAULTED_AT_LOAD)
+			&& ReportRow("toy_fault_all_loaded.dll").status == CIV_REPORT_TURNED_OFF
+			&& Contains(ReportRow("toy_fault_all_loaded.dll").problems, "stopped working while loading"),
+		"a plugin that faults in CivPluginAllLoaded is turned off with the words of a crash while loading");
+	Check(unit.add(2, 3) == 10 && !CivHandKeepDeadSlotOpen(1), "its hooks never run");
+	Check(IsQuarantined("toy_depends_on_faulter.dll") && Contains(ReportRow("toy_depends_on_faulter.dll").problems, "Toy Fault All Loaded"),
+		"a plugin that depends on it is turned off too");
+	StartWithNone();
 }
 
 void TestVetoAndReplace()

@@ -90,6 +90,31 @@ void TestFunctionLoadOrder()
 	StartWithNone();
 }
 
+void TestFindingOnceAllLoaded()
+{
+	const char* const kAllLoaded = "toy_all_loaded.dll";
+	std::vector<CivPluginFile> files;
+	files.push_back(CivPluginFile(OutFile(kAllLoaded), kReaderMod));
+	files.push_back(CivPluginFile(OutFile(kValues), kValuesMod));
+	files.push_back(CivPluginFile(OutFile("toy_decline_all_loaded.dll"), "{DECLINE}"));
+	LoadList(files);
+	if (!HasStatus(kAllLoaded, CIV_PLUGIN_LOADED) || !HasStatus(kValues, CIV_PLUGIN_LOADED))
+	{
+		Check(false, "a plugin with CivPluginAllLoaded loads above the plugin that publishes functions");
+		return StartWithNone();
+	}
+	ToyAllLoadedResultFn* result = TOY_FUNCTION(kAllLoaded, ToyAllLoadedResult);
+	Check(result(0) == 0 && result(1) == 1, "a plugin finds the functions of one below it in CivPluginAllLoaded, not in its entry function");
+	bool called = false;
+	Check(TOY_FUNCTION(kAllLoaded, ToyAllLoadedDoubled)(21, &called) == 42 && called, "a function found in CivPluginAllLoaded runs");
+	Check(result(2) == CIV_HOOK_NOT_ALLOWED, "a plugin cannot register a hook in CivPluginAllLoaded");
+	Check(result(3) == 1, "CivPluginAllLoaded runs in load order, so a plugin finds one below it that declines there later");
+	ToyAllLoadedFindsFn* finds = TOY_FUNCTION(kAllLoaded, ToyAllLoadedFinds);
+	Check(!finds("{DECLINE}", "Toy Decline All Loaded", "Doubled") && !finds("{DECLINE}", "Toy Decline All Loaded", "Kills"),
+		"the functions and values of a plugin that declined in CivPluginAllLoaded cannot be found");
+	StartWithNone();
+}
+
 void TestFunctionsOfRefusedPlugins()
 {
 	std::vector<CivPluginFile> files;

@@ -54,6 +54,33 @@ namespace
 		hp.recordCount = 0;
 	}
 
+	void RemoveEntriesOf(CivHookEntry** list, int plugin)
+	{
+		while (*list)
+		{
+			CivHookEntry* e = *list;
+			if (e->plugin != plugin)
+			{
+				list = &e->next;
+				continue;
+			}
+			*list = e->next;
+			delete e;
+		}
+	}
+
+	// The plugin's record number stays taken, so the other plugins' records keep their numbers.
+	void RemoveHooksOf(CivHookPoint& hp, int plugin)
+	{
+		RemoveEntriesOf(&hp.before, plugin);
+		RemoveEntriesOf(&hp.after, plugin);
+		if (hp.replace && hp.replace->plugin == plugin)
+		{
+			delete hp.replace;
+			hp.replace = 0;
+		}
+	}
+
 	int RecordIndexOf(CivHookPoint& hp, int plugin)
 	{
 		const CivHookEntry* const lists[] = {hp.before, hp.after};
@@ -142,6 +169,24 @@ void CivHookRemoveAll()
 	}
 	for (int i = 0; i < g_CivHandHookCount; ++i)
 		RemoveHooks(g_CivHandHookPoints[i]);
+}
+
+void CivHookRemovePlugin(int plugin)
+{
+	for (int i = 0; i < g_CivHookPointCount; ++i)
+	{
+		if (!g_CivHookActive[i])
+			continue;
+		CivHookPoint& hp = g_CivHookPoints[i];
+		RemoveHooksOf(hp, plugin);
+		if (!hp.before && !hp.after && !hp.replace)
+		{
+			g_CivHookActive[i] = 0;
+			hp.recordCount = 0;
+		}
+	}
+	for (int i = 0; i < g_CivHandHookCount; ++i)
+		RemoveHooksOf(g_CivHandHookPoints[i], plugin);
 }
 
 int CivHookReplacer(int hookId)

@@ -41,20 +41,16 @@ static void LogRegistered(int result, const char* what)
 
 static CivFunction<int ()> s_turnsPlayed;
 
-// Found each turn, since Toy Saves may be listed below Toy Gold and so not loaded yet when Toy Gold's entry runs.
 static bool BeforeDoTurn(CivHookCall& call, CvPlayer* self)
 {
 	call.note = self;
 	if (!self->isHuman())
 		return false;
 	Log("turn starting for %s with %d gold", self->getCivilizationShortDescription(), self->GetTreasury()->GetGold());
-	if (s_turnsPlayed.Find(s_host, "b012c631-4178-4d68-99af-7c2fcf5d3701", "Toy Saves", "TurnsPlayed"))
-	{
-		bool called = false;
-		const int turns = s_turnsPlayed.Call(&called);
-		if (called)
-			Log("Toy Saves' TurnsPlayed says %d", turns);
-	}
+	bool called = false;
+	const int turns = s_turnsPlayed.Call(&called);
+	if (called)
+		Log("Toy Saves' TurnsPlayed says %d", turns);
 	return false;
 }
 
@@ -78,6 +74,14 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	LogRegistered(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(s_host, &BeforeDoTurn), "before CvPlayer::doTurn");
 	LogRegistered(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(s_host, &AfterDoTurn), "after CvPlayer::doTurn");
 	LogRegistered(CivRegisterReplace<CivHooks::CvPlayer_GetScore>(s_host, &ReplaceScore), "replace CvPlayer::GetScore");
+	return true;
+}
+
+// Toy Saves may be listed below Toy Gold, and so not loaded yet when Toy Gold's entry function runs.
+TOY_EXPORT bool CivPluginAllLoaded(const CivHostInfo* host)
+{
+	if (s_turnsPlayed.Find(host, "b012c631-4178-4d68-99af-7c2fcf5d3701", "Toy Saves", "TurnsPlayed"))
+		Log("found Toy Saves' TurnsPlayed once every plugin had loaded");
 	return true;
 }
 
