@@ -19,6 +19,7 @@ void TestSamePluginCrashingOnTwoThreads();
 void TestStrings();
 void TestRegistration();
 void TestTurnedAwayAfterRegistering();
+void TestTurnedAwayOnceAllLoaded();
 void TestVetoAndReplace();
 void TestExceptions();
 void TestCrashesOnTwoThreads();
@@ -66,6 +67,7 @@ void TestCapturedFrom();
 void TestPublishedFunctions();
 void TestFunctionCrashes();
 void TestFunctionLoadOrder();
+void TestFindingOnceAllLoaded();
 void TestFunctionsOfRefusedPlugins();
 void TestFunctionsWhenUnloading();
 void TestFunctionsOfKeptPlugins();
@@ -118,6 +120,7 @@ namespace
 		{"strings", &TestStrings},
 		{"registration", &TestRegistration},
 		{"declined or refused after registering", &TestTurnedAwayAfterRegistering},
+		{"turned away once all loaded", &TestTurnedAwayOnceAllLoaded},
 		{"veto and replace", &TestVetoAndReplace},
 		{"exceptions", &TestExceptions},
 		{"crashes on two threads", &TestCrashesOnTwoThreads},
@@ -165,6 +168,7 @@ namespace
 		{"published functions", &TestPublishedFunctions},
 		{"function crashes", &TestFunctionCrashes},
 		{"function load order", &TestFunctionLoadOrder},
+		{"finding once all loaded", &TestFindingOnceAllLoaded},
 		{"functions of refused plugins", &TestFunctionsOfRefusedPlugins},
 		{"functions when unloading", &TestFunctionsWhenUnloading},
 		{"functions of kept plugins", &TestFunctionsOfKeptPlugins},

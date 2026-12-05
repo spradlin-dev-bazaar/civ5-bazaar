@@ -76,3 +76,9 @@ typedef int ToyReaderCrashFn(bool* called);
 typedef int ToyReaderCallUnfoundFn(bool* called);
 typedef bool ToyReaderFindDoubledNowFn();
 typedef int ToyKeptCallerDoubledFn(bool* called);
+// What Toy All Loaded found of Toy Values' Doubled in its entry function, then in CivPluginAllLoaded, then what registering
+// a hook in CivPluginAllLoaded gave back, then whether it found Toy Decline All Loaded's Doubled in CivPluginAllLoaded.
+typedef int ToyAllLoadedResultFn(int which);
+typedef int ToyAllLoadedDoubledFn(int n, bool* called);
+// Whether Toy All Loaded finds a function taking and returning an int, or an int value on units, of that name.
+typedef bool ToyAllLoadedFindsFn(const char* modId, const char* pluginId, const char* name);

@@ -210,7 +210,8 @@ namespace
 		for (size_t i = 0; i < s_values.size(); ++i)
 		{
 			const Value& v = s_values[i];
-			if ((v.flags & CIV_VALUE_PUBLISHED) && v.name == OrEmpty(name) && CivSameSaveKey(v.modId, v.pluginId, OrEmpty(modId), OrEmpty(pluginId)))
+			if ((v.flags & CIV_VALUE_PUBLISHED) && v.name == OrEmpty(name) && CivSameSaveKey(v.modId, v.pluginId, OrEmpty(modId), OrEmpty(pluginId))
+				&& CivHostLoaded(v.plugin))
 				return (int)i;
 		}
 		return -1;

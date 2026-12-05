@@ -155,9 +155,12 @@ std::vector<CivPluginReportRow> CivHostReportRows();
 
 // For the host's other files, which share the plugin list and the log.
 CivPluginRecord& CivHostRecord(int plugin);
+// Not turned off and its DLL still loaded, so it stays true for a plugin being turned away until Bazaar unloads it.
 bool CivHostAlive(int plugin);
 // Loaded, and not turned off since.
 bool CivHostRunning(const CivPluginRecord& rec);
+// Loaded and not turned away since, even if turned off later after a crash.
+bool CivHostLoaded(int plugin);
 // Skips a text that texts already holds.
 void CivHostAddAndLog(CivPluginRecord& rec, std::vector<std::string>& texts, const std::string& text);
 const char* CivHostPluginName(int plugin);

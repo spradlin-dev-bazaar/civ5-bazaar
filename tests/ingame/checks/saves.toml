@@ -80,6 +80,11 @@ what = "the capital's mark grows by 1.5 a turn, and a 64-bit value keeps every d
 
 [[steps]]
 log = "Bazaar.log"
+has = "^\\[Toy Gold\\] found Toy Saves' TurnsPlayed once every plugin had loaded$"
+what = "Toy Gold, which loads above Toy Saves, finds Toy Saves' function in CivPluginAllLoaded"
+
+[[steps]]
+log = "Bazaar.log"
 has = "^\\[Toy Gold\\] Toy Saves' TurnsPlayed says 1$"
 what = "Toy Gold calls the function Toy Saves publishes"
 
