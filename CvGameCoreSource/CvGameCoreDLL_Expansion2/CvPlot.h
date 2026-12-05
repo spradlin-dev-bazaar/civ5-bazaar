@@ -959,7 +959,8 @@ protected:
 
 	short m_iCulture;
 
-	uint m_uiTradeRouteBitFlags;
+	enum { NUM_TRADE_ROUTE_WORDS = (MAX_PLAYERS + 31) / 32 };
+	uint m_auiTradeRouteBitFlags[NUM_TRADE_ROUTE_WORDS];
 
 
 	FAutoArchiveClassContainer<CvPlot> m_syncArchive; // this must appear before the first auto variable in the class

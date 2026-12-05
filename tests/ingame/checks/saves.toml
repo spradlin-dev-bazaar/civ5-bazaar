@@ -27,10 +27,38 @@ for unit in player:Units() do
         unit:Kill(false, -1)
         break
     end
+end
+local capital = player:GetCapitalCity()
+Teams[player:GetTeam()]:SetHasTech(GameInfoTypes.TECH_THE_WHEEL, true)
+local function open(plot)
+    return plot and not plot:IsWater() and not plot:IsMountain() and not plot:IsCity()
+end
+for direction = 0, DirectionTypes.NUM_DIRECTION_TYPES - 1 do
+    local road = Map.PlotDirection(capital:GetX(), capital:GetY(), direction)
+    local site = road and Map.PlotDirection(road:GetX(), road:GetY(), direction)
+    if open(road) and open(site) then
+        road:SetRouteType(GameInfoTypes.ROUTE_ROAD)
+        player:InitCity(site:GetX(), site:GetY())
+        break
+    end
 end'''
 
 [[steps]]
 end_turns = 2
+
+[[steps]]
+lua = '''(function()
+    local marked, shared = 0, 0
+    for i = 0, Map.GetNumPlots() - 1 do
+        local plot = Map.GetPlotByIndex(i)
+        if plot:IsTradeRoute(0) then
+            marked = marked + 1
+            if plot:IsTradeRoute(32) then shared = shared + 1 end
+        end
+    end
+    return marked > 0 and shared == 0
+end)()'''
+what = "the road between America's two cities is on America's trade route and not on player 32's"
 
 [[steps]]
 log = "Bazaar.log"
@@ -79,6 +107,20 @@ load = "Bazaar check saves"
 log = "Bazaar.log"
 has = '^\[Toy Saves\] loaded: 2 turns$'
 since = "before loading in the game"
+
+[[steps]]
+lua = '''(function()
+    local marked, shared = 0, 0
+    for i = 0, Map.GetNumPlots() - 1 do
+        local plot = Map.GetPlotByIndex(i)
+        if plot:IsTradeRoute(0) then
+            marked = marked + 1
+            if plot:IsTradeRoute(32) then shared = shared + 1 end
+        end
+    end
+    return marked > 0 and shared == 0
+end)()'''
+what = "after loading the save, the road is still on America's trade route and not on player 32's"
 
 [[steps]]
 end_turns = 1

@@ -427,6 +427,23 @@ class EndTurnTest(UserFolderTest):
         self.assertEqual(len(sent), 3)
         self.assertEqual(close_popups.call_count, 2)
 
+    def test_a_pop_up_that_holds_the_turn_before_it_can_end_is_closed(self):
+        g = game.Game(say=lambda text: None, user=self.user)
+        blockers = iter([(3, "ENDTURN_BLOCKING_UNITS"), (game.NOT_BLOCKED, "NO_ENDTURN_BLOCKING_TYPE")])
+
+        def lua(state, code, timeout=30):
+            return ["true"] if "CONTROL_ENDTURN" in code else []
+
+        with (
+            mock.patch.object(g, "turn", return_value=4),
+            mock.patch.object(g, "blocker", side_effect=lambda: next(blockers)),
+            mock.patch.object(g, "lua", side_effect=lua),
+            mock.patch.object(g, "close_popups") as close_popups,
+            mock.patch.object(game, "time", FakeClock()),
+        ):
+            self.assertEqual(g.end_turn(), 5)
+        self.assertEqual(close_popups.call_count, 1)
+
     def test_the_game_s_pop_ups_are_closed_but_bazaar_s_is_left(self):
         said = []
         g = game.Game(say=said.append, user=self.user)

@@ -235,7 +235,10 @@ void CvPlot::reset(int iX, int iY, bool bConstructorCall)
 	m_iResourceNum = 0;
 	m_cContinentType = 0;
 
-	m_uiTradeRouteBitFlags = 0;
+	for(int iI = 0; iI < NUM_TRADE_ROUTE_WORDS; ++iI)
+	{
+		m_auiTradeRouteBitFlags[iI] = 0;
+	}
 
 	m_bStartingPlot = false;
 	m_bHills = false;
@@ -4437,16 +4440,22 @@ bool CvPlot::isValidRoute(const CvUnit* pUnit) const
 //	--------------------------------------------------------------------------------
 void CvPlot::SetTradeRoute(PlayerTypes ePlayer, bool bActive)
 {
+	CvAssertMsg(ePlayer >= 0 && ePlayer < MAX_PLAYERS, "ePlayer is expected to be within maximum bounds (invalid Index)");
+	if(ePlayer < 0 || ePlayer >= MAX_PLAYERS)
+	{
+		return;
+	}
+
 	bool bWasTradeRoute = IsTradeRoute();
 
-	uint uiNewBitValue = (1 << ePlayer);
+	uint uiNewBitValue = (1u << (ePlayer % 32));
 	if(bActive)
 	{
-		m_uiTradeRouteBitFlags |= uiNewBitValue;
+		m_auiTradeRouteBitFlags[ePlayer / 32] |= uiNewBitValue;
 	}
 	else
 	{
-		m_uiTradeRouteBitFlags &= ~uiNewBitValue;
+		m_auiTradeRouteBitFlags[ePlayer / 32] &= ~uiNewBitValue;
 	}
 
 	if(IsTradeRoute() != bWasTradeRoute)
@@ -4470,25 +4479,22 @@ bool CvPlot::IsTradeRoute(PlayerTypes ePlayer) const
 {
 	if(ePlayer == NO_PLAYER)
 	{
-		if(m_uiTradeRouteBitFlags > 0)
+		for(int iI = 0; iI < NUM_TRADE_ROUTE_WORDS; ++iI)
 		{
-			return true;
+			if(m_auiTradeRouteBitFlags[iI] != 0)
+			{
+				return true;
+			}
 		}
-	}
-	else
-	{
-		uint uiNewBitValue = (1 << ePlayer);
-		if(m_uiTradeRouteBitFlags & uiNewBitValue)
-		{
-			return true;
-		}
-		else
-		{
-			return false;
-		}
+		return false;
 	}
 
-	return false;
+	if(ePlayer < 0 || ePlayer >= MAX_PLAYERS)
+	{
+		return false;
+	}
+
+	return (m_auiTradeRouteBitFlags[ePlayer / 32] & (1u << (ePlayer % 32))) != 0;
 }
 
 
@@ -10570,7 +10576,10 @@ void CvPlot::read(FDataStream& kStream)
 	kStream >> m_sBuilderAIScratchPadValue;
 	kStream >> m_eBuilderAIScratchPadRoute;
 	kStream >> m_iLandmass;
-	kStream >> m_uiTradeRouteBitFlags;
+	for(int iI = 0; iI < NUM_TRADE_ROUTE_WORDS; ++iI)
+	{
+		kStream >> m_auiTradeRouteBitFlags[iI];
+	}
 
 	// the following members specify bit packing and do not resolve to
 	// any serializable type.
@@ -10790,7 +10799,10 @@ void CvPlot::write(FDataStream& kStream) const
 	kStream << m_sBuilderAIScratchPadValue;
 	kStream << m_eBuilderAIScratchPadRoute;
 	kStream << m_iLandmass;
-	kStream << m_uiTradeRouteBitFlags;
+	for(int iI = 0; iI < NUM_TRADE_ROUTE_WORDS; ++iI)
+	{
+		kStream << m_auiTradeRouteBitFlags[iI];
+	}
 
 	kStream << m_bStartingPlot;
 	kStream << m_bHills;
