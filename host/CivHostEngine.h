@@ -26,6 +26,9 @@ void CivHostOnReadGamePlugins(FDataStream& stream, unsigned int version);
 // the main menu, so the game saves neither a game that may be damaged nor one without a plugin's data.
 bool CivHostSavingAllowed();
 void CivHostOnPlayerReset(int player);
+// False, with a line in Bazaar's log, for a game or map option's name too long for CvPreGame's option records, which
+// would keep the option under an empty name.
+bool CivHostOptionNameFits(const char* kind, const char* name);
 // Front-end Lua has no other way into the DLL, so the Plugins screen, and the handler Bazaar sets up to run after Next, call
 // UI.GetMapPreview("bazaar:<request>", ...), which the engine passes here first. True, with the number of results pushed, when the
 // call was for the host.

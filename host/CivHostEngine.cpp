@@ -997,6 +997,18 @@ void CivHostOnNewGame()
 	CivHostLoadPart(NULL);
 }
 
+bool CivHostOptionNameFits(const char* kind, const char* name)
+{
+	// CustomOption's name field in CvPreGame.h holds 64 bytes, the last for the end of the name.
+	const size_t longest = 63;
+	const size_t length = strlen(name);
+	if (length <= longest)
+		return true;
+	CivHostLog("Bazaar left the %s %s unset, because its name has %u characters and the game keeps option names of at most %u "
+		"characters.", kind, name, (unsigned)length, (unsigned)longest);
+	return false;
+}
+
 void CivHostOnPlayerReset(int player)
 {
 	CivValuesDropPlayer(player);

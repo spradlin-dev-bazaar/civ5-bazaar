@@ -219,7 +219,11 @@ bool CvDllPreGame::GetGameOption(uint uiIndex, char* szOptionNameBuffer, uint nO
 	{
 		size_t nSourceBufferSize;
 		const char* pszSourceBuffer = kOptions[uiIndex].GetName(nSourceBufferSize);
+#if defined(CIV_HOST_API)
+		if(nSourceBufferSize < nOptionNameBufferSize)
+#else
 		if(nOptionNameBufferSize+1 > nSourceBufferSize)
+#endif
 		{
 			strcpy(szOptionNameBuffer, pszSourceBuffer);
 			iValue = kOptions[uiIndex].GetValue();
@@ -241,7 +245,11 @@ bool CvDllPreGame::GetMapOption(uint uiIndex, char* szOptionNameBuffer, uint nOp
 	{
 		size_t nSourceBufferSize;
 		const char* pszSourceBuffer = kOptions[uiIndex].GetName(nSourceBufferSize);
+#if defined(CIV_HOST_API)
+		if(nSourceBufferSize < nOptionNameBufferSize)
+#else
 		if(nOptionNameBufferSize+1 > nSourceBufferSize)
+#endif
 		{
 			strcpy(szOptionNameBuffer, pszSourceBuffer);
 			iValue = kOptions[uiIndex].GetValue();
