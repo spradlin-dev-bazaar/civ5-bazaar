@@ -308,9 +308,86 @@ function Get-ExportedDescription([byte[]] $data, $exports) {
     return $latin1.GetString($data, $start, $end - $start)
 }
 
+function Test-SettingName([string] $name) {
+    return $name -cmatch '\A[A-Za-z0-9_]+\z'
+}
+
+# The number, or $null when Bazaar does not read text as one (CivParseInt in host\CivHostText.cpp).
+function Get-WholeNumber([string] $text) {
+    if ($text -cnotmatch '\A-?[0-9]{1,10}\z') {
+        return $null
+    }
+    $value = [long] $text
+    if ($value -lt [int]::MinValue -or $value -gt [int]::MaxValue) {
+        return $null
+    }
+    return [int] $value
+}
+
+# What is wrong with a setting record, by the rules Bazaar reads it with, or $null.
+function Get-SettingProblem([string[]] $fields) {
+    $name = $fields[1]
+    $kind = if ($fields.Count -gt 2) { $fields[2] } else { '' }
+    if (-not (Test-SettingName $name)) {
+        return 'gives a setting whose name is empty or holds a character other than a letter, a digit or an underscore'
+    }
+    if (@('on-off', 'number', 'choice') -cnotcontains $kind) {
+        return "gives the setting $name a kind other than on-off, number or choice"
+    }
+    $count = if ($kind -ceq 'number') { 8 } else { 6 }
+    if ($fields.Count -ne $count -or -not $fields[3]) {
+        return "gives the setting $name with no label, or with a field missing or an extra field"
+    }
+    if ($kind -ceq 'on-off' -and @('true', 'false') -cnotcontains $fields[5]) {
+        return "gives the on-or-off setting $name a starting value other than true or false"
+    }
+    if ($kind -ceq 'number') {
+        $start = Get-WholeNumber $fields[5]
+        $lowest = Get-WholeNumber $fields[6]
+        $highest = Get-WholeNumber $fields[7]
+        if ($null -eq $start -or $null -eq $lowest -or $null -eq $highest) {
+            return "gives the number setting $name a value, lowest or highest that is not a whole number written in digits"
+        }
+        if ($start -lt $lowest -or $start -gt $highest) {
+            return "gives the number setting $name a starting value outside its lowest and highest"
+        }
+    }
+    return $null
+}
+
+# What is wrong with the choices and the conflicts that name a setting, once every setting is known, or $null.
+function Get-SettingsFitProblem($settings, $starts, $choices, $conflicts) {
+    $given = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($choice in $choices) {
+        $setting = $choice[1]
+        $name = $choice[2]
+        if (-not $settings.ContainsKey($setting) -or $settings[$setting] -cne 'choice') {
+            return "gives the choice $name to $setting, which is not a choice setting it gives"
+        }
+        if (-not $given.Add("$setting`t$name")) {
+            return "gives the setting $setting the choice $name twice"
+        }
+    }
+    foreach ($setting in $settings.Keys) {
+        if ($settings[$setting] -ceq 'choice' -and -not $given.Contains("$setting`t$($starts[$setting])")) {
+            return "gives the choice setting $setting a starting choice that is not one of its choices"
+        }
+    }
+    foreach ($setting in $conflicts) {
+        if (-not $settings.ContainsKey($setting) -or $settings[$setting] -cne 'on-off') {
+            return "names $setting in a conflict, which is not an on-or-off setting it gives"
+        }
+    }
+    return $null
+}
+
 # What is wrong with a description's records, by the rules Bazaar reads them with (host\CivHostDescription.cpp), or $null.
 function Get-DescriptionProblem([string] $text) {
     $seen = @{}
+    $settings = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $starts = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $choices = New-Object 'System.Collections.Generic.List[string[]]'
+    $conflicts = New-Object 'System.Collections.Generic.List[string]'
     foreach ($line in ($text -split "`n")) {
         if (-not $line) {
             continue
@@ -320,9 +397,32 @@ function Get-DescriptionProblem([string] $text) {
             return 'has a line with text but no tab'
         }
         if (@('depends', 'conflicts') -ccontains $fields[0]) {
-            if ($fields.Count -ne 3 -or -not $fields[2]) {
+            $most = if ($fields[0] -ceq 'conflicts') { 4 } else { 3 }
+            if ($fields.Count -lt 3 -or $fields.Count -gt $most -or -not $fields[2] -or ($fields.Count -eq 4 -and -not $fields[3])) {
                 return "gives a $($fields[0]) record that has no plugin ID, or that is missing a field or has an extra field"
             }
+            if ($fields.Count -eq 4) {
+                $conflicts.Add($fields[3])
+            }
+            continue
+        }
+        if ($fields[0] -ceq 'setting') {
+            $problem = Get-SettingProblem $fields
+            if ($problem) {
+                return $problem
+            }
+            if ($settings.ContainsKey($fields[1])) {
+                return "gives the setting $($fields[1]) twice"
+            }
+            $settings[$fields[1]] = $fields[2]
+            $starts[$fields[1]] = $fields[5]
+            continue
+        }
+        if ($fields[0] -ceq 'choice') {
+            if ($fields.Count -ne 4 -or -not (Test-SettingName $fields[2]) -or -not $fields[3]) {
+                return 'gives a choice record whose name is empty or holds a character other than a letter, a digit or an underscore, or that has no label, or a field missing or an extra field'
+            }
+            $choices.Add($fields)
             continue
         }
         if ($fields[0] -ceq 'event') {
@@ -347,7 +447,7 @@ function Get-DescriptionProblem([string] $text) {
             return "gives no $kind"
         }
     }
-    return $null
+    return Get-SettingsFitProblem $settings $starts $choices $conflicts
 }
 
 function Get-DescriptionId([string] $text) {

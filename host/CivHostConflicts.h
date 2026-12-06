@@ -12,7 +12,8 @@ void CivConflictsOnHandHook(int handHook);
 // are recorded on its record and in the log.
 CivPluginStatus CivConflictsVerdict(int plugin);
 // Before the plugin runs: why it can't load, with status set, when it fires a reserved event name, or when it and a running
-// plugin above it conflict by either one's declaration or by an event name both fire; empty when it can.
+// plugin above it conflict by either one's declaration that names no setting, or by an event name both fire; empty when it
+// can.
 std::string CivConflictsDeclared(int plugin, CivPluginStatus* status);
 void CivConflictsForget();
 const CivKeyPairs& CivConflictsUseBoth();

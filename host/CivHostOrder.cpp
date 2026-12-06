@@ -177,7 +177,7 @@ std::vector<std::string> CivNotLoadedLines(const std::vector<CivPlacedPlugin>& p
 		if (placed[i].choice.skip || plugin.notLoaded.empty())
 			continue;
 		const std::string file = CivFileName(plugin.file.path);
-		const std::string named = CivSameText(plugin.name, file) ? file : plugin.name + " (" + file + ")";
+		const std::string named = CivSameText(plugin.file.name, file) ? file : plugin.file.name + " (" + file + ")";
 		lines.push_back(named + ": " + plugin.notLoaded);
 	}
 	return lines;
@@ -192,7 +192,7 @@ std::vector<CivPluginReportRow> CivOrderReportRows(const std::vector<CivPlacedPl
 	{
 		const CivPlacedPlugin& p = placed[i];
 		CivPluginReportRow row;
-		row.name = p.plugin.name;
+		row.name = p.plugin.file.name;
 		row.version = p.plugin.version;
 		if (p.choice.skip)
 		{

@@ -9,6 +9,7 @@
 #include "CivHostRegister.h"
 #include "CivHostReport.h"
 #include "CivHostRuntime.h"
+#include "CivHostSettings.h"
 #include "CivHostValues.h"
 
 #include <windows.h>
@@ -29,6 +30,10 @@ namespace
 	std::vector<KeptPlugin> s_kept;
 	CivHostLogSink s_logSink = 0;
 	unsigned int s_lastSerial = 0;
+	// While CivHostLoadPlugins runs: the plugins it was given and the values chosen for their settings.
+	const std::vector<CivPluginFile>* s_loadingFiles = 0;
+	size_t s_firstBelow = 0;
+	const CivChosenSettings* s_chosen = 0;
 
 	// A plugin whose shutdown faulted, or that still has a thread inside its DLL, may still have code
 	// referenced elsewhere, so the DLL stays loaded and the plugin stays refused until Civilization V restarts.
@@ -149,6 +154,24 @@ namespace
 		return false;
 	}
 
+	void ChooseSettings(CivPluginRecord& rec, const std::vector<CivSettingInfo>& infos)
+	{
+		const std::string key = CivPluginKey(rec.modId, rec.pluginId);
+		for (size_t i = 0; i < infos.size(); ++i)
+		{
+			CivPluginSetting setting;
+			setting.info = infos[i];
+			setting.chosen = CivChosenValue(*s_chosen, key, infos[i]);
+			setting.value = setting.chosen;
+			rec.settings.push_back(setting);
+			const std::string* text = CivChosenText(*s_chosen, key, infos[i].name);
+			int value = 0;
+			if (text && !CivSettingValueOf(infos[i], *text, &value))
+				CivHostLog("Plugin %s: \"%s\", chosen for its setting %s, is not a value the setting can take, so it starts at %s.", rec.name.c_str(),
+					text->c_str(), infos[i].name.c_str(), CivSettingText(infos[i], setting.chosen).c_str());
+		}
+	}
+
 	void Describe(CivPluginRecord& rec, const CivPluginDescription& description)
 	{
 		rec.name = description.name;
@@ -157,6 +180,35 @@ namespace
 		rec.dependsOn = description.dependsOn;
 		rec.declaredConflicts = description.conflictsWith;
 		rec.events = description.events;
+		ChooseSettings(rec, description.settings);
+	}
+
+	// A plugin above counts only if it runs; one below has not loaded yet, so it counts if it is listed.
+	std::string ConflictingPlugin(const CivPluginRef& ref)
+	{
+		for (size_t i = 0; i < s_plugins.size(); ++i)
+			if (CivHostRunning(s_plugins[i]) && CivSameSaveKey(s_plugins[i], ref.modId, ref.pluginId))
+				return s_plugins[i].name;
+		const std::string key = CivPluginKey(ref.modId, ref.pluginId);
+		for (size_t f = s_firstBelow; f < s_loadingFiles->size(); ++f)
+			if (CivSameText((*s_loadingFiles)[f].key, key))
+				return (*s_loadingFiles)[f].name;
+		return std::string();
+	}
+
+	void SwitchOffConflictingSettings(int plugin)
+	{
+		const CivPluginRecord& rec = s_plugins[plugin];
+		for (size_t c = 0; c < rec.declaredConflicts.size(); ++c)
+		{
+			const CivPluginRef& ref = rec.declaredConflicts[c];
+			if (ref.setting.empty() || CivSameSaveKey(rec, ref.modId, ref.pluginId))
+				continue;
+			const std::string named = ConflictingPlugin(ref);
+			if (!named.empty())
+				CivSettingsSwitchOff(plugin, CivSettingsOnOffIndex(plugin, ref.setting.c_str()),
+					CivHostFormat("This plugin says that this setting conflicts with %s, which is in this game.", named.c_str()));
+		}
 	}
 
 	bool RefusedForTakenId(int plugin)
@@ -262,11 +314,22 @@ namespace
 		if (RefusedForApiVersion(rec, image) || RefusedForDescription(rec, image, &description))
 			return true;
 		Describe(rec, description);
-		return RefusedForTakenId(plugin) || RefusedForMissingDependency(plugin) || RefusedForDeclaredConflict(plugin);
+		if (RefusedForTakenId(plugin) || RefusedForMissingDependency(plugin) || RefusedForDeclaredConflict(plugin))
+			return true;
+		SwitchOffConflictingSettings(plugin);
+		return false;
 	}
 
-	// When this is false, the plugin was refused and what it registered was discarded.
-	bool EntryAccepted(int plugin)
+	enum EntryOutcome
+	{
+		ENTRY_REFUSED,
+		ENTRY_ACCEPTED,
+		// It had a setting switched off while its entry function ran, so it was unloaded to run that function again.
+		ENTRY_AGAIN,
+	};
+
+	// Unless the plugin is accepted, what it registered was discarded.
+	EntryOutcome RunEntry(int plugin)
 	{
 		// Held across the entry function: nothing a plugin can call while it loads adds or removes a record.
 		CivPluginRecord& rec = s_plugins[plugin];
@@ -275,7 +338,7 @@ namespace
 		if (!module)
 		{
 			Refuse(rec, CIV_PLUGIN_FILE_NOT_LOADED, CivHostFormat("Windows could not load the file (error %lu).", GetLastError()));
-			return false;
+			return ENTRY_REFUSED;
 		}
 		CivPluginEntryFn entry = (CivPluginEntryFn)GetProcAddress(module, CIV_PLUGIN_ENTRY_NAME);
 		if (!entry)
@@ -283,7 +346,7 @@ namespace
 			Refuse(rec, CIV_PLUGIN_NO_ENTRY, "The file has no " CIV_PLUGIN_ENTRY_NAME " function, so it is not a plugin.");
 			CivCrashForgetModule(module);
 			FreeLibrary(module);
-			return false;
+			return ENTRY_REFUSED;
 		}
 
 		rec.module = module;
@@ -298,16 +361,45 @@ namespace
 			rec.quarantined = true;
 			Refuse(rec, CIV_PLUGIN_FAULTED_AT_LOAD, LoadCrashText(code));
 			CivCallsLogCrash(&code);
-			return false;
+			return ENTRY_REFUSED;
+		}
+		// A plugin told that a replacement was taken may decline; the run with the setting off decides instead.
+		if (CivRegisterSwitchedOffSetting())
+		{
+			CivRegisterDiscard();
+			Unload(plugin);
+			return ENTRY_AGAIN;
 		}
 		if (!call.accepted)
 		{
 			CivRegisterDiscard();
 			Refuse(rec, CIV_PLUGIN_ENTRY_DECLINED, "Declined to load.");
 			Unload(plugin);
-			return false;
+			return ENTRY_REFUSED;
 		}
-		return true;
+		return ENTRY_ACCEPTED;
+	}
+
+	// Each run switches at least one more setting off, so the runs end.
+	bool EntryAccepted(int plugin)
+	{
+		for (;;)
+		{
+			const EntryOutcome outcome = RunEntry(plugin);
+			if (outcome != ENTRY_AGAIN)
+				return outcome == ENTRY_ACCEPTED;
+			CivPluginRecord& rec = s_plugins[plugin];
+			if (KeptInMemory(rec.path))
+			{
+				Refuse(rec, CIV_PLUGIN_STILL_IN_MEMORY, "Bazaar switched one of its settings off while it loaded, and it could not be shut down "
+					"safely to load again, so it stays off until you restart Civilization V.");
+				return false;
+			}
+			// Every problem so far came from the discarded run.
+			rec.problems.clear();
+			rec.serial = ++s_lastSerial;
+			CivHostLog("Plugin %s loads again, with the settings Bazaar switched off.", rec.name.c_str());
+		}
 	}
 
 	void KeepOrTurnAway(int plugin)
@@ -373,6 +465,18 @@ namespace
 		}
 		if (!call.accepted)
 			TurnAwayLoaded(plugin, CIV_PLUGIN_ENTRY_DECLINED, "Declined to load once every plugin had loaded.");
+	}
+
+	bool SameChoices(const CivChosenSettings& chosen)
+	{
+		for (size_t i = 0; i < s_plugins.size(); ++i)
+		{
+			const CivPluginRecord& rec = s_plugins[i];
+			for (size_t j = 0; j < rec.settings.size(); ++j)
+				if (CivChosenValue(chosen, CivPluginKey(rec.modId, rec.pluginId), rec.settings[j].info) != rec.settings[j].chosen)
+					return false;
+		}
+		return true;
 	}
 
 	bool SameAsListed(const std::vector<CivPluginFile>& files)
@@ -474,8 +578,8 @@ std::string CivPluginKey(const std::string& modId, const std::string& plugin)
 	return modId + "\t" + plugin;
 }
 
-CivPluginFile::CivPluginFile(const std::string& path, const std::string& modId, const std::string& key)
-	: path(path), modId(modId), key(key.empty() ? CivPluginKey(modId, CivFileName(path)) : key)
+CivPluginFile::CivPluginFile(const std::string& path, const std::string& modId, const std::string& key, const std::string& name)
+	: path(path), modId(modId), key(key.empty() ? CivPluginKey(modId, CivFileName(path)) : key), name(name.empty() ? CivFileName(path) : name)
 {
 }
 
@@ -526,30 +630,38 @@ std::vector<CivPluginReportRow> CivHostReportRows()
 		for (size_t j = 0; j < p.notes.size(); ++j)
 			row.problems += (row.problems.empty() ? "" : "\n") + p.notes[j];
 		row.conflictsWith = p.conflictsWith;
+		row.settings = p.settings;
 		rows.push_back(row);
 	}
 	return rows;
 }
 
-void CivHostLoadPlugins(const std::vector<CivPluginFile>& files)
+void CivHostLoadPlugins(const std::vector<CivPluginFile>& files, const CivChosenSettings& chosen)
 {
 	const size_t first = s_plugins.size();
+	s_loadingFiles = &files;
+	s_chosen = &chosen;
 	for (size_t i = 0; i < files.size(); ++i)
+	{
+		s_firstBelow = i + 1;
 		LoadOne(files[i]);
+	}
+	s_loadingFiles = 0;
+	s_chosen = 0;
 	for (size_t i = first; i < s_plugins.size(); ++i)
 		CallAllLoaded((int)i);
 }
 
-CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivKeyPairs& useBoth)
+CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivKeyPairs& useBoth, const CivChosenSettings& chosen)
 {
-	if (SameAsListed(files) && useBoth == CivConflictsUseBoth())
+	if (SameAsListed(files) && useBoth == CivConflictsUseBoth() && SameChoices(chosen))
 		return CIV_PLUGINS_UNCHANGED;
 	if (!CivHostUnloadPlugins())
 		return CIV_PLUGINS_BUSY;
 	CivConflictsSetUseBoth(useBoth);
 	if (!files.empty())
 		CivHostLog("---- Loading plugins");
-	CivHostLoadPlugins(files);
+	CivHostLoadPlugins(files, chosen);
 	return CIV_PLUGINS_CHANGED;
 }
 

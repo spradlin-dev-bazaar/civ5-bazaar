@@ -41,6 +41,7 @@ void TestSkippedOriginal();
 void TestReplacementsOnTwoThreads();
 void TestPaths();
 void TestDescriptions();
+void TestSettingDescriptions();
 void TestDependencyOrder();
 void TestDependencies();
 void TestDependentsTurnedOff();
@@ -77,6 +78,9 @@ void TestValuesOfGoneObjects();
 void TestDamagedValues();
 void TestMatchingOfSavedValues();
 void TestPublishedValueReads();
+void TestSettingValues();
+void TestSettingsSwitchedOff();
+void TestSettingText();
 
 namespace
 {
@@ -142,6 +146,7 @@ namespace
 		{"replacements on two threads", &TestReplacementsOnTwoThreads},
 		{"paths", &TestPaths},
 		{"descriptions", &TestDescriptions},
+		{"setting descriptions", &TestSettingDescriptions},
 		{"dependency order", &TestDependencyOrder},
 		{"dependencies", &TestDependencies},
 		{"dependents turned off", &TestDependentsTurnedOff},
@@ -178,6 +183,9 @@ namespace
 		{"damaged values", &TestDamagedValues},
 		{"matching of saved values", &TestMatchingOfSavedValues},
 		{"published value reads", &TestPublishedValueReads},
+		{"setting values", &TestSettingValues},
+		{"settings switched off", &TestSettingsSwitchedOff},
+		{"setting text", &TestSettingText},
 	};
 	const int kSectionCount = sizeof(kSections) / sizeof(kSections[0]);
 

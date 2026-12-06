@@ -481,6 +481,102 @@ class BuildScriptTest(unittest.TestCase):
         records = "id\tplugin\nname\tPlugin\nversion\t1\ndepends\t\tcore\nconflicts\t{M}\tx\nevent\tPluginFired\n"
         self.assert_checked(self.build(folder, description=records))
 
+    def test_a_plugin_dll_s_settings_must_be_ones_that_bazaar_can_read(self):
+        folder = self.project()
+        head = "id\tplugin\nname\tPlugin\nversion\t1\n"
+        big = "setting\tBIG\ton-off\tBig\t\ttrue\n"
+        pace = "setting\tPACE\tchoice\tPace\t\tSLOW\n"
+        slow = "choice\tPACE\tSLOW\tSlow\n"
+        bad_name = (
+            "gives a setting whose name is empty or holds a character other than a letter, a digit or an underscore"
+        )
+        not_digits = (
+            "gives the number setting STRENGTH a value, lowest or highest that is not a whole number written in digits"
+        )
+        no_choice_name = (
+            "gives a choice record whose name is empty or holds a character other than a letter, a digit or an "
+            "underscore, or that has no label, or a field missing or an extra field"
+        )
+        for text, words in (
+            (
+                head + "setting\tBIG UNITS\ton-off\tBig\t\ttrue\n",
+                bad_name,
+            ),
+            (
+                head + "setting\tBIG\tslider\tBig\t\t1\n",
+                "gives the setting BIG a kind other than on-off, number or choice",
+            ),
+            (
+                head + "setting\tBIG\ton-off\t\t\ttrue\n",
+                "gives the setting BIG with no label, or with a field missing or an extra field",
+            ),
+            (
+                head + "setting\tBIG\tnumber\tBig\t\t1\t0\n",
+                "gives the setting BIG with no label, or with a field missing or an extra field",
+            ),
+            (
+                head + "setting\tBIG\ton-off\tBig\t\t1\n",
+                "gives the on-or-off setting BIG a starting value other than true or false",
+            ),
+            (
+                head + "setting\tSTRENGTH\tnumber\tStrength\t\t2*3\t0\t10\n",
+                not_digits,
+            ),
+            (
+                head + "setting\tSTRENGTH\tnumber\tStrength\t\t1\t0\t2147483648\n",
+                not_digits,
+            ),
+            (
+                head + "setting\tSTRENGTH\tnumber\tStrength\t\t11\t0\t10\n",
+                "gives the number setting STRENGTH a starting value outside its lowest and highest",
+            ),
+            (
+                head + "setting\tSTRENGTH\tnumber\tStrength\t\t5\t10\t0\n",
+                "gives the number setting STRENGTH a starting value outside its lowest and highest",
+            ),
+            (head + big + "setting\tBIG\tnumber\tBig\t\t1\t0\t2\n", "gives the setting BIG twice"),
+            (head + slow, "gives the choice SLOW to PACE, which is not a choice setting it gives"),
+            (
+                head + big + "choice\tBIG\tSLOW\tSlow\n",
+                "gives the choice SLOW to BIG, which is not a choice setting it gives",
+            ),
+            (head + pace + slow + "choice\tPACE\tSLOW\tSlower\n", "gives the setting PACE the choice SLOW twice"),
+            (head + pace, "gives the choice setting PACE a starting choice that is not one of its choices"),
+            (
+                head + "setting\tPACE\tchoice\tPace\t\tTURBO\n" + slow,
+                "gives the choice setting PACE a starting choice that is not one of its choices",
+            ),
+            (head + "choice\tPACE\t\tSlow\n", no_choice_name),
+            (
+                head + "conflicts\t\tgiants\tSMALL\n",
+                "names SMALL in a conflict, which is not an on-or-off setting it gives",
+            ),
+            (
+                head + "setting\tSIZE\tnumber\tSize\t\t1\t0\t2\nconflicts\t\tgiants\tSIZE\n",
+                "names SIZE in a conflict, which is not an on-or-off setting it gives",
+            ),
+            (
+                head + "conflicts\t\tgiants\t\n",
+                "gives a conflicts record that has no plugin ID, or that is missing a field or has an extra field",
+            ),
+            (
+                head + "depends\t\tcore\tBIG\n",
+                "gives a depends record that has no plugin ID, or that is missing a field or has an extra field",
+            ),
+        ):
+            with self.subTest(text=text):
+                problem = "the description in %s %s" % (DLL, words)
+                self.assert_problems(folder, self.build(folder, description=text), problem)
+        settings = (
+            head
+            + big
+            + "setting\tSTRENGTH\tnumber\tStrength\t\t-3\t-2147483648\t2147483647\n"
+            + slow
+            + pace
+            + "conflicts\t{M}\tgiants\tBIG\n"
+        )
+        self.assert_checked(self.build(folder, description=settings))
+
     def test_a_plugin_dll_s_description_must_be_no_longer_than_bazaar_reads(self):
         folder = self.project()
         with open(os.path.join(REPO, "host", "CivHostImage.h")) as f:

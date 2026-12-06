@@ -70,8 +70,8 @@ std::vector<CivFoundPlugin> CivFindPlugins(const std::vector<CivActiveMod>& mods
 			CivPluginDescription description;
 			std::string problem;
 			const bool described = image.descriptionRead == CIV_EXPORT_FOUND && CivReadDescription(image.description, mods[m].id, &description, &problem);
-			CivFoundPlugin plugin(CivPluginFile(path, mods[m].id, described ? CivPluginKey(mods[m].id, description.id) : std::string()));
-			plugin.name = described ? description.name : fileName;
+			CivFoundPlugin plugin(CivPluginFile(path, mods[m].id, described ? CivPluginKey(mods[m].id, description.id) : std::string(),
+				described ? description.name : std::string()));
 			plugin.version = described ? description.version : std::string();
 			for (size_t d = 0; described && d < description.dependsOn.size(); ++d)
 				plugin.dependsOn.push_back(CivPluginKey(description.dependsOn[d].modId, description.dependsOn[d].pluginId));

@@ -110,12 +110,12 @@ inline int NoteValue(const CivHookCall& call)
 
 static int Register(int hookId, int kind, void* fn)
 {
-	return s_host->RegisterHook(s_host->pluginIndex, hookId, kind, fn);
+	return s_host->RegisterHook(s_host->pluginIndex, hookId, kind, fn, 0);
 }
 
 static int RegisterHand(int handHook, void* fn)
 {
-	return s_host->RegisterHandHook(s_host->pluginIndex, handHook, fn);
+	return s_host->RegisterHandHook(s_host->pluginIndex, handHook, fn, 0);
 }
 
 static bool SayYes(int)
@@ -895,9 +895,9 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	LogResult("no function", Register(CivHooks::FakeUnit_add::ID, CIV_HOOK_AFTER, 0));
 	LogResult("hook point that is gone", Register(TOY_GONE_HOOK_ID, CIV_HOOK_AFTER, (void*)&AfterAdd));
 	LogResult("an index not its own",
-		host->RegisterHook(host->pluginIndex + 1, CivHooks::FakeUnit_add::ID, CIV_HOOK_AFTER, (void*)&AfterAdd));
+		host->RegisterHook(host->pluginIndex + 1, CivHooks::FakeUnit_add::ID, CIV_HOOK_AFTER, (void*)&AfterAdd, 0));
 	LogResult("hand-placed hook for an index not its own",
-		host->RegisterHandHook(host->pluginIndex + 1, CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&SayYes));
+		host->RegisterHandHook(host->pluginIndex + 1, CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&SayYes, 0));
 	CivRegisterReplace<CivHooks::FakeUnit_Range>(s_host, &ReplaceRangeFirst);
 	LogResult("second replace", CivRegisterReplace<CivHooks::FakeUnit_Range>(s_host, &ReplaceRangeSecond));
 	LogResult("hand-placed hook past the last", RegisterHand(CIV_HAND_HOOK_COUNT, (void*)&SayYes));
@@ -1175,6 +1175,189 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	s_host = host;
 	CivRegisterReplace<CivHooks::FakeUnit_TakeCity>(s_host, &ReplaceTake);
 	CivRegisterReplace<CivHooks::FakeUnit_TakeUnit>(s_host, &ReplaceTake);
+	return true;
+}
+
+#elif defined(TOY_SETTINGS)
+
+static void AfterAddBig(const CivHookCall&, const FakeUnit*, int, int, int& result)
+{
+	result += 1000;
+}
+
+static void AfterAddSmall(const CivHookCall&, const FakeUnit*, int, int, int& result)
+{
+	result += 10000;
+}
+
+static void ReplaceTakeCity(void (*)(FakeUnit*, int, int), FakeUnit*, int, int)
+{
+}
+
+static int ReplaceRangeA(int (*)(const FakeUnit*), const FakeUnit*)
+{
+	return 71;
+}
+
+static int ReplaceRangeB(int (*)(const FakeUnit*), const FakeUnit*)
+{
+	return 72;
+}
+
+static bool KeepSlotOpen(int)
+{
+	return true;
+}
+
+TOY_DESCRIPTION("Toy Settings")
+	CIV_SETTING_ON_OFF("BIG", "Big", true, "Adds 1000 to every sum.")
+	CIV_SETTING_ON_OFF("SMALL", "Small", false, "Adds 10000 to every sum.")
+	CIV_SETTING_NUMBER("STRENGTH", "Strength", 3, -2, 10, "How strong it is.")
+	CIV_CHOICE("PACE", "SLOW", "Slow")
+	CIV_SETTING_CHOICE("PACE", "Pace", "NORMAL", "How fast it goes.")
+	CIV_CHOICE("PACE", "NORMAL", "Normal")
+	CIV_CHOICE("PACE", "FAST", "Fast")
+	CIV_SETTING_ON_OFF("TAKER", "Taker", true, "Replaces TakeCity.")
+	CIV_SETTING_ON_OFF("TWIN_A", "Twin A", false, "Replaces Range.")
+	CIV_SETTING_ON_OFF("TWIN_B", "Twin B", false, "Replaces Range too.");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	char line[256];
+	_snprintf_s(line, sizeof(line), _TRUNCATE, "entry: BIG=%d SMALL=%d STRENGTH=%d PACE=%d TAKER=%d TWIN_A=%d TWIN_B=%d", CivGetSetting(host, "BIG"),
+		CivGetSetting(host, "SMALL"), CivGetSetting(host, "STRENGTH"), CivGetSetting(host, "PACE"), CivGetSetting(host, "TAKER"),
+		CivGetSetting(host, "TWIN_A"), CivGetSetting(host, "TWIN_B"));
+	host->Log(host->pluginIndex, line);
+	const int big = CivRegisterAfter<CivHooks::FakeUnit_add>(host, &AfterAddBig, "BIG");
+	const int small = CivRegisterAfter<CivHooks::FakeUnit_add>(host, &AfterAddSmall, "SMALL");
+	const int taker = CivRegisterReplace<CivHooks::FakeUnit_TakeCity>(host, &ReplaceTakeCity, "TAKER");
+	const int twinA = CivRegisterReplace<CivHooks::FakeUnit_Range>(host, &ReplaceRangeA, "TWIN_A");
+	const int twinB = CivRegisterReplace<CivHooks::FakeUnit_Range>(host, &ReplaceRangeB, "TWIN_B");
+	const int number = CivRegisterAfter<CivHooks::FakeUnit_add>(host, &AfterAddBig, "STRENGTH");
+	const int unknown = CivRegisterAfter<CivHooks::FakeUnit_add>(host, &AfterAddBig, "NOPE");
+	const int handSmall = host->RegisterHandHook(host->pluginIndex, CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&KeepSlotOpen, "SMALL");
+	const int handUnknown = host->RegisterHandHook(host->pluginIndex, CIV_HAND_KEEP_DEAD_SLOT_OPEN, (void*)&KeepSlotOpen, "NOPE");
+	_snprintf_s(line, sizeof(line), _TRUNCATE, "registered: big=%d small=%d taker=%d twinA=%d twinB=%d number=%d unknown=%d handSmall=%d handUnknown=%d",
+		big, small, taker, twinA, twinB, number, unknown, handSmall, handUnknown);
+	host->Log(host->pluginIndex, line);
+	int unread = -7;
+	_snprintf_s(line, sizeof(line), _TRUNCATE, "unknown setting read: %s, value %d", host->GetSetting(host->pluginIndex, "NOPE", &unread) ? "true" : "false",
+		unread);
+	host->Log(host->pluginIndex, line);
+	host->Log(host->pluginIndex, host->IsRunning(host->pluginIndex, "", "Toy Second") ? "Toy Second running: yes" : "Toy Second running: no");
+	return true;
+}
+
+#elif defined(TOY_SETTINGS_TAKEN)
+
+static void ReplaceTake(void (*)(FakeUnit*, int, int), FakeUnit*, int, int)
+{
+}
+
+TOY_DESCRIPTION("Toy Settings Taken") CIV_SETTING_ON_OFF("CITY", "City", true, "Replaces TakeCity.");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	CivRegisterReplace<CivHooks::FakeUnit_TakeUnit>(host, &ReplaceTake);
+	return CivRegisterReplace<CivHooks::FakeUnit_TakeCity>(host, &ReplaceTake, "CITY") == CIV_HOOK_OK;
+}
+
+#elif defined(TOY_SETTINGS_KEPT)
+
+static void ReplaceTake(void (*)(FakeUnit*, int, int), FakeUnit*, int, int)
+{
+}
+
+TOY_DESCRIPTION("Toy Settings Kept") CIV_SETTING_ON_OFF("CITY", "City", true, "Replaces TakeCity.");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	s_faultOnShutdown = CivRegisterReplace<CivHooks::FakeUnit_TakeCity>(host, &ReplaceTake, "CITY") == CIV_HOOK_REPLACE_TAKEN;
+	return true;
+}
+
+#elif defined(TOY_SETTINGS_OWN)
+
+static int ReplaceSubtractBySetting(int (*)(const FakeUnit*, int, int), const FakeUnit*, int, int)
+{
+	return 1;
+}
+
+static int ReplaceSubtractAlways(int (*)(const FakeUnit*, int, int), const FakeUnit*, int, int)
+{
+	return 2;
+}
+
+static int ReplaceCountdownAlways(int (*)(const FakeUnit*, int), const FakeUnit*, int)
+{
+	return 3;
+}
+
+static int ReplaceCountdownBySetting(int (*)(const FakeUnit*, int), const FakeUnit*, int)
+{
+	return 4;
+}
+
+static int ReplaceScaleBySetting(int (*)(const FakeUnit*, int, int), const FakeUnit*, int, int)
+{
+	return 5;
+}
+
+static int ReplaceScaleAlways(int (*)(const FakeUnit*, int, int), const FakeUnit*, int, int)
+{
+	return 6;
+}
+
+static int ReplaceHalfFirst(int (*)(const FakeUnit*, int), const FakeUnit*, int)
+{
+	return 7;
+}
+
+static int ReplaceHalfSecond(int (*)(const FakeUnit*, int), const FakeUnit*, int)
+{
+	return 8;
+}
+
+TOY_DESCRIPTION("Toy Settings Own")
+	CIV_SETTING_ON_OFF("SUBTRACT", "Subtract", true, "Replaces Subtract.")
+	CIV_SETTING_ON_OFF("COUNTDOWN", "Countdown", true, "Replaces Countdown.")
+	CIV_SETTING_ON_OFF("SCALE_A", "Scale A", true, "Replaces Scale.")
+	CIV_SETTING_ON_OFF("SCALE_B", "Scale B", true, "Replaces Scale too.")
+	CIV_SETTING_ON_OFF("HALF", "Half", true, "Replaces Half twice.");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	CivRegisterReplace<CivHooks::FakeUnit_Subtract>(host, &ReplaceSubtractBySetting, "SUBTRACT");
+	CivRegisterReplace<CivHooks::FakeUnit_Subtract>(host, &ReplaceSubtractAlways);
+	CivRegisterReplace<CivHooks::FakeUnit_Countdown>(host, &ReplaceCountdownAlways);
+	CivRegisterReplace<CivHooks::FakeUnit_Countdown>(host, &ReplaceCountdownBySetting, "COUNTDOWN");
+	CivRegisterReplace<CivHooks::FakeUnit_Scale>(host, &ReplaceScaleBySetting, "SCALE_A");
+	CivRegisterReplace<CivHooks::FakeUnit_Scale>(host, &ReplaceScaleBySetting, "SCALE_B");
+	CivRegisterReplace<CivHooks::FakeUnit_Scale>(host, &ReplaceScaleAlways);
+	CivRegisterReplace<CivHooks::FakeUnit_Half>(host, &ReplaceHalfFirst, "HALF");
+	CivRegisterReplace<CivHooks::FakeUnit_Half>(host, &ReplaceHalfSecond, "HALF");
+	return true;
+}
+
+#elif defined(TOY_SETTINGS_CONFLICT)
+
+static void AfterAdd(const CivHookCall&, const FakeUnit*, int, int, int& result)
+{
+	result += 5;
+}
+
+TOY_DESCRIPTION("Toy Settings Conflict")
+	CIV_SETTING_ON_OFF("WITH_SECOND", "With Second", true, "Clashes with Toy Second.")
+	CIV_CONFLICTS_WITH_SETTING("", "Toy Second", "WITH_SECOND");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	CivRegisterAfter<CivHooks::FakeUnit_add>(host, &AfterAdd, "WITH_SECOND");
 	return true;
 }
 

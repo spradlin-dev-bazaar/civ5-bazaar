@@ -201,6 +201,38 @@ class PluginOrderTest(unittest.TestCase):
             files.plugin_keys([folder]), {"longest.dll": ("mod-l", "long"), "longer.dll": ("mod-l", "Longer.dll")}
         )
 
+    def test_a_description_s_settings_are_read_by_bazaar_s_rules(self):
+        head = "id\tcore\nname\tCore\nversion\t1\n"
+        big = "setting\tBIG\ton-off\tBig\t\ttrue\n"
+        pace = "setting\tPACE\tchoice\tPace\t\tSLOW\n"
+        slow = "choice\tPACE\tSLOW\tSlow\n"
+        for text, plugin in (
+            (head + big + "setting\tSTRENGTH\tnumber\tStrength\t\t-3\t-10\t2147483647\n" + slow + pace, "core"),
+            (head + big + "conflicts\t{M}\tgiants\tBIG\n", "core"),
+            (head + "setting\tBIG UNITS\ton-off\tBig\t\ttrue\n", None),
+            (head + "setting\tBIG\tslider\tBig\t\t1\n", None),
+            (head + "setting\tBIG\ton-off\t\t\ttrue\n", None),
+            (head + "setting\tBIG\tnumber\tBig\t\t1\t0\n", None),
+            (head + "setting\tBIG\ton-off\tBig\t\t1\n", None),
+            (head + "setting\tSTRENGTH\tnumber\tStrength\t\t2*3\t0\t10\n", None),
+            (head + "setting\tSTRENGTH\tnumber\tStrength\t\t1\t0\t2147483648\n", None),
+            (head + "setting\tSTRENGTH\tnumber\tStrength\t\t11\t0\t10\n", None),
+            (head + "setting\tSTRENGTH\tnumber\tStrength\t\t5\t10\t0\n", None),
+            (head + big + "setting\tBIG\tnumber\tBig\t\t1\t0\t2\n", None),
+            (head + slow, None),
+            (head + big + "choice\tBIG\tSLOW\tSlow\n", None),
+            (head + pace + slow + "choice\tPACE\tSLOW\tSlower\n", None),
+            (head + pace, None),
+            (head + "setting\tPACE\tchoice\tPace\t\tTURBO\n" + slow, None),
+            (head + "choice\tPACE\t\tSlow\n", None),
+            (head + "conflicts\t\tgiants\tSMALL\n", None),
+            (head + "setting\tSIZE\tnumber\tSize\t\t1\t0\t2\nconflicts\t\tgiants\tSIZE\n", None),
+            (head + "conflicts\t\tgiants\t\n", None),
+            (head + "depends\t\tcore\tBIG\n", None),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(files.dlls.description_id(text), plugin)
+
     def test_the_plugin_order_file_is_the_one_bazaar_reads(self):
         self.assertIn('"\\\\%s"' % files.ORDER_FILE.replace("\\", "\\\\"), host_source("CivHostEngine.cpp"))
 

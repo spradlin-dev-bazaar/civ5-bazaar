@@ -162,7 +162,7 @@ PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	s_host = host;
 	Check(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(host, &BeforeDoTurn), "before CvPlayer::doTurn");
 	Check(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn), "after CvPlayer::doTurn");
-	Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded), "NotificationAdded");
+	Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded, 0), "NotificationAdded");
 	Check(CivRegisterAfter<CivHooks::CvLuaGame_RegisterMembers>(host, &AfterRegisterGame), "after CvLuaGame::RegisterMembers");
 	Check(host->RegisterSaveData(host->pluginIndex, &SaveData, &LoadData), "save data");
 	if (!s_turnsStarted.Declare(host, "TurnsStarted", 0, CIV_VALUE_PUBLISHED))
@@ -335,7 +335,7 @@ Check(CivRegisterAfter<CivHooks::CvPlayer_GetScore>(host, &AfterScore), "after C
 For a hook point with no types, call `host->RegisterHook` instead. It takes your plugin's index, `host->pluginIndex`; the hook point's ID, `CivHooks::` + the name + `::ID`; the kind of hook, `CIV_HOOK_BEFORE`, `CIV_HOOK_AFTER` or `CIV_HOOK_REPLACE`; and your hook as `(void*)&AfterScore`, its address cast to an untyped pointer, which is why nothing can check it:
 
 ```cpp
-Check(host->RegisterHook(host->pluginIndex, CivHooks::CvDllGame_GetActivePlayer::ID, CIV_HOOK_AFTER, (void*)&AfterGetActivePlayer), "after CvDllGame::GetActivePlayer");
+Check(host->RegisterHook(host->pluginIndex, CivHooks::CvDllGame_GetActivePlayer::ID, CIV_HOOK_AFTER, (void*)&AfterGetActivePlayer, 0), "after CvDllGame::GetActivePlayer");
 ```
 
 Both return one of these codes, the `CivHookRegisterResult` values in `CivPluginApi.h`, and `Check` logs any code other than 0:
@@ -391,7 +391,7 @@ static void NotificationAdded(int player, int notificationType, const char* mess
 }
 
 // in CivPluginEntry:
-Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded), "NotificationAdded");
+Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded, 0), "NotificationAdded");
 ```
 
 `(PlayerTypes)player` casts the `int` player ID to the `PlayerTypes` enum that `GET_PLAYER` takes; see [Using the game's code](#using-the-games-code).

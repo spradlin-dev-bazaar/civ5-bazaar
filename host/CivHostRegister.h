@@ -12,5 +12,7 @@ CivHostInfo* CivRegisterNewHostInfo(int plugin);
 void CivRegisterFreeHostInfo(CivHostInfo* host);
 void CivRegisterCommit(int plugin);
 void CivRegisterDiscard();
+// Whether a setting of the loading plugin was switched off since CivRegisterDiscard.
+bool CivRegisterSwitchedOffSetting();
 // Called once every plugin has unloaded.
 void CivRegisterForgetStrayWrites();

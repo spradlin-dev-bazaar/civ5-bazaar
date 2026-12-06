@@ -27811,7 +27811,7 @@ class CivHookCall	size(8):
  4	| note
 	+---
 
-class CivHostInfo	size(80):
+class CivHostInfo	size(88):
 	+---
  0	| pluginIndex
  4	| RegisterHook
@@ -27833,6 +27833,8 @@ class CivHostInfo	size(80):
 68	| PublishFunction
 72	| FindFunction
 76	| CallFunction
+80	| GetSetting
+84	| IsRunning
 	+---
 
 class CivSaveReader	size(8):
@@ -49277,6 +49279,8 @@ enum CIV_HOOK_BAD_ID = 1
 
 enum CIV_HOOK_BAD_KIND = 2
 
+enum CIV_HOOK_BAD_SETTING = 5
+
 enum CIV_HOOK_BEFORE = 0
 
 enum CIV_HOOK_NOT_ALLOWED = 4
@@ -54266,9 +54270,9 @@ types CivHookCall:
 
 types CivHostInfo:
  field pluginIndex: int
- field RegisterHook: int (*)(int, int, int, void *)
+ field RegisterHook: int (*)(int, int, int, void *, const char *)
  field Log: void (*)(int, const char *)
- field RegisterHandHook: int (*)(int, int, void *)
+ field RegisterHandHook: int (*)(int, int, void *, const char *)
  field PushLuaFunction: void (*)(int, lua_State *, int (*)(lua_State *))
  field RegisterSaveData: int (*)(int, void (*)(void *), void (*)(const void *, int))
  field WriteSaveData: void (*)(void *, const void *, int)
@@ -54285,6 +54289,8 @@ types CivHostInfo:
  field PublishFunction: int (*)(int, const char *, const char *, void *)
  field FindFunction: int (*)(int, const char *, const char *, const char *, const char *)
  field CallFunction: bool (*)(int, int, void (*)(void *, void *), void *)
+ field GetSetting: bool (*)(int, const char *, int *)
+ field IsRunning: bool (*)(int, const char *, const char *)
 
 types CivSaveReader:
  field m_data: const char *

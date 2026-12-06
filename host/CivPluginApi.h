@@ -53,6 +53,7 @@ enum CivHookRegisterResult
 	CIV_HOOK_BAD_KIND = 2,
 	CIV_HOOK_REPLACE_TAKEN = 3,
 	CIV_HOOK_NOT_ALLOWED = 4,
+	CIV_HOOK_BAD_SETTING = 5, // the setting a hook names is not an on-or-off setting in the plugin's description
 };
 
 // Hand-placed hooks: spots inside engine functions, registered with RegisterHandHook. Each takes the function type named
@@ -141,10 +142,13 @@ struct CivHostInfo
 {
 	int pluginIndex;
 	// Only from CivPluginEntry. fn must have the exact type CivHooks.h gives the hook point for that kind; the typed
-	// CivRegisterBefore, CivRegisterAfter and CivRegisterReplace below make the compiler check it.
-	int (*RegisterHook)(int pluginIndex, int hookId, int kind, void* fn);
+	// CivRegisterBefore, CivRegisterAfter and CivRegisterReplace below make the compiler check it. setting, or null, names
+	// an on-or-off setting of this plugin: while it is off, Bazaar does not add the hook and gives back CIV_HOOK_OK. When the
+	// hook replaces a function that a plugin above this one replaces too, or that this plugin also replaces with no setting
+	// or with another setting, Bazaar switches the setting off and runs CivPluginEntry again.
+	int (*RegisterHook)(int pluginIndex, int hookId, int kind, void* fn, const char* setting);
 	void (*Log)(int pluginIndex, const char* message);
-	int (*RegisterHandHook)(int pluginIndex, int handHook, void* fn);
+	int (*RegisterHandHook)(int pluginIndex, int handHook, void* fn, const char* setting);
 	// Pushes exactly one value onto L's stack: fn as a Lua function that runs inside Bazaar's crash guard. Once the
 	// plugin is off, or unloaded, calling it raises a Lua error instead.
 	void (*PushLuaFunction)(int pluginIndex, lua_State* L, CivLuaFunction fn);
@@ -186,23 +190,38 @@ struct CivHostInfo
 	// unload from the bottom of the list up, so a shutdown function cannot call the plugins below it. The CivFunction
 	// class below does this for you.
 	bool (*CallFunction)(int pluginIndex, int function, CivFunctionRunner run, void* args);
+	// The value of a setting of this plugin in this game: 0 or 1 for on or off, the number, or the place of the choice
+	// among its choices, counting from 0. A plugin's settings do not change while it is loaded. False, with value left
+	// as it was, when the plugin's description lists no setting of that name; Bazaar.log says so.
+	bool (*GetSetting)(int pluginIndex, const char* name, int* value);
+	// Whether that plugin runs in this game; modId "" means this plugin's own mod. In CivPluginEntry, only the plugins
+	// above this one can be running.
+	bool (*IsRunning)(int pluginIndex, const char* modId, const char* pluginId);
 };
 
 // Hook is a hook point from CivHooks.h, such as CivHooks::CvPlayer_GetScore. A hook whose type does not match fails to
 // compile.
-template<class Hook> int CivRegisterBefore(const CivHostInfo* host, typename Hook::Before hook)
+template<class Hook> int CivRegisterBefore(const CivHostInfo* host, typename Hook::Before hook, const char* setting = 0)
 {
-	return host->RegisterHook(host->pluginIndex, Hook::ID, CIV_HOOK_BEFORE, (void*)hook);
+	return host->RegisterHook(host->pluginIndex, Hook::ID, CIV_HOOK_BEFORE, (void*)hook, setting);
 }
 
-template<class Hook> int CivRegisterAfter(const CivHostInfo* host, typename Hook::After hook)
+template<class Hook> int CivRegisterAfter(const CivHostInfo* host, typename Hook::After hook, const char* setting = 0)
 {
-	return host->RegisterHook(host->pluginIndex, Hook::ID, CIV_HOOK_AFTER, (void*)hook);
+	return host->RegisterHook(host->pluginIndex, Hook::ID, CIV_HOOK_AFTER, (void*)hook, setting);
 }
 
-template<class Hook> int CivRegisterReplace(const CivHostInfo* host, typename Hook::Replace hook)
+template<class Hook> int CivRegisterReplace(const CivHostInfo* host, typename Hook::Replace hook, const char* setting = 0)
 {
-	return host->RegisterHook(host->pluginIndex, Hook::ID, CIV_HOOK_REPLACE, (void*)hook);
+	return host->RegisterHook(host->pluginIndex, Hook::ID, CIV_HOOK_REPLACE, (void*)hook, setting);
+}
+
+// 0 for a setting the plugin's description does not list.
+inline int CivGetSetting(const CivHostInfo* host, const char* name)
+{
+	int value = 0;
+	host->GetSetting(host->pluginIndex, name, &value);
+	return value;
 }
 
 // Saves hold what these write, so how they lay out a number or a text never changes, not even in a new version of Bazaar.
@@ -557,13 +576,32 @@ struct CivApiVersion
 #define CIV_DEPENDS_ON(modId, pluginId) "depends\t" modId "\t" pluginId "\n"
 // Bazaar refuses whichever of the two loads second; either plugin may name the other.
 #define CIV_CONFLICTS_WITH(modId, pluginId) "conflicts\t" modId "\t" pluginId "\n"
+// Only this plugin's on-or-off setting conflicts with that plugin: Bazaar switches the setting off in any game that
+// plugin is listed to load in, above or below this one.
+#define CIV_CONFLICTS_WITH_SETTING(modId, pluginId, setting) "conflicts\t" modId "\t" pluginId "\t" setting "\n"
 // A Lua event this plugin fires through GameEvents. One plugin owns each name, and the game's, VMC's and Bazaar's are reserved.
 #define CIV_FIRES_EVENT(name) "event\t" name "\n"
+
+// Settings the player chooses on the Plugins screen for each game; GetSetting reads them. A setting's name, made of
+// letters, digits and underscores, is its own within this plugin, and saved games know the setting by it, so changing
+// it loses the setting's value in existing saves. label is shown on the Plugins screen, and help as its tooltip.
+// on is true or false; value, min and max are whole numbers written as digits, which may start with a minus sign.
+#define CIV_SETTING_ON_OFF(name, label, on, help) "setting\t" name "\ton-off\t" label "\t" help "\t" CIV_DESCRIPTION_TEXT(on) "\n"
+#define CIV_SETTING_NUMBER(name, label, value, min, max, help) \
+	"setting\t" name "\tnumber\t" label "\t" help "\t" CIV_DESCRIPTION_TEXT(value) "\t" CIV_DESCRIPTION_TEXT(min) "\t" CIV_DESCRIPTION_TEXT(max) "\n"
+// The choices are the CIV_CHOICE records that name this setting, in the order they are written, which is the order
+// the Plugins screen lists them in and GetSetting counts them in. defaultChoice is the name of one of them.
+#define CIV_SETTING_CHOICE(name, label, defaultChoice, help) "setting\t" name "\tchoice\t" label "\t" help "\t" defaultChoice "\n"
+#define CIV_CHOICE(setting, choice, label) "choice\t" setting "\t" choice "\t" label "\n"
+#define CIV_DESCRIPTION_TEXT(x) CIV_DESCRIPTION_TEXT_OF(x)
+#define CIV_DESCRIPTION_TEXT_OF(x) #x
 
 typedef bool (*CivPluginEntryFn)(const CivHostInfo* host);
 typedef bool (*CivPluginAllLoadedFn)(const CivHostInfo* host);
 typedef void (*CivPluginShutdownFn)();
 
+// Bazaar may run it more than once in one load, unloading the plugin in between, when it switches a setting off. Only the
+// last run counts, so call other plugins' functions that change what they hold from CivPluginAllLoaded.
 #define CIV_PLUGIN_ENTRY_NAME "CivPluginEntry"
 // Optional. Bazaar calls it in load order once every plugin's entry function has run, so Find also finds the plugins
 // below this one; registering works only in CivPluginEntry. Returning false turns away the plugin, and the plugins that

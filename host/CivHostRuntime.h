@@ -52,12 +52,38 @@ std::string CivPluginKey(const std::string& modId, const std::string& plugin);
 
 struct CivPluginFile
 {
-	// With no key, the mod's ID and the DLL's file name make it, as for a DLL whose plugin ID Bazaar cannot read.
-	CivPluginFile(const std::string& path, const std::string& modId, const std::string& key = std::string());
+	// With no key, the mod's ID and the DLL's file name make it, as for a DLL whose plugin ID Bazaar cannot read. With no
+	// name, the DLL's file name is the name.
+	CivPluginFile(const std::string& path, const std::string& modId, const std::string& key = std::string(), const std::string& name = std::string());
 
 	std::string path;
 	std::string modId;
 	std::string key;
+	// The name messages use for it before it loads.
+	std::string name;
+};
+
+// A value that the player chose, or that a save holds, for a plugin's setting: on or off, digits, or a choice's name.
+struct CivChosenSetting
+{
+	std::string key;
+	std::string name;
+	std::string value;
+};
+
+typedef std::vector<CivChosenSetting> CivChosenSettings;
+
+struct CivPluginSetting
+{
+	CivPluginSetting() : chosen(0), value(0) {}
+
+	CivSettingInfo info;
+	// The value chosen for this game, or the default.
+	int chosen;
+	// What GetSetting reads: the chosen value, or 0 when Bazaar switched the setting off.
+	int value;
+	// Why Bazaar switched this setting off for this game, or empty.
+	std::string switchedOff;
 };
 
 struct CivPluginRecord
@@ -78,6 +104,7 @@ struct CivPluginRecord
 	std::vector<CivPluginRef> dependsOn;
 	std::vector<CivPluginRef> declaredConflicts;
 	std::vector<std::string> events;
+	std::vector<CivPluginSetting> settings;
 	int builtApiMajor;
 	int builtApiMinor;
 	int builtApiRelease;
@@ -114,6 +141,7 @@ struct CivPluginReportRow
 	std::vector<std::string> conflictsWith;
 	// The plugins the player chose to use this one with despite a possible conflict.
 	std::vector<std::string> useBothWith;
+	std::vector<CivPluginSetting> settings;
 };
 
 enum CivPluginListResult
@@ -132,11 +160,13 @@ typedef void (*CivHostLogSink)(const char* line);
 void CivHostSetLogSink(CivHostLogSink sink);
 
 // Adds plugins without unloading any; CivHostSetPlugins is the way to change the list. Both take the list sorted so that
-// each plugin comes after the plugins it depends on, as CivSortByDependencies sorts it.
-void CivHostLoadPlugins(const std::vector<CivPluginFile>& files);
-// Replaces the loaded plugins with these, unless they are the ones already listed with the same useBoth. BUSY changes
-// nothing. A pair in useBoth loads despite a possible conflict between the two.
-CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivKeyPairs& useBoth = CivKeyPairs());
+// each plugin comes after the plugins it depends on, as CivSortByDependencies sorts it. A setting that chosen gives no
+// value it can take, such as a number out of its range, starts at its default.
+void CivHostLoadPlugins(const std::vector<CivPluginFile>& files, const CivChosenSettings& chosen = CivChosenSettings());
+// Replaces the loaded plugins with these, unless they are the ones already listed with the same useBoth and chosen. BUSY
+// changes nothing. A pair in useBoth loads despite a possible conflict between the two.
+CivPluginListResult CivHostSetPlugins(const std::vector<CivPluginFile>& files, const CivKeyPairs& useBoth = CivKeyPairs(),
+	const CivChosenSettings& chosen = CivChosenSettings());
 // False, with nothing changed, when called while a plugin is running.
 bool CivHostUnloadPlugins();
 const std::vector<CivPluginRecord>& CivHostPlugins();

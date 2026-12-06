@@ -27,7 +27,7 @@ namespace
 	CivFoundPlugin Found(const char* plugin, const char* name)
 	{
 		CivFoundPlugin found(CivPluginFile(std::string("C:\\MODS\\Mod\\") + plugin + ".dll", "{MOD}", Key(plugin)));
-		found.name = name;
+		found.file.name = name;
 		return found;
 	}
 
@@ -139,13 +139,13 @@ namespace
 		Check(placed.size() == 4, "every found plugin is placed once, and a saved one no longer found is not");
 		if (placed.size() != 4)
 			return;
-		Check(placed[0].plugin.name == "Toy C" && placed[1].plugin.name == "Toy A" && placed[2].plugin.name == "Toy B",
+		Check(placed[0].plugin.file.name == "Toy C" && placed[1].plugin.file.name == "Toy A" && placed[2].plugin.file.name == "Toy B",
 			"saved plugins come first in the saved order, matched in any case, then the rest in the order they were found");
 		Check(placed[0].choice.skip, "a saved skip is kept");
 		Check(!placed[1].choice.skip && placed[1].choice.key == Key("a"),
 			"a saved plugin that was not skipped stays unskipped, and takes the found plugin's key");
 		Check(!placed[2].choice.skip, "a plugin new to the order is not skipped");
-		Check(placed[3].plugin.name == "Toy A Copy", "a second plugin with the same key stays in the order, so loading can refuse it");
+		Check(placed[3].plugin.file.name == "Toy A Copy", "a second plugin with the same key stays in the order, so loading can refuse it");
 
 		found[1].notLoaded = CIV_REPORT_NOT_IN_SAVES;
 		const std::vector<CivPluginFile> loading = CivPluginsToLoad(CivPlacePlugins(found, saved));

@@ -155,7 +155,7 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 
 static void RegisterHand(int handHook, void* fn, const char* what)
 {
-	const int result = s_host->RegisterHandHook(s_host->pluginIndex, handHook, fn);
+	const int result = s_host->RegisterHandHook(s_host->pluginIndex, handHook, fn, 0);
 	Log("registered %s: %s", what, result == CIV_HOOK_OK ? "ok" : "refused");
 }
 
@@ -334,8 +334,8 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	s_host = host;
 	LogRegistered(host->RegisterSaveData(host->pluginIndex, &SaveData, &LoadData), "save data");
 	LogRegistered(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(s_host, &BeforeDoTurn), "before CvPlayer::doTurn");
-	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_UNIT_REPLACED, (void*)&UnitReplaced), "UnitReplaced");
-	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_CITY_REPLACED, (void*)&CityReplaced), "CityReplaced");
+	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_UNIT_REPLACED, (void*)&UnitReplaced, 0), "UnitReplaced");
+	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_CITY_REPLACED, (void*)&CityReplaced, 0), "CityReplaced");
 	const bool declared = s_turnsAlive.Declare(host, "TurnsAlive", 0, CIV_VALUE_PUBLISHED | CIV_VALUE_CARRIES_OVER)
 		&& s_founder.Declare(host, "Founder", "", CIV_VALUE_PUBLISHED | CIV_VALUE_CARRIES_OVER)
 		&& s_big.Declare(host, "Big", 0, CIV_VALUE_PUBLISHED) && s_mark.Declare(host, "Mark", 0.0, CIV_VALUE_PUBLISHED);

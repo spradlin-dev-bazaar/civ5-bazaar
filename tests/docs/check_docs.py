@@ -74,9 +74,9 @@ static void AfterMeasure(const CivHookCall& call, const Shape& shape, int& resul
 static int ReplaceMeasure(int (*original)(const Shape&), const Shape& shape);
 
 // CivHooks.h gives this hook point no types, so nothing checks these hooks' parameters.
-host->RegisterHook(host->pluginIndex, CivHooks::Measure::ID, CIV_HOOK_BEFORE, (void*)&BeforeMeasure);
-host->RegisterHook(host->pluginIndex, CivHooks::Measure::ID, CIV_HOOK_AFTER, (void*)&AfterMeasure);
-host->RegisterHook(host->pluginIndex, CivHooks::Measure::ID, CIV_HOOK_REPLACE, (void*)&ReplaceMeasure);
+host->RegisterHook(host->pluginIndex, CivHooks::Measure::ID, CIV_HOOK_BEFORE, (void*)&BeforeMeasure, 0);
+host->RegisterHook(host->pluginIndex, CivHooks::Measure::ID, CIV_HOOK_AFTER, (void*)&AfterMeasure, 0);
+host->RegisterHook(host->pluginIndex, CivHooks::Measure::ID, CIV_HOOK_REPLACE, (void*)&ReplaceMeasure, 0);
 """,
 }
 

@@ -72,7 +72,7 @@ namespace
 				std::vector<std::string> others;
 				for (size_t k = 0; k < members.size(); ++k)
 					if (k != m)
-						others.push_back(m_placed[members[k]].plugin.name);
+						others.push_back(m_placed[members[k]].plugin.file.name);
 				m_sorted.back().plugin.note = CivHostFormat("It and %s depend on one another in a loop, so each one depends on another that is not loaded yet when it loads, and none of them loads.",
 					NameList(others).c_str());
 			}

@@ -37,9 +37,8 @@ struct CivFoundPlugin
 {
 	explicit CivFoundPlugin(const CivPluginFile& file) : file(file) {}
 
+	// Its name is from its description, or the DLL's file name when Bazaar cannot read one.
 	CivPluginFile file;
-	// From its description, or the DLL's file name when Bazaar cannot read one.
-	std::string name;
 	std::string version;
 	// Why Bazaar does not load it, or empty.
 	std::string notLoaded;
