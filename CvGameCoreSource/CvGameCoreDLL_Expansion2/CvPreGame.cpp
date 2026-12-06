@@ -937,7 +937,11 @@ bool GetGameOption(const char* szOptionName, int& iValue)
 	{
 		size_t bytes = 0;
 		const char* szCurrentOptionName = (*it).GetName(bytes);
+#if defined(CIV_HOST_API)
+		if(strcmp(szCurrentOptionName, szOptionName) == 0)
+#else
 		if(strncmp(szCurrentOptionName, szOptionName, bytes) == 0)
+#endif
 		{
 			iValue = (*it).GetValue();
 			return true;
@@ -1014,13 +1018,21 @@ bool SetGameOption(const char* szOptionName, int iValue)
 	//Do not allow NULL entries :P
 	if(szOptionName == NULL || strlen(szOptionName) == 0)
 		return false;
+#if defined(CIV_HOST_API)
+	if(!CivHostOptionNameFits("game option", szOptionName))
+		return false;
+#endif
 
 	for(size_t i = 0; i < s_GameOptions.size(); i++)
 	{
 		const CustomOption& option = s_GameOptions[i];
 		size_t bytes = 0;
 		const char* szCurrentOptionName = option.GetName(bytes);
+#if defined(CIV_HOST_API)
+		if(strcmp(szCurrentOptionName, szOptionName) == 0)
+#else
 		if(strncmp(szCurrentOptionName, szOptionName, bytes) == 0)
+#endif
 		{
 			//I'd like to just set the value here, but that doesn't seem possible
 			//so instead, create a new CustomOption type and assign it to this index.
@@ -1502,7 +1514,11 @@ bool GetMapOption(const char* szOptionName, int& iValue)
 	{
 		size_t bytes = 0;
 		const char* szCurrentOptionName = (*it).GetName(bytes);
+#if defined(CIV_HOST_API)
+		if(strcmp(szCurrentOptionName, szOptionName) == 0)
+#else
 		if(strncmp(szCurrentOptionName, szOptionName, bytes) == 0)
+#endif
 		{
 			iValue = (*it).GetValue();
 			return true;
@@ -1536,13 +1552,21 @@ bool SetMapOption(const char* szOptionName, int iValue)
 	//DO NOT ALLOW NULL
 	if(szOptionName == NULL)
 		return false;
+#if defined(CIV_HOST_API)
+	if(!CivHostOptionNameFits("map option", szOptionName))
+		return false;
+#endif
 
 	for(size_t i = 0; i < s_MapOptions.size(); i++)
 	{
 		const CustomOption& option = s_MapOptions[i];
 		size_t bytes = 0;
 		const char* szCurrentOptionName = option.GetName(bytes);
+#if defined(CIV_HOST_API)
+		if(strcmp(szCurrentOptionName, szOptionName) == 0)
+#else
 		if(strncmp(szCurrentOptionName, szOptionName, bytes) == 0)
+#endif
 		{
 			//I'd like to just set the value here, but that doesn't seem possible
 			//so instead, create a new CustomOption type and assign it to this index.
