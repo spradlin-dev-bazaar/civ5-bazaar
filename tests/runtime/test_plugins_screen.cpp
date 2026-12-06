@@ -6,6 +6,7 @@
 #include "CivHostPath.h"
 #include "CivHostReport.h"
 #include "CivHostSetup.h"
+#include "CivHostText.h"
 
 #include <stdio.h>
 
@@ -374,6 +375,97 @@ namespace
 			"the placed plugins' chosen settings go to the game with each plugin's key");
 	}
 
+	void TestGameOrder()
+	{
+		std::vector<CivPluginRecord> plugins(3);
+		plugins[0].key = Key("a");
+		plugins[0].status = CIV_PLUGIN_LOADED;
+		plugins[0].settings.push_back(NumberSetting("SPEED", 20));
+		plugins[0].settings.push_back(OnOffSetting("FAST", true));
+		plugins[0].settings.push_back(ChoiceSetting("STYLE", "CALM", "BOLD"));
+		plugins[0].settings[0].value = 35;
+		plugins[0].settings[1].value = 0;
+		plugins[0].settings[2].value = 1;
+		plugins[1].key = Key("declined");
+		plugins[1].status = CIV_PLUGIN_ENTRY_DECLINED;
+		plugins[2].key = Key("b");
+		plugins[2].status = CIV_PLUGIN_LOADED;
+		CivKeyPairs useBoth;
+		useBoth.push_back(CivKeyPair(Key("a"), Key("b")));
+		useBoth.push_back(CivKeyPair(Key("b"), Key("declined")));
+		const std::vector<CivOrderEntry> game = CivGameOrder(plugins, useBoth);
+		Check(game.size() == 2 && game[0].key == Key("a") && game[1].key == Key("b") && !game[0].skip && !game[1].skip,
+			"a save keeps the running plugins in load order, and no plugin that does not run");
+		if (game.size() != 2)
+			return;
+		const std::vector<CivOrderSetting>& values = game[0].settings;
+		Check(values.size() == 3 && values[0].value == "35" && values[1].value == "off" && values[2].value == "BOLD" && game[1].settings.empty(),
+			"a save keeps every setting of a running plugin with its value in the game: on or off, digits, or a choice's name");
+		Check(game[0].useBothWith == std::vector<std::string>(1, Key("b")) && game[1].useBothWith.empty(),
+			"a save keeps the choice to use two running plugins together, and drops one with a plugin that does not run");
+		Check(CivFormatOrder(CivParseOrder(CivFormatOrder(game))) == CivFormatOrder(game), "the game's plugins read back from a save as they were written");
+
+		std::vector<CivOrderEntry> player;
+		player.push_back(Entry("b", true));
+		player.push_back(Entry("gone", false));
+		std::vector<CivFoundPlugin> found;
+		found.push_back(Found("new", "Toy New"));
+		found.push_back(Found("b", "Toy B"));
+		found.push_back(Found("a", "Toy A"));
+		const std::vector<CivPlacedPlugin> placed = CivSkipOutsideGame(CivPlacePlugins(found, CivKeepUnlisted(game, player)), game);
+		Check(placed.size() == 3 && placed[0].choice.key == Key("a") && placed[1].choice.key == Key("b") && placed[2].choice.key == Key("new"),
+			"loading a save places its plugins in the save's order, before the plugins it does not list");
+		Check(placed.size() == 3 && !placed[0].choice.skip && !placed[1].choice.skip && placed[2].choice.skip,
+			"loading a save loads its plugins, even one that the player skipped since, and skips a plugin installed since");
+		Check(placed.size() == 3 && CivChoicesOf(placed).size() == 3 && CivChoicesOf(placed)[0].settings.size() == 3 && CivChoicesOf(placed)[2].skip,
+			"the choices of the placed plugins carry the save's settings and the skips");
+
+		std::vector<CivOrderEntry> saved;
+		saved.push_back(Entry("b", false));
+		saved[0].useBothWith.push_back(Key("new"));
+		saved.push_back(Entry("gone", false));
+		saved[1].settings.push_back(Chosen("SPEED", "9"));
+		const std::vector<CivOrderEntry> after = CivOrderAfterLoad(placed, saved, plugins);
+		Check(after.size() == 4 && after[0].key == Key("a") && after[0].settings.size() == 3 && after[2].key == Key("new") && after[2].skip
+				&& after[3].key == Key("gone") && after[3].settings.size() == 1,
+			"after a load, the order holds the save's plugins with the save's values, then the plugins the save "
+			"does not list, skipped, and keeps a plugin whose mod is off with its values");
+		Check(after.size() == 4 && after[1].useBothWith.size() == 1 && after[1].useBothWith[0] == Key("new"),
+			"after a load, the order keeps the player's choice to use a plugin of the save together with one the save does not list");
+
+		std::vector<std::string> before;
+		before.push_back("Toy A");
+		before.push_back("Toy C");
+		std::vector<std::string> now;
+		now.push_back("Toy A");
+		now.push_back("Toy B");
+		const std::string changed = CivPluginsChangedText(before, now);
+		Check(changed.find("This game uses Toy A and Toy B. Toy C is skipped now.") != std::string::npos
+				&& CivPluginsChangedText(now, std::vector<std::string>()).find("This game uses no plugins. Toy A and Toy B are skipped now.") != std::string::npos,
+			"the notice after a load names the plugins that the game uses and those that ran before and are skipped now");
+
+		Check(CivNotRunningInGame(game, plugins, placed).empty(), "no plugin is named when every plugin of the game runs");
+		std::vector<CivOrderEntry> lacking = game;
+		lacking.push_back(Entry("declined", false));
+		lacking.push_back(Entry("gone", false));
+		found.push_back(Found("declined", "Toy Declined"));
+		const std::vector<std::string> missing = CivNotRunningInGame(lacking, plugins, CivPlacePlugins(found, lacking));
+		Check(missing.size() == 2 && missing[0] == "Toy Declined" && missing[1] == "gone",
+			"the game's plugins that do not run are named as their descriptions name them, or by plugin ID when no active mod has them");
+	}
+
+	void TestNameList()
+	{
+		std::vector<std::string> names;
+		const std::string none = CivNameList(names);
+		names.push_back("A");
+		const std::string one = CivNameList(names);
+		names.push_back("B");
+		const std::string two = CivNameList(names);
+		names.push_back("C");
+		Check(none.empty() && one == "A" && two == "A and B" && CivNameList(names) == "A, B and C", "names are joined as in a sentence");
+	}
+
 	void TestNotes()
 	{
 		const std::vector<CivPluginReportRow> plugins(1);
@@ -393,14 +485,15 @@ namespace
 			"new notices of one kind replace the waiting ones of that kind and leave the others");
 		Check(!CivNoticesWaiting(), "taking the notices empties the queue");
 
-		CivQueueStoppedPopup("Toy B");
+		CivQueueReturnPopup("Toy B stopped working, so you will now be returned to the main menu.", "Toy B stopped working.");
 		CivReplaceNotices("Plugin not loaded", std::vector<std::string>());
 		const std::vector<CivNotice> popups = CivTakeNotices();
-		Check(popups.size() == 1 && popups[0].stoppedPlugin == "Toy B",
-			"a pop-up waits with the notices, marked as one, and replacing notices leaves it");
-		CivQueueStoppedPopup("Toy C");
+		Check(popups.size() == 1 && popups[0].message == "Toy B stopped working, so you will now be returned to the main menu."
+				&& popups[0].fallback == "Toy B stopped working.",
+			"a pop-up waits with the notices, with its text for the game's own pop-up, and replacing notices leaves it");
+		CivQueueReturnPopup("Toy C stopped working, so you will now be returned to the main menu.", "Toy C stopped working.");
 		CivQueueNotice("Plugin problem", "kept");
-		CivDropStoppedPopups();
+		CivDropReturnPopups();
 		const std::vector<CivNotice> afterDrop = CivTakeNotices();
 		Check(afterDrop.size() == 1 && afterDrop[0].message == "kept", "the main menu drops waiting pop-ups and keeps the notices");
 
@@ -431,6 +524,8 @@ void TestOrder()
 	TestOrderRows();
 	TestUseBoth();
 	TestOrderSettings();
+	TestGameOrder();
+	TestNameList();
 	TestNotes();
 }
 

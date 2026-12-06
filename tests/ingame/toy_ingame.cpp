@@ -385,6 +385,31 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	return true;
 }
 
+#elif defined(TOY_DECLINE)
+
+// The process keeps its environment while the game unloads and loads the DLLs, so a later load in the same run sees it.
+static const char* const kTurnEnded = "BAZAAR_TOY_DECLINE_TURN_ENDED";
+
+static void AfterDoTurn(const CivHookCall&, CvPlayer* self)
+{
+	if (self->isHuman())
+		SetEnvironmentVariableA(kTurnEnded, "1");
+}
+
+TOY_DESCRIPTION("Toy Decline");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	if (GetEnvironmentVariableA(kTurnEnded, NULL, 0) != 0)
+	{
+		Log("declined: a turn ended earlier in this run of the game");
+		return false;
+	}
+	LogRegistered(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn), "after CvPlayer::doTurn");
+	return true;
+}
+
 #else
 #error Define one TOY_* variant.
 #endif

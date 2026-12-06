@@ -46,6 +46,19 @@ std::vector<CivOrderEntry> CivKeepUnlisted(const std::vector<CivOrderEntry>& ord
 // that does not run keeps every value.
 std::vector<CivOrderEntry> CivWithoutStartingValues(const std::vector<CivOrderEntry>& order, const std::vector<CivPluginRecord>& plugins);
 CivChosenSettings CivChosenFrom(const std::vector<CivPlacedPlugin>& placed);
+// The running plugins in load order with their settings' values and use-both choices, as a save keeps them.
+std::vector<CivOrderEntry> CivGameOrder(const std::vector<CivPluginRecord>& plugins, const CivKeyPairs& useBoth);
+// A plugin installed after a game started is not part of that game, so every placed plugin that the game does not list
+// is skipped.
+std::vector<CivPlacedPlugin> CivSkipOutsideGame(const std::vector<CivPlacedPlugin>& placed, const std::vector<CivOrderEntry>& game);
+// Named as their descriptions name them, or by plugin ID when no active mod has them.
+std::vector<std::string> CivNotRunningInGame(const std::vector<CivOrderEntry>& game, const std::vector<CivPluginRecord>& plugins,
+	const std::vector<CivPlacedPlugin>& placed);
+std::vector<CivOrderEntry> CivChoicesOf(const std::vector<CivPlacedPlugin>& placed);
+// The player's use-both choices stay, even those that the save lacks, which change nothing in this game.
+std::vector<CivOrderEntry> CivOrderAfterLoad(const std::vector<CivPlacedPlugin>& placed, const std::vector<CivOrderEntry>& saved,
+	const std::vector<CivPluginRecord>& plugins);
+std::string CivPluginsChangedText(const std::vector<std::string>& ranBefore, const std::vector<std::string>& running);
 std::string CivFormatOrder(const std::vector<CivOrderEntry>& order);
 // Lines it does not recognise are ignored.
 std::vector<CivOrderEntry> CivParseOrder(const std::string& text);

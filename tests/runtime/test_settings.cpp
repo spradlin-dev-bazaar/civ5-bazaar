@@ -2,6 +2,7 @@
 #include "harness.h"
 #include "fake_engine.h"
 #include "CivHostHookList.h"
+#include "CivHostOrder.h"
 #include "CivHostSettings.h"
 
 #include <algorithm>
@@ -66,9 +67,10 @@ namespace
 	std::string GameSettingsText()
 	{
 		std::string text;
-		const CivChosenSettings game = CivHostGameSettings();
+		const std::vector<CivOrderEntry> game = CivGameOrder(CivHostPlugins(), CivKeyPairs());
 		for (size_t i = 0; i < game.size(); ++i)
-			text += (i ? " " : "") + game[i].name + "=" + game[i].value;
+			for (size_t j = 0; j < game[i].settings.size(); ++j)
+				text += (text.empty() ? "" : " ") + game[i].settings[j].name + "=" + game[i].settings[j].value;
 		return text;
 	}
 }
@@ -96,9 +98,8 @@ void TestSettingValues()
 			&& row.settings[2].info.minValue == -2 && row.settings[2].info.maxValue == 10 && row.settings[3].info.choices.size() == 3
 			&& row.settings[3].info.choices[0].name == "SLOW" && row.settings[3].info.choices[0].label == "Slow" && row.settings[3].value == 1,
 		"the Plugins screen's row gives the plugin's settings in the order of its description, with their kinds, ranges, choices, help and values");
-	Check(GameSettingsText() == "BIG=on SMALL=off STRENGTH=3 PACE=NORMAL TAKER=on TWIN_A=off TWIN_B=off"
-			&& CivHostGameSettings()[0].key == CivPluginKey("", "Toy Settings"),
-		"the game's settings give every setting of the running plugin by its plugin's key, on or off, in digits, or by its choice's name");
+	Check(GameSettingsText() == "BIG=on SMALL=off STRENGTH=3 PACE=NORMAL TAKER=on TWIN_A=off TWIN_B=off",
+		"a save keeps every setting of the running plugin, on or off, in digits, or by its choice's name");
 
 	CivChosenSettings chosen;
 	chosen.push_back(Chosen("BIG", "off"));

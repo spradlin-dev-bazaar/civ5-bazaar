@@ -38,3 +38,11 @@ bool CivParseInt(const std::string& text, int* value)
 	*value = (int)n;
 	return true;
 }
+
+std::string CivNameList(const std::vector<std::string>& names)
+{
+	std::string list;
+	for (size_t i = 0; i < names.size(); ++i)
+		list += (i == 0 ? "" : i + 1 == names.size() ? " and " : ", ") + names[i];
+	return list;
+}

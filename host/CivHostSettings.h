@@ -17,8 +17,6 @@ int CivSettingsOnOffIndex(int plugin, const char* name);
 // Switches the setting off for this game, saying why on the Plugins screen and in the log. A setting that Bazaar switched
 // off already takes the new reason; one chosen off is left as it is.
 void CivSettingsSwitchOff(int plugin, int setting, const std::string& reason);
-// The value of every setting of every running plugin, in load order, as a save keeps them.
-CivChosenSettings CivHostGameSettings();
 const CivPluginRecord* CivSettingsRunningPlugin(const std::string& modId, const std::string& pluginId);
 const CivPluginSetting* CivSettingNamed(const CivPluginRecord& plugin, const std::string& name);
 // GetSetting and IsRunning in CivHostInfo.

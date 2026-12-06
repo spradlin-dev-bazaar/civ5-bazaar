@@ -118,21 +118,3 @@ bool CivSettingsIsRunning(int plugin, const char* modId, const char* pluginId)
 		return false;
 	return CivSettingsRunningPlugin(modId && *modId ? modId : CivHostRecord(plugin).modId, pluginId) != 0;
 }
-
-CivChosenSettings CivHostGameSettings()
-{
-	CivChosenSettings settings;
-	const std::vector<CivPluginRecord>& plugins = CivHostPlugins();
-	for (size_t i = 0; i < plugins.size(); ++i)
-	{
-		if (!CivHostRunning(plugins[i]))
-			continue;
-		for (size_t j = 0; j < plugins[i].settings.size(); ++j)
-		{
-			const CivPluginSetting& s = plugins[i].settings[j];
-			const CivChosenSetting game = {CivPluginKey(plugins[i].modId, plugins[i].pluginId), s.info.name, CivSettingText(s.info, s.value)};
-			settings.push_back(game);
-		}
-	}
-	return settings;
-}

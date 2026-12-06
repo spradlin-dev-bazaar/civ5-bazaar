@@ -17,7 +17,13 @@ void CivHostOnNewGame();
 #define CIV_HOST_SAVE_VERSION 2
 void CivHostOnWriteSave(FDataStream& stream);
 void CivHostOnReadSave(FDataStream& stream, unsigned int version);
-// False from a plugin's crash until the player is back at the main menu, so the game saves nothing it may have damaged.
+// The version of CvPreGame's archive from which Bazaar's list of the game's plugins follows the save's setup part, which
+// the game reads before the game's data, so that the save's plugins run before any of that is read.
+#define CIV_HOST_GAME_PLUGINS_VERSION 7
+void CivHostOnWriteGamePlugins(FDataStream& stream);
+void CivHostOnReadGamePlugins(FDataStream& stream, unsigned int version);
+// False from a plugin's crash, or from loading a save that uses a plugin that did not load, until the player is back at
+// the main menu, so the game saves neither a game that may be damaged nor one without a plugin's data.
 bool CivHostSavingAllowed();
 void CivHostOnPlayerReset(int player);
 // Front-end Lua has no other way into the DLL, so the Plugins screen, and the handler Bazaar sets up to run after Next, call

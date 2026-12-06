@@ -2,6 +2,7 @@
 #include "CvNotifications.h"
 
 #include "CivHostCalls.h"
+#include "CivHostConflicts.h"
 #include "CivHostDepends.h"
 #include "CivHostEngine.h"
 #include "CivHostLock.h"
@@ -15,6 +16,7 @@
 #include "CivHostSaves.h"
 #include "CivHostSettings.h"
 #include "CivHostSetup.h"
+#include "CivHostText.h"
 #include "CivHostValues.h"
 
 #include <stdio.h>
@@ -62,34 +64,46 @@ namespace
 		}
 	}
 
+	// Bazaar's own pop-up, ingame/BazaarStopped.lua, returns the player to the main menu when closed. The game's text
+	// pop-up, for when that one did not load, only closes, so its text asks the player to go there.
+	const size_t kFallbackRoom = sizeof(((CvPopupInfo*)0)->szText) - 1;
+
 	void OnFault(int, const char* name, bool shuttingDown, unsigned int)
 	{
 		if (shuttingDown)
+		{
 			CivQueueNotice("Plugin disabled", std::string(name) + " stopped working while shutting down, so it stays off until you restart Civilization V. Details are in Logs\\Bazaar.log.");
-		else
-			CivQueueStoppedPopup(name);
+			return;
+		}
+		const std::string rest = " stopped working.[NEWLINE][NEWLINE]The game may now be damaged, so do not save it. Go back to the main menu, then load your most recent save or autosave to play on.[NEWLINE][NEWLINE]Details are in Logs\\Bazaar.log.";
+		CivQueueReturnPopup(std::string(name) + " stopped working, so you will now be returned to the main menu.[NEWLINE][NEWLINE]The game may now be damaged, so it will not be saved. To play on, load your most recent save or autosave.[NEWLINE][NEWLINE]Details are in Logs\\Bazaar.log.",
+			CivShortened(name, kFallbackRoom - rest.size()) + rest);
 	}
 
-	// Bazaar's own pop-up, ingame/BazaarStopped.lua, returns the player to the main menu when closed. The game's text
-	// pop-up, for when that one did not load, only closes, so its text asks the player to go there.
-	void ShowStoppedPopup(const std::string& pluginName)
+	void QueueMissingPopup(const std::vector<std::string>& names)
 	{
-		const std::string text = pluginName + " stopped working, so you will now be returned to the main menu.[NEWLINE][NEWLINE]The game may now be damaged, so it will not be saved. To play on, load your most recent save or autosave.[NEWLINE][NEWLINE]Details are in Logs\\Bazaar.log.";
+		const std::string list = CivNameList(names);
+		const std::string start = "This saved game uses ";
+		const std::string rest = ", which did not load.[NEWLINE][NEWLINE]Do not save the game, because a game loaded from a save made now would run without the plugins that did not load. Go back to the main menu instead.[NEWLINE][NEWLINE]Details are in Logs\\Bazaar.log.";
+		CivQueueReturnPopup(start + list + ", which did not load, so you will now be returned to the main menu.[NEWLINE][NEWLINE]Details are in Logs\\Bazaar.log.",
+			start + CivShortened(list, kFallbackRoom - start.size() - rest.size()) + rest);
+	}
+
+	void ShowReturnPopup(const CivNotice& popup)
+	{
 		bool handled = false;
 		if (ICvEngineScriptSystem1* scripts = gDLL->GetScriptSystem())
 		{
 			CvLuaArgsHandle args;
-			args->Push(text.c_str(), text.size());
+			args->Push(popup.message.c_str(), popup.message.size());
 			LuaSupport::CallTestAny(scripts, "BazaarPluginStopped", args.get(), handled);
 		}
 		if (handled)
 			return;
-		const std::string rest = " stopped working.[NEWLINE][NEWLINE]The game may now be damaged, so do not save it. Go back to the main menu, then load your most recent save or autosave to play on.[NEWLINE][NEWLINE]Details are in Logs\\Bazaar.log.";
 		// The game's TextPopup.lua takes Data1 as the width to wrap the text at.
-		CvPopupInfo popup(BUTTONPOPUP_TEXT, 500);
-		const std::string fallback = CivShortened(pluginName, sizeof(popup.szText) - 1 - rest.size()) + rest;
-		strncpy_s(popup.szText, sizeof(popup.szText), fallback.c_str(), _TRUNCATE);
-		GC.GetEngineUserInterface()->AddPopup(popup);
+		CvPopupInfo info(BUTTONPOPUP_TEXT, 500);
+		strncpy_s(info.szText, sizeof(info.szText), popup.fallback.c_str(), _TRUNCATE);
+		GC.GetEngineUserInterface()->AddPopup(info);
 	}
 
 	const char* const kPluginProblem = "Plugin problem";
@@ -101,24 +115,34 @@ namespace
 	const char* const kSavedAfterCrash = "This game was saved after a plugin stopped working, so it may be damaged. An earlier save is safer.";
 	const char* const kSaveOverWarning = " If you save over this game, that data is lost for good; save in a new slot to keep the old save as it is.";
 
-	// A damaged length must not crash the load, and the game's stream throws when it runs out. A part not read in full
-	// comes back empty, which counts as damaged; it is the last thing in a save, so nothing after it goes unread.
-	std::string ReadSavePart(FDataStream& stream)
+	void WriteSavePart(FDataStream& stream, const std::string& part)
 	{
-		std::string part;
+		stream << (uint)part.size();
+		stream.WriteIt((uint)part.size(), part.data());
+	}
+
+	// A damaged length must not crash the load, and the game's stream throws when it runs out. False, with the part empty,
+	// when it was not read in full.
+	bool ReadSavePart(FDataStream& stream, std::string* part)
+	{
+		part->clear();
 		try
 		{
 			uint size = 0;
 			stream >> size;
-			part.resize(size);
-			if (size && stream.ReadIt(size, &part[0]) != size)
-				return std::string();
+			part->resize(size);
+			if (size && stream.ReadIt(size, &(*part)[0]) != size)
+			{
+				part->clear();
+				return false;
+			}
 		}
 		catch (...)
 		{
-			return std::string();
+			part->clear();
+			return false;
 		}
-		return part;
+		return true;
 	}
 
 	std::string Lines(const std::vector<std::string>& lines)
@@ -374,9 +398,8 @@ namespace
 		CivReplaceNotices(kPluginProblem, lines);
 	}
 
-	// False when the plugins were left as they were; the Plugins screen's report says why. A warning, if any, heads the
-	// report.
-	bool UseListedPlugins(const std::vector<CivOrderEntry>& wanted, const char* warning)
+	// False, with the Plugins screen's report saying why, when Bazaar cannot read the game's list of mods.
+	bool PlaceListedPlugins(const std::vector<CivOrderEntry>& wanted, const char* warning, std::vector<CivPlacedPlugin>* placed)
 	{
 		CivHostSetLogSink(&LogLine);
 		CivHostSetFaultSink(&OnFault);
@@ -390,8 +413,14 @@ namespace
 			WritePluginReport(CivWithNote(kModsUnreadable, CivWithNote(warning, CivHostReportRows())));
 			return false;
 		}
-		const std::vector<CivPlacedPlugin> placed = CivSortByDependencies(CivPlacePlugins(CivFindPlugins(mods), wanted));
+		*placed = CivSortByDependencies(CivPlacePlugins(CivFindPlugins(mods), wanted));
+		return true;
+	}
 
+	// False when the plugins were left as they were; the Plugins screen's report says why. A warning, if any, heads the
+	// report.
+	bool UsePlacedPlugins(const std::vector<CivPlacedPlugin>& placed, const char* warning)
+	{
 		const CivPluginListResult result = CivHostSetPlugins(CivPluginsToLoad(placed), CivUseBothPairs(placed), CivChosenFrom(placed));
 		if (result == CIV_PLUGINS_BUSY)
 		{
@@ -404,6 +433,64 @@ namespace
 		if (result == CIV_PLUGINS_CHANGED)
 			NotifyPluginProblems();
 		return true;
+	}
+
+	bool UseListedPlugins(const std::vector<CivOrderEntry>& wanted, const char* warning)
+	{
+		std::vector<CivPlacedPlugin> placed;
+		return PlaceListedPlugins(wanted, warning, &placed) && UsePlacedPlugins(placed, warning);
+	}
+
+	bool s_gameLacksPlugins = false;
+
+	std::vector<std::string> RunningNames()
+	{
+		std::vector<std::string> names;
+		const std::vector<CivPluginRecord>& plugins = CivHostPlugins();
+		for (size_t i = 0; i < plugins.size(); ++i)
+			if (CivHostRunning(plugins[i]))
+				names.push_back(plugins[i].name);
+		return names;
+	}
+
+	std::string GamePluginsText()
+	{
+		return CivFormatOrder(CivGameOrder(CivHostPlugins(), CivConflictsUseBoth()));
+	}
+
+	// The save's plugins run with its settings, whatever the player skipped or chose since, and every other plugin is
+	// skipped. The player's list then matches the save, so that a new game uses it too.
+	void UseGamePlugins(const std::string& part)
+	{
+		LogLine("Using the plugins that the saved game lists.");
+		const std::vector<CivOrderEntry> game = CivParseOrder(part);
+		const std::vector<CivOrderEntry> saved = SavedOrder();
+		const std::string before = GamePluginsText();
+		const std::vector<std::string> ranBefore = RunningNames();
+		std::vector<CivPlacedPlugin> placed;
+		bool switched = PlaceListedPlugins(CivKeepUnlisted(game, saved), NULL, &placed);
+		if (switched)
+		{
+			placed = CivSkipOutsideGame(placed, game);
+			switched = UsePlacedPlugins(placed, NULL);
+		}
+		const std::vector<std::string> missing = CivNotRunningInGame(game, CivHostPlugins(), placed);
+		if (!missing.empty())
+		{
+			s_gameLacksPlugins = true;
+			LogLine(("This saved game uses " + CivNameList(missing) + ", which did not load, so Bazaar's pop-up sends the player back to the main menu, and the game is not saved.").c_str());
+			QueueMissingPopup(missing);
+			return;
+		}
+		if (!switched)
+			return;
+		if (!SaveOrder(CivOrderAfterLoad(placed, saved, CivHostPlugins())))
+		{
+			CivQueueNotice(kPluginProblem, kNotSaved);
+			return;
+		}
+		if (GamePluginsText() != before)
+			CivQueueNotice("Plugin list changed", CivPluginsChangedText(ranBefore, RunningNames()));
 	}
 
 	// Raw access only, so no metamethod runs: a Lua error would jump past the destructors of this file's locals.
@@ -831,25 +918,40 @@ void CivHostOnGameUpdate()
 		return;
 	// A plugin's notification hook can crash here, and the crash's own notice must not move the strings being sent.
 	const std::vector<CivNotice> sending = CivTakeNotices();
-	bool stopShown = false;
+	bool popupShown = false;
 	for (size_t i = 0; i < sending.size(); ++i)
 	{
-		if (!sending[i].stoppedPlugin.empty())
+		if (!sending[i].fallback.empty())
 		{
-			if (!stopShown)
-				ShowStoppedPopup(sending[i].stoppedPlugin);
-			stopShown = true;
+			if (!popupShown)
+				ShowReturnPopup(sending[i]);
+			popupShown = true;
 		}
 		else
 			notifications->Add(NOTIFICATION_GENERIC, sending[i].message.c_str(), sending[i].summary.c_str(), -1, -1, -1);
 	}
 }
 
+void CivHostOnWriteGamePlugins(FDataStream& stream)
+{
+	WriteSavePart(stream, GamePluginsText());
+}
+
+void CivHostOnReadGamePlugins(FDataStream& stream, unsigned int version)
+{
+	s_gameLacksPlugins = false;
+	if (version < CIV_HOST_GAME_PLUGINS_VERSION)
+		return;
+	std::string part;
+	if (ReadSavePart(stream, &part))
+		UseGamePlugins(part);
+	else
+		LogLine("Could not read the saved game's list of plugins, so the plugins were left as they were.");
+}
+
 void CivHostOnWriteSave(FDataStream& stream)
 {
-	const std::string part = CivHostSavePart();
-	stream << (uint)part.size();
-	stream.WriteIt((uint)part.size(), part.data());
+	WriteSavePart(stream, CivHostSavePart());
 }
 
 void CivHostOnReadSave(FDataStream& stream, unsigned int version)
@@ -859,7 +961,10 @@ void CivHostOnReadSave(FDataStream& stream, unsigned int version)
 		CivHostLoadPart(NULL);
 		return;
 	}
-	const std::string part = ReadSavePart(stream);
+	// A part not read in full comes back empty, which counts as damaged; it is the last thing in a save, so nothing after
+	// it goes unread.
+	std::string part;
+	ReadSavePart(stream, &part);
 	bool savedAfterCrash = false;
 	const std::string problem = CivHostLoadPart(&part, &savedAfterCrash);
 	if (savedAfterCrash)
@@ -872,7 +977,7 @@ void CivHostOnReadSave(FDataStream& stream, unsigned int version)
 
 bool CivHostSavingAllowed()
 {
-	return !CivHostGameMayBeDamaged();
+	return !CivHostGameMayBeDamaged() && !s_gameLacksPlugins;
 }
 
 void CivHostOnNewGame()
@@ -891,6 +996,7 @@ void CivHostOnEngineShutdown()
 	if (!CivHostUnloadPlugins())
 		LogLine("Plugins were not unloaded because one of them was still running.");
 	CivHostForgetGameDamage();
-	CivDropStoppedPopups();
+	s_gameLacksPlugins = false;
+	CivDropReturnPopups();
 	CivForgetNamedNotices();
 }

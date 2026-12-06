@@ -4,6 +4,8 @@
 #include "CivHostSettings.h"
 #include "CivHostText.h"
 
+#include <algorithm>
+
 namespace
 {
 	const char* const kLoad = "load";
@@ -81,6 +83,22 @@ namespace
 			if (CivSameText((*order)[i].key, key))
 				return &(*order)[i];
 		return 0;
+	}
+
+	bool HasKey(const std::vector<std::string>& keys, const std::string& key)
+	{
+		for (size_t i = 0; i < keys.size(); ++i)
+			if (CivSameText(keys[i], key))
+				return true;
+		return false;
+	}
+
+	bool Lists(const std::vector<CivOrderEntry>& order, const std::string& key)
+	{
+		for (size_t i = 0; i < order.size(); ++i)
+			if (CivSameText(order[i].key, key))
+				return true;
+		return false;
 	}
 
 	const CivPluginRecord* RunningRecord(const std::vector<CivPluginRecord>& plugins, const std::string& key)
@@ -196,6 +214,93 @@ CivChosenSettings CivChosenFrom(const std::vector<CivPlacedPlugin>& placed)
 		}
 	}
 	return chosen;
+}
+
+std::vector<CivOrderEntry> CivGameOrder(const std::vector<CivPluginRecord>& plugins, const CivKeyPairs& useBoth)
+{
+	std::vector<CivOrderEntry> order;
+	for (size_t i = 0; i < plugins.size(); ++i)
+	{
+		if (!CivHostRunning(plugins[i]))
+			continue;
+		CivOrderEntry entry;
+		entry.key = plugins[i].key;
+		for (size_t j = 0; j < plugins[i].settings.size(); ++j)
+		{
+			const CivSettingInfo& info = plugins[i].settings[j].info;
+			const CivOrderSetting setting = {info.name, CivSettingText(info, plugins[i].settings[j].value)};
+			entry.settings.push_back(setting);
+		}
+		order.push_back(entry);
+	}
+	for (size_t i = 0; i < useBoth.size(); ++i)
+	{
+		CivOrderEntry* first = EntryOf(&order, useBoth[i].first);
+		if (first && Lists(order, useBoth[i].second))
+			first->useBothWith.push_back(useBoth[i].second);
+	}
+	return order;
+}
+
+std::vector<CivPlacedPlugin> CivSkipOutsideGame(const std::vector<CivPlacedPlugin>& placed, const std::vector<CivOrderEntry>& game)
+{
+	std::vector<CivPlacedPlugin> kept = placed;
+	for (size_t i = 0; i < kept.size(); ++i)
+		if (!Lists(game, kept[i].choice.key))
+			kept[i].choice.skip = true;
+	return kept;
+}
+
+std::vector<std::string> CivNotRunningInGame(const std::vector<CivOrderEntry>& game, const std::vector<CivPluginRecord>& plugins,
+	const std::vector<CivPlacedPlugin>& placed)
+{
+	std::vector<std::string> names;
+	for (size_t i = 0; i < game.size(); ++i)
+	{
+		if (RunningRecord(plugins, game[i].key))
+			continue;
+		std::string name = game[i].key.substr(game[i].key.find('\t') + 1);
+		for (size_t j = 0; j < placed.size(); ++j)
+			if (CivSameText(placed[j].plugin.file.key, game[i].key))
+				name = placed[j].plugin.file.name;
+		names.push_back(name);
+	}
+	return names;
+}
+
+std::vector<CivOrderEntry> CivChoicesOf(const std::vector<CivPlacedPlugin>& placed)
+{
+	std::vector<CivOrderEntry> choices;
+	for (size_t i = 0; i < placed.size(); ++i)
+		choices.push_back(placed[i].choice);
+	return choices;
+}
+
+std::vector<CivOrderEntry> CivOrderAfterLoad(const std::vector<CivPlacedPlugin>& placed, const std::vector<CivOrderEntry>& saved,
+	const std::vector<CivPluginRecord>& plugins)
+{
+	std::vector<CivOrderEntry> order = CivKeepUnlisted(CivChoicesOf(placed), saved);
+	for (size_t s = 0; s < saved.size(); ++s)
+	{
+		CivOrderEntry* entry = EntryOf(&order, saved[s].key);
+		for (size_t i = 0; entry && i < saved[s].useBothWith.size(); ++i)
+			if (!HasKey(entry->useBothWith, saved[s].useBothWith[i]))
+				entry->useBothWith.push_back(saved[s].useBothWith[i]);
+	}
+	return CivWithoutStartingValues(order, plugins);
+}
+
+std::string CivPluginsChangedText(const std::vector<std::string>& ranBefore, const std::vector<std::string>& running)
+{
+	std::vector<std::string> skipped;
+	for (size_t i = 0; i < ranBefore.size(); ++i)
+		if (std::find(running.begin(), running.end(), ranBefore[i]) == running.end())
+			skipped.push_back(ranBefore[i]);
+	std::string text = "Bazaar changed your plugin list to match this saved game, so a new game uses the same plugins and settings until you "
+		"change them on the Plugins screen. This game uses " + (running.empty() ? std::string("no plugins") : CivNameList(running)) + ".";
+	if (!skipped.empty())
+		text += " " + CivNameList(skipped) + (skipped.size() == 1 ? " is" : " are") + " skipped now.";
+	return text;
 }
 
 std::string CivFormatOrder(const std::vector<CivOrderEntry>& order)

@@ -1,4 +1,5 @@
--- Shown after a plugin crashes. The game may be damaged, so the only way on is the main menu.
+-- Shown after a plugin crashes, or when a loaded save uses a plugin that did not load. The game cannot go on, so the
+-- only way on is the main menu.
 
 local leaving = false
 

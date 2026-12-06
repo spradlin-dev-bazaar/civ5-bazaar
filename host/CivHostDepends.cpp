@@ -1,6 +1,7 @@
 #include "CivHostDepends.h"
 #include "CivHostPath.h"
 #include "CivHostRuntime.h"
+#include "CivHostText.h"
 
 namespace
 {
@@ -37,14 +38,6 @@ namespace
 		return reach;
 	}
 
-	std::string NameList(const std::vector<std::string>& names)
-	{
-		std::string list;
-		for (size_t i = 0; i < names.size(); ++i)
-			list += (i == 0 ? "" : i + 1 == names.size() ? " and " : ", ") + names[i];
-		return list;
-	}
-
 	// Places a plugin's loop, or the plugin alone, after everything outside it that it depends on.
 	class Sorter
 	{
@@ -74,7 +67,7 @@ namespace
 					if (k != m)
 						others.push_back(m_placed[members[k]].plugin.file.name);
 				m_sorted.back().plugin.note = CivHostFormat("It and %s depend on one another in a loop, so each one depends on another that is not loaded yet when it loads, and none of them loads.",
-					NameList(others).c_str());
+					CivNameList(others).c_str());
 			}
 		}
 
