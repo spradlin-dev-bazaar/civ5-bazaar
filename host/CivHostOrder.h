@@ -6,6 +6,13 @@
 #include <string>
 #include <vector>
 
+struct CivOrderSetting
+{
+	std::string name;
+	// On or off, digits, or a choice's name.
+	std::string value;
+};
+
 // The player's choices for one plugin, as the Plugins screen sends them and the order file keeps them.
 struct CivOrderEntry
 {
@@ -14,6 +21,7 @@ struct CivOrderEntry
 	std::string key;
 	bool skip;
 	std::vector<std::string> useBothWith;
+	std::vector<CivOrderSetting> settings;
 };
 
 struct CivPlacedPlugin
@@ -28,8 +36,16 @@ struct CivPlacedPlugin
 std::vector<CivPlacedPlugin> CivPlacePlugins(const std::vector<CivFoundPlugin>& found, const std::vector<CivOrderEntry>& wanted);
 // The ones to load: neither skipped nor turned away by the mods' rules.
 std::vector<CivPluginFile> CivPluginsToLoad(const std::vector<CivPlacedPlugin>& placed);
-// What to save: the order, then the saved entries it leaves out, so a plugin whose mod is off keeps its place and skip.
+// What to save: the order, then the saved entries it leaves out, so a plugin whose mod is off keeps its place, skip and
+// settings. An entry in the order also keeps the saved values of the settings it gives none for, such as those of a
+// skipped plugin, whose settings the Plugins screen does not show.
 std::vector<CivOrderEntry> CivKeepUnlisted(const std::vector<CivOrderEntry>& order, const std::vector<CivOrderEntry>& saved);
+// The order without the values that a running plugin's settings would not use: a setting's starting value, so that a
+// later version of the plugin can change a starting value that the player never changed, and a value that the setting
+// cannot take. A value of a setting that the plugin does not list stays for another version of the plugin, and a plugin
+// that does not run keeps every value.
+std::vector<CivOrderEntry> CivWithoutStartingValues(const std::vector<CivOrderEntry>& order, const std::vector<CivPluginRecord>& plugins);
+CivChosenSettings CivChosenFrom(const std::vector<CivPlacedPlugin>& placed);
 std::string CivFormatOrder(const std::vector<CivOrderEntry>& order);
 // Lines it does not recognise are ignored.
 std::vector<CivOrderEntry> CivParseOrder(const std::string& text);

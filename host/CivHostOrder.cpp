@@ -1,12 +1,14 @@
 #include "CivHostOrder.h"
 #include "CivHostPath.h"
 #include "CivHostReport.h"
+#include "CivHostSettings.h"
 #include "CivHostText.h"
 
 namespace
 {
 	const char* const kLoad = "load";
 	const char* const kSkip = "skip";
+	const char* const kSetting = "setting";
 
 	bool Contains(const std::vector<std::string>& keys, const std::string& key)
 	{
@@ -50,6 +52,43 @@ namespace
 			}
 		}
 		return partners;
+	}
+
+	bool HasSetting(const std::vector<CivOrderSetting>& settings, const std::string& name)
+	{
+		for (size_t i = 0; i < settings.size(); ++i)
+			if (settings[i].name == name)
+				return true;
+		return false;
+	}
+
+	void SetValue(std::vector<CivOrderSetting>* settings, const CivOrderSetting& setting)
+	{
+		for (size_t i = 0; i < settings->size(); ++i)
+		{
+			if ((*settings)[i].name == setting.name)
+			{
+				(*settings)[i].value = setting.value;
+				return;
+			}
+		}
+		settings->push_back(setting);
+	}
+
+	CivOrderEntry* EntryOf(std::vector<CivOrderEntry>* order, const std::string& key)
+	{
+		for (size_t i = 0; i < order->size(); ++i)
+			if (CivSameText((*order)[i].key, key))
+				return &(*order)[i];
+		return 0;
+	}
+
+	const CivPluginRecord* RunningRecord(const std::vector<CivPluginRecord>& plugins, const std::string& key)
+	{
+		for (size_t i = 0; i < plugins.size(); ++i)
+			if (CivSameText(plugins[i].key, key) && CivHostRunning(plugins[i]))
+				return &plugins[i];
+		return 0;
 	}
 
 	bool TakeLoadedRow(const std::vector<CivPluginReportRow>& loaded, const std::string& key, std::vector<bool>* taken,
@@ -109,13 +148,54 @@ std::vector<CivOrderEntry> CivKeepUnlisted(const std::vector<CivOrderEntry>& ord
 	std::vector<CivOrderEntry> kept = order;
 	for (size_t s = 0; s < saved.size(); ++s)
 	{
-		bool listed = false;
-		for (size_t k = 0; k < kept.size() && !listed; ++k)
-			listed = CivSameText(kept[k].key, saved[s].key);
+		CivOrderEntry* listed = EntryOf(&kept, saved[s].key);
 		if (!listed)
+		{
 			kept.push_back(saved[s]);
+			continue;
+		}
+		for (size_t i = 0; i < saved[s].settings.size(); ++i)
+			if (!HasSetting(listed->settings, saved[s].settings[i].name))
+				listed->settings.push_back(saved[s].settings[i]);
 	}
 	return kept;
+}
+
+std::vector<CivOrderEntry> CivWithoutStartingValues(const std::vector<CivOrderEntry>& order, const std::vector<CivPluginRecord>& plugins)
+{
+	std::vector<CivOrderEntry> kept = order;
+	for (size_t e = 0; e < kept.size(); ++e)
+	{
+		const CivPluginRecord* plugin = RunningRecord(plugins, kept[e].key);
+		if (!plugin)
+			continue;
+		std::vector<CivOrderSetting> settings;
+		for (size_t i = 0; i < kept[e].settings.size(); ++i)
+		{
+			const CivOrderSetting& chosen = kept[e].settings[i];
+			const CivPluginSetting* setting = CivSettingNamed(*plugin, chosen.name);
+			int value = 0;
+			if (!setting || (CivSettingValueOf(setting->info, chosen.value, &value) && value != setting->info.defaultValue))
+				settings.push_back(chosen);
+		}
+		kept[e].settings = settings;
+	}
+	return kept;
+}
+
+CivChosenSettings CivChosenFrom(const std::vector<CivPlacedPlugin>& placed)
+{
+	CivChosenSettings chosen;
+	for (size_t i = 0; i < placed.size(); ++i)
+	{
+		const std::vector<CivOrderSetting>& settings = placed[i].choice.settings;
+		for (size_t j = 0; j < settings.size(); ++j)
+		{
+			const CivChosenSetting setting = {placed[i].plugin.file.key, settings[j].name, settings[j].value};
+			chosen.push_back(setting);
+		}
+	}
+	return chosen;
 }
 
 std::string CivFormatOrder(const std::vector<CivOrderEntry>& order)
@@ -128,6 +208,8 @@ std::string CivFormatOrder(const std::vector<CivOrderEntry>& order)
 		for (size_t j = 0; j < e.useBothWith.size(); ++j)
 			text += "\t" + KeyFields(e.useBothWith[j]);
 		text += "\r\n";
+		for (size_t j = 0; j < e.settings.size(); ++j)
+			text += std::string(kSetting) + "\t" + KeyFields(e.key) + "\t" + Field(e.settings[j].name) + "\t" + Field(e.settings[j].value) + "\r\n";
 	}
 	return text;
 }
@@ -135,6 +217,7 @@ std::string CivFormatOrder(const std::vector<CivOrderEntry>& order)
 std::vector<CivOrderEntry> CivParseOrder(const std::string& text)
 {
 	std::vector<CivOrderEntry> order;
+	std::vector<std::pair<std::string, CivOrderSetting> > settings;
 	const char* const bom = "\xEF\xBB\xBF";
 	const std::vector<std::string> lines = CivSplit(text.compare(0, 3, bom) == 0 ? text.substr(3) : text, '\n');
 	for (size_t i = 0; i < lines.size(); ++i)
@@ -143,6 +226,12 @@ std::vector<CivOrderEntry> CivParseOrder(const std::string& text)
 		if (!line.empty() && line[line.size() - 1] == '\r')
 			line.erase(line.size() - 1);
 		const std::vector<std::string> fields = CivSplit(line, '\t');
+		if (fields.size() == 5 && fields[0] == kSetting && !fields[2].empty() && !fields[3].empty())
+		{
+			const CivOrderSetting setting = {fields[3], fields[4]};
+			settings.push_back(std::make_pair(CivPluginKey(fields[1], fields[2]), setting));
+			continue;
+		}
 		if (fields.size() < 3 || fields[2].empty() || (fields[0] != kLoad && fields[0] != kSkip))
 			continue;
 		CivOrderEntry entry;
@@ -153,6 +242,9 @@ std::vector<CivOrderEntry> CivParseOrder(const std::string& text)
 				entry.useBothWith.push_back(CivPluginKey(fields[j], fields[j + 1]));
 		order.push_back(entry);
 	}
+	for (size_t i = 0; i < settings.size(); ++i)
+		if (CivOrderEntry* entry = EntryOf(&order, settings[i].first))
+			SetValue(&entry->settings, settings[i].second);
 	return order;
 }
 

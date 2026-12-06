@@ -85,28 +85,38 @@ bool CivSettingsGet(int plugin, const char* name, int* value)
 {
 	if (plugin < 0 || plugin >= (int)CivHostPlugins().size() || !value)
 		return false;
-	const std::vector<CivPluginSetting>& settings = CivHostRecord(plugin).settings;
-	for (size_t i = 0; name && i < settings.size(); ++i)
+	const CivPluginSetting* setting = name ? CivSettingNamed(CivHostRecord(plugin), name) : 0;
+	if (setting)
 	{
-		if (settings[i].info.name != name)
-			continue;
-		*value = settings[i].value;
+		*value = setting->value;
 		return true;
 	}
 	CivHostLog("Plugin %s read the setting %s, which its description does not list.", CivHostPluginName(plugin), name ? name : "");
 	return false;
 }
 
+const CivPluginRecord* CivSettingsRunningPlugin(const std::string& modId, const std::string& pluginId)
+{
+	const std::vector<CivPluginRecord>& plugins = CivHostPlugins();
+	for (size_t i = 0; i < plugins.size(); ++i)
+		if (CivSameSaveKey(plugins[i], modId, pluginId) && CivHostRunning(plugins[i]))
+			return &plugins[i];
+	return 0;
+}
+
+const CivPluginSetting* CivSettingNamed(const CivPluginRecord& plugin, const std::string& name)
+{
+	for (size_t i = 0; i < plugin.settings.size(); ++i)
+		if (plugin.settings[i].info.name == name)
+			return &plugin.settings[i];
+	return 0;
+}
+
 bool CivSettingsIsRunning(int plugin, const char* modId, const char* pluginId)
 {
 	if (plugin < 0 || plugin >= (int)CivHostPlugins().size() || !pluginId)
 		return false;
-	const std::string mod = modId && *modId ? modId : CivHostRecord(plugin).modId;
-	const std::vector<CivPluginRecord>& plugins = CivHostPlugins();
-	for (size_t i = 0; i < plugins.size(); ++i)
-		if (CivSameSaveKey(plugins[i], mod, pluginId) && CivHostRunning(plugins[i]))
-			return true;
-	return false;
+	return CivSettingsRunningPlugin(modId && *modId ? modId : CivHostRecord(plugin).modId, pluginId) != 0;
 }
 
 CivChosenSettings CivHostGameSettings()

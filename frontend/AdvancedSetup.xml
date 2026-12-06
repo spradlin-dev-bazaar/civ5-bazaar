@@ -14,9 +14,26 @@
         <Button ID="DownButton" Anchor="R,C" Offset="4,0" Style="ScrollBarDown" />
       </Box>
       <Label ID="Status" Anchor="L,T" Offset="40,0" WrapWidth="760" LeadingOffset="-5" Font="TwCenMT18" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" />
+      <Stack ID="SettingStack" Anchor="L,T" Offset="40,0" StackGrowth="Bottom" Padding="2" />
       <Box ID="UseBothRow" Anchor="L,T" Size="800,30" Color="White.0" Hidden="1">
         <CheckBox ID="UseBothBox" ButtonTexture="assets/UI/Art/Controls/CheckBox2TheBox.dds" Anchor="L,C" Offset="40,0" TextAnchorSide="Right" TextOffset="40,0" Font="TwCenMT18" String="Use both anyway" IsChecked="0" ConsumeMouse="1" />
       </Box>
+    </Stack>
+  </Instance>
+
+  <Instance Name="SettingInstance">
+    <Stack ID="Root" Anchor="L,T" StackGrowth="Bottom" Padding="0">
+      <Box Anchor="L,T" Size="760,30" Color="White.0">
+        <CheckBox ID="OnOffBox" ButtonTexture="assets/UI/Art/Controls/CheckBox2TheBox.dds" Anchor="L,C" TextAnchorSide="Right" TextOffset="40,0" Font="TwCenMT18" IsChecked="0" ConsumeMouse="1" />
+        <Label ID="SettingName" Anchor="L,C" TruncateWidth="440" Font="TwCenMT18" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" />
+        <Box ID="NumberBox" Anchor="L,C" Offset="460,0" Size="122,24" Color="255,255,200,255">
+          <Box Anchor="C,C" Size="120,22" Color="0,0,0,255">
+            <EditBox ID="NumberEdit" Anchor="L,C" Offset="4,0" Size="112,18" Font="TwCenMT18" MaxLength="11" CallOnChar="1" />
+          </Box>
+        </Box>
+        <PullDown ID="ChoicePull" Style="GenericPullDown" Anchor="L,C" Offset="460,0" Size="290,27" ScrollThreshold="300" SpaceForScroll="0" />
+      </Box>
+      <Label ID="SwitchedOff" Anchor="L,T" WrapWidth="740" LeadingOffset="-5" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" />
     </Stack>
   </Instance>
 

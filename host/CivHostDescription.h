@@ -59,3 +59,5 @@ struct CivPluginDescription
 bool CivReadDescription(const std::string& text, const std::string& ownModId, CivPluginDescription* description, std::string* problem);
 
 const CivSettingInfo* CivFindSetting(const std::vector<CivSettingInfo>& settings, const std::string& name);
+// The kind as a description names it. The Plugins screen tells the kinds apart by these names.
+const char* CivSettingKindName(CivSettingKind kind);

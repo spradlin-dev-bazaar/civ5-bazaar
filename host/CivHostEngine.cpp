@@ -13,6 +13,7 @@
 #include "CivHostRegister.h"
 #include "CivHostRuntime.h"
 #include "CivHostSaves.h"
+#include "CivHostSettings.h"
 #include "CivHostSetup.h"
 #include "CivHostValues.h"
 
@@ -157,16 +158,67 @@ namespace
 		return DB.Execute(count, "SELECT COUNT(*) FROM BazaarPlugins") && count.Step() && count.GetInt(0) == (int)rows.size();
 	}
 
+	// Value is the player's choice even when Bazaar switched the setting off, so that the screen sends back the choice and
+	// not the switch.
+	bool InsertSettingRows(const std::vector<CivPluginReportRow>& rows)
+	{
+		Database::Results setting;
+		Database::Results choice;
+		if (!DB.Execute("DROP TABLE IF EXISTS BazaarPluginSettings") || !DB.Execute("DROP TABLE IF EXISTS BazaarPluginChoices")
+			|| !DB.Execute("CREATE TABLE BazaarPluginSettings (PluginKey TEXT, Position INTEGER, Name TEXT, Kind TEXT, Label TEXT, Help TEXT, Value TEXT, Lowest INTEGER, Highest INTEGER, SwitchedOff TEXT)")
+			|| !DB.Execute("CREATE TABLE BazaarPluginChoices (PluginKey TEXT, Setting TEXT, Position INTEGER, Name TEXT, Label TEXT)")
+			|| !DB.Execute(setting, "INSERT INTO BazaarPluginSettings (PluginKey, Position, Name, Kind, Label, Help, Value, Lowest, Highest, SwitchedOff) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+			|| !DB.Execute(choice, "INSERT INTO BazaarPluginChoices (PluginKey, Setting, Position, Name, Label) VALUES (?, ?, ?, ?, ?)"))
+			return false;
+		for (size_t i = 0; i < rows.size(); ++i)
+		{
+			for (size_t j = 0; j < rows[i].settings.size(); ++j)
+			{
+				const CivPluginSetting& s = rows[i].settings[j];
+				const std::string value = CivSettingText(s.info, s.chosen);
+				setting.Bind(1, rows[i].key.c_str());
+				setting.Bind(2, (int)j + 1);
+				setting.Bind(3, s.info.name.c_str());
+				setting.Bind(4, CivSettingKindName(s.info.kind));
+				setting.Bind(5, s.info.label.c_str());
+				setting.Bind(6, s.info.help.c_str());
+				setting.Bind(7, value.c_str());
+				setting.Bind(8, s.info.minValue);
+				setting.Bind(9, s.info.maxValue);
+				setting.Bind(10, s.switchedOff.c_str());
+				if (!setting.Execute())
+					return false;
+				setting.Reset();
+				for (size_t k = 0; k < s.info.choices.size(); ++k)
+				{
+					choice.Bind(1, rows[i].key.c_str());
+					choice.Bind(2, s.info.name.c_str());
+					choice.Bind(3, (int)k + 1);
+					choice.Bind(4, s.info.choices[k].name.c_str());
+					choice.Bind(5, s.info.choices[k].label.c_str());
+					if (!choice.Execute())
+						return false;
+					choice.Reset();
+				}
+			}
+		}
+		return true;
+	}
+
 	// Read by the Plugins screen (frontend/AdvancedSetup.lua). Rebuilt on every call, because the game may have rebuilt its database.
 	void WritePluginReport(const std::vector<CivPluginReportRow>& rows)
 	{
 		DB.BeginTransaction();
-		const bool written = InsertPluginRows(rows);
+		const bool written = InsertPluginRows(rows) && InsertSettingRows(rows);
 		if (!written)
+		{
 			DB.Execute("DROP TABLE IF EXISTS BazaarPlugins");
+			DB.Execute("DROP TABLE IF EXISTS BazaarPluginSettings");
+			DB.Execute("DROP TABLE IF EXISTS BazaarPluginChoices");
+		}
 		DB.EndTransaction();
 		if (!written)
-			LogLine("Could not write the BazaarPlugins table, so the Plugins screen cannot list the plugins.");
+			LogLine("Could not write the tables that the Plugins screen reads, so the Plugins screen cannot list the plugins.");
 	}
 
 	// Named for its format, not for this version of Bazaar, so a later version that keys plugins the same way keeps the
@@ -340,7 +392,7 @@ namespace
 		}
 		const std::vector<CivPlacedPlugin> placed = CivSortByDependencies(CivPlacePlugins(CivFindPlugins(mods), wanted));
 
-		const CivPluginListResult result = CivHostSetPlugins(CivPluginsToLoad(placed), CivUseBothPairs(placed));
+		const CivPluginListResult result = CivHostSetPlugins(CivPluginsToLoad(placed), CivUseBothPairs(placed), CivChosenFrom(placed));
 		if (result == CIV_PLUGINS_BUSY)
 		{
 			CivQueueNotice("Plugins not changed", kBusy);
@@ -391,7 +443,31 @@ namespace
 		return texts;
 	}
 
-	// The screen sends { { Key = ..., Skip = ..., UseBothWith = { key, ... } }, ... }, top first.
+	std::vector<CivOrderSetting> LuaSettings(lua_State* L, int table, const char* key)
+	{
+		std::vector<CivOrderSetting> settings;
+		lua_pushstring(L, key);
+		lua_rawget(L, table);
+		const int list = lua_gettop(L);
+		const int count = lua_type(L, list) == LUA_TTABLE ? (int)lua_objlen(L, list) : 0;
+		for (int i = 1; i <= count; ++i)
+		{
+			lua_rawgeti(L, list, i);
+			const int item = lua_gettop(L);
+			if (lua_type(L, item) == LUA_TTABLE)
+			{
+				const CivOrderSetting setting = {LuaText(L, item, "Name"), LuaText(L, item, "Value")};
+				if (!setting.name.empty())
+					settings.push_back(setting);
+			}
+			lua_pop(L, 1);
+		}
+		lua_pop(L, 1);
+		return settings;
+	}
+
+	// The screen sends { { Key = ..., Skip = ..., UseBothWith = { key, ... }, Settings = { { Name = ..., Value = ... }, ... } }, ... },
+	// top first.
 	std::vector<CivOrderEntry> RequestedOrder(lua_State* L, int arg)
 	{
 		std::vector<CivOrderEntry> order;
@@ -406,6 +482,7 @@ namespace
 				entry.key = LuaText(L, row, "Key");
 				entry.skip = LuaFlag(L, row, "Skip");
 				entry.useBothWith = LuaTexts(L, row, "UseBothWith");
+				entry.settings = LuaSettings(L, row, "Settings");
 				if (!entry.key.empty())
 					order.push_back(entry);
 			}
@@ -417,9 +494,9 @@ namespace
 	// Saved before reloading so a failed save shows on the screen: when a game starts, the plugins reload from the saved order.
 	bool SaveAndReloadFromScreen(lua_State* L)
 	{
-		const std::vector<CivOrderEntry> requested = RequestedOrder(L, 2);
-		const bool saved = SaveOrder(CivKeepUnlisted(requested, SavedOrder()));
-		return UseListedPlugins(requested, saved ? NULL : kNotSaved);
+		const std::vector<CivOrderEntry> order = CivKeepUnlisted(RequestedOrder(L, 2), SavedOrder());
+		const bool saved = SaveOrder(CivWithoutStartingValues(order, CivHostPlugins()));
+		return UseListedPlugins(order, saved ? NULL : kNotSaved);
 	}
 
 	std::string FolderOf(const std::string& path)
@@ -638,7 +715,7 @@ void CivHostOnDatabaseReady()
 		WaitForNext();
 }
 
-// A type added to CivValueType without a case here fails the build.
+// A type added to CivValueType, or a kind added to CivSettingKind, without a case here fails the build.
 #pragma warning(push)
 #pragma warning(error : 4062)
 int CivHostLuaGetPluginValue(lua_State* L)
@@ -670,7 +747,42 @@ int CivHostLuaGetPluginValue(lua_State* L)
 	}
 	return 1;
 }
+
+int CivHostLuaGetPluginSetting(lua_State* L)
+{
+	const char* modId = luaL_checkstring(L, 1);
+	const char* pluginId = luaL_checkstring(L, 2);
+	const char* name = luaL_checkstring(L, 3);
+	const CivPluginRecord* plugin = CivSettingsRunningPlugin(modId, pluginId);
+	const CivPluginSetting* setting = plugin ? CivSettingNamed(*plugin, name) : 0;
+	if (!setting)
+	{
+		lua_pushnil(L);
+		return 1;
+	}
+	switch (setting->info.kind)
+	{
+	case CIV_SETTING_KIND_ON_OFF:
+		lua_pushboolean(L, setting->value != 0);
+		break;
+	case CIV_SETTING_KIND_NUMBER:
+		lua_pushinteger(L, setting->value);
+		break;
+	case CIV_SETTING_KIND_CHOICE:
+		lua_pushstring(L, setting->info.choices[setting->value].name.c_str());
+		break;
+	}
+	return 1;
+}
 #pragma warning(pop)
+
+int CivHostLuaIsPluginRunning(lua_State* L)
+{
+	const char* modId = luaL_checkstring(L, 1);
+	const char* pluginId = luaL_checkstring(L, 2);
+	lua_pushboolean(L, CivSettingsRunningPlugin(modId, pluginId) != 0);
+	return 1;
+}
 
 bool CivHostOnFrontEndCall(lua_State* L, int* results)
 {

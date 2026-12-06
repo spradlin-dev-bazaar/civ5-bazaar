@@ -10,9 +10,9 @@ local g_NextSetup = nil;
 
 -- Bazaar's own notes, rows with no key, stay at the top and cannot be moved.
 local g_Notes = {};
--- The plugins as shown, top first, with the player's moves and skips.
+-- The plugins as shown, top first, with the player's moves, skips and settings.
 local g_Plugins = {};
--- The order and skips Bazaar last loaded.
+-- The order, skips and settings Bazaar last loaded.
 local g_Loaded = {};
 
 local function Lines(text)
@@ -32,6 +32,24 @@ local function HasKey(keys, key)
 	return false;
 end
 
+local function SettingsByKey()
+	local settings, byName = {}, {};
+	for row in DB.Query("SELECT PluginKey, Name, Kind, Label, Help, Value, Lowest, Highest, SwitchedOff FROM BazaarPluginSettings ORDER BY PluginKey, Position") do
+		local setting = { Name = row.Name, Kind = row.Kind, Label = row.Label or "", Help = row.Help or "", Value = row.Value or "", Lowest = row.Lowest,
+			Highest = row.Highest, SwitchedOff = row.SwitchedOff or "", Choices = {} };
+		settings[row.PluginKey] = settings[row.PluginKey] or {};
+		table.insert(settings[row.PluginKey], setting);
+		byName[row.PluginKey .. "\t" .. row.Name] = setting;
+	end
+	for row in DB.Query("SELECT PluginKey, Setting, Name, Label FROM BazaarPluginChoices ORDER BY PluginKey, Setting, Position") do
+		local setting = byName[row.PluginKey .. "\t" .. row.Setting];
+		if setting then
+			table.insert(setting.Choices, { Name = row.Name, Label = row.Label or "" });
+		end
+	end
+	return settings;
+end
+
 -- Rows come from WritePluginReport in host/CivHostEngine.cpp; nil means the table is missing or unreadable.
 local function PluginRows()
 	local rows = nil;
@@ -40,9 +58,11 @@ local function PluginRows()
 			rows = {};
 		end
 		if rows then
+			local settings = SettingsByKey();
 			for row in DB.Query("SELECT PluginKey, Name, Version, Status, Problems, Failed, Skipped, ConflictsWith, UseBothWith FROM BazaarPlugins ORDER BY Position") do
 				table.insert(rows, { Key = row.PluginKey or "", Name = row.Name, Version = row.Version, Status = row.Status, Problems = row.Problems,
-					Failed = row.Failed == 1, Skip = row.Skipped == 1, ConflictsWith = Lines(row.ConflictsWith), UseBothWith = Lines(row.UseBothWith) });
+					Failed = row.Failed == 1, Skip = row.Skipped == 1, ConflictsWith = Lines(row.ConflictsWith), UseBothWith = Lines(row.UseBothWith),
+					Settings = settings[row.PluginKey or ""] or {} });
 			end
 		end
 	end);
@@ -63,16 +83,95 @@ local function StatusText(row)
 	return table.concat(lines, "[NEWLINE]");
 end
 
+local function NumberInRange(setting, text)
+	if not string.find(text, "^%-?%d+$") then
+		return nil;
+	end
+	return string.format("%d", math.min(math.max(tonumber(text), setting.Lowest), setting.Highest));
+end
+
+-- The text in a number's box counts only while it is a whole number, so that clearing the box to type another number
+-- leaves the value as it was.
+local function ValueOf(setting)
+	return (setting.Typed and NumberInRange(setting, setting.Typed)) or setting.Value;
+end
+
+local function SettingsText(settings)
+	local lines = {};
+	for _, setting in ipairs(settings) do
+		table.insert(lines, setting.Name .. "=" .. ValueOf(setting));
+	end
+	return table.concat(lines, "\n");
+end
+
 local function Changed()
 	if #g_Plugins ~= #g_Loaded then
 		return true;
 	end
 	for i, row in ipairs(g_Plugins) do
-		if row.Key ~= g_Loaded[i].Key or row.Skip ~= g_Loaded[i].Skip or table.concat(row.UseBothWith, "\n") ~= g_Loaded[i].UseBothWith then
+		if row.Key ~= g_Loaded[i].Key or row.Skip ~= g_Loaded[i].Skip or table.concat(row.UseBothWith, "\n") ~= g_Loaded[i].UseBothWith
+			or SettingsText(row.Settings) ~= g_Loaded[i].Settings then
 			return true;
 		end
 	end
 	return false;
+end
+
+local function ShowActions()
+	Controls.ReloadButton:SetHide(not Changed());
+	Controls.ActionStack:CalculateSize();
+	Controls.ActionStack:ReprocessAnchoring();
+end
+
+local function ShowSetting(stack, setting)
+	local s = {};
+	ContextPtr:BuildInstanceForControl("SettingInstance", s, stack);
+	s.OnOffBox:SetHide(setting.Kind ~= "on-off");
+	s.SettingName:SetHide(setting.Kind == "on-off");
+	s.NumberBox:SetHide(setting.Kind ~= "number");
+	s.ChoicePull:SetHide(setting.Kind ~= "choice");
+	if setting.Kind == "on-off" then
+		s.OnOffBox:GetTextButton():SetText(setting.Label);
+		s.OnOffBox:SetToolTipString(setting.Help);
+		s.OnOffBox:SetCheck(setting.Value == "on");
+		s.OnOffBox:RegisterCheckHandler(function(checked)
+			setting.Value = checked and "on" or "off";
+			ShowActions();
+		end);
+	elseif setting.Kind == "number" then
+		s.SettingName:SetText(setting.Label .. " (" .. setting.Lowest .. " to " .. setting.Highest .. ")");
+		s.SettingName:SetToolTipString(setting.Help);
+		s.NumberEdit:SetText(ValueOf(setting));
+		s.NumberEdit:RegisterCallback(function(_, _, isEnter)
+			setting.Typed = s.NumberEdit:GetText();
+			if isEnter then
+				s.NumberEdit:SetText(ValueOf(setting));
+			end
+			ShowActions();
+		end);
+	else
+		s.SettingName:SetText(setting.Label);
+		s.SettingName:SetToolTipString(setting.Help);
+		local button = s.ChoicePull:GetButton();
+		s.ChoicePull:ClearEntries();
+		for _, choice in ipairs(setting.Choices) do
+			local entry = {};
+			s.ChoicePull:BuildEntry("InstanceOne", entry);
+			entry.Button:SetText(choice.Label);
+			entry.Button:RegisterCallback(Mouse.eLClick, function()
+				setting.Value = choice.Name;
+				button:SetText(choice.Label);
+				ShowActions();
+			end);
+			if choice.Name == setting.Value then
+				button:SetText(choice.Label);
+			end
+		end
+		s.ChoicePull:CalculateInternals();
+	end
+	s.SwitchedOff:SetHide(setting.SwitchedOff == "");
+	s.SwitchedOff:SetText("[COLOR_YELLOW]Bazaar switched this setting off for this game. " .. setting.SwitchedOff .. "[ENDCOLOR]");
+	s.Root:CalculateSize();
 end
 
 local function UsesBoth(row)
@@ -138,6 +237,12 @@ local function ShowRow(row, isFirst, index)
 	entry.UpButton:SetHide(index == nil);
 	entry.DownButton:SetHide(index == nil);
 	entry.UseBothRow:SetHide(index == nil or #row.ConflictsWith == 0);
+	entry.SettingStack:DestroyAllChildren();
+	for _, setting in ipairs(row.Settings) do
+		ShowSetting(entry.SettingStack, setting);
+	end
+	entry.SettingStack:SetHide(#row.Settings == 0);
+	entry.SettingStack:CalculateSize();
 	if index then
 		entry.UseBox:SetCheck(not row.Skip);
 		entry.UseBox:RegisterCheckHandler(function(checked)
@@ -165,9 +270,7 @@ Render = function()
 	for i, row in ipairs(g_Plugins) do
 		ShowRow(row, i == 1 and #g_Notes == 0, i);
 	end
-	Controls.ReloadButton:SetHide(not Changed());
-	Controls.ActionStack:CalculateSize();
-	Controls.ActionStack:ReprocessAnchoring();
+	ShowActions();
 	Controls.PluginStack:CalculateSize();
 	Controls.PluginStack:ReprocessAnchoring();
 	Controls.PluginScrollPanel:CalculateInternalSize();
@@ -187,7 +290,7 @@ local function Refresh()
 			table.insert(g_Notes, row);
 		else
 			table.insert(g_Plugins, row);
-			table.insert(g_Loaded, { Key = row.Key, Skip = row.Skip, UseBothWith = table.concat(row.UseBothWith, "\n") });
+			table.insert(g_Loaded, { Key = row.Key, Skip = row.Skip, UseBothWith = table.concat(row.UseBothWith, "\n"), Settings = SettingsText(row.Settings) });
 		end
 	end
 	Render();
@@ -196,7 +299,11 @@ end
 local function Apply()
 	local order = {};
 	for i, row in ipairs(g_Plugins) do
-		order[i] = { Key = row.Key, Skip = row.Skip, UseBothWith = row.UseBothWith };
+		local settings = {};
+		for _, setting in ipairs(row.Settings) do
+			table.insert(settings, { Name = setting.Name, Value = ValueOf(setting) });
+		end
+		order[i] = { Key = row.Key, Skip = row.Skip, UseBothWith = row.UseBothWith, Settings = settings };
 	end
 	-- Front-end Lua has no other way into Bazaar's DLL; see host/CivHostEngine.h.
 	local ok, applied = pcall(UI.GetMapPreview, "bazaar:apply", order);

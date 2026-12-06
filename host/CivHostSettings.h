@@ -19,6 +19,8 @@ int CivSettingsOnOffIndex(int plugin, const char* name);
 void CivSettingsSwitchOff(int plugin, int setting, const std::string& reason);
 // The value of every setting of every running plugin, in load order, as a save keeps them.
 CivChosenSettings CivHostGameSettings();
+const CivPluginRecord* CivSettingsRunningPlugin(const std::string& modId, const std::string& pluginId);
+const CivPluginSetting* CivSettingNamed(const CivPluginRecord& plugin, const std::string& name);
 // GetSetting and IsRunning in CivHostInfo.
 bool CivSettingsGet(int plugin, const char* name, int* value);
 bool CivSettingsIsRunning(int plugin, const char* modId, const char* pluginId);

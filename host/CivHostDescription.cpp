@@ -270,3 +270,21 @@ const CivSettingInfo* CivFindSetting(const std::vector<CivSettingInfo>& settings
 	const int index = SettingIndex(settings, name);
 	return index < 0 ? 0 : &settings[index];
 }
+
+// A kind added to CivSettingKind without a case here fails the build.
+#pragma warning(push)
+#pragma warning(error : 4062)
+const char* CivSettingKindName(CivSettingKind kind)
+{
+	switch (kind)
+	{
+	case CIV_SETTING_KIND_ON_OFF:
+		return "on-off";
+	case CIV_SETTING_KIND_NUMBER:
+		return "number";
+	case CIV_SETTING_KIND_CHOICE:
+		return "choice";
+	}
+	return "";
+}
+#pragma warning(pop)

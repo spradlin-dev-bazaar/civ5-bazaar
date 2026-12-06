@@ -24,6 +24,12 @@ namespace
 		return entry;
 	}
 
+	CivOrderSetting Chosen(const char* name, const char* value)
+	{
+		const CivOrderSetting setting = {name, value};
+		return setting;
+	}
+
 	CivFoundPlugin Found(const char* plugin, const char* name)
 	{
 		CivFoundPlugin found(CivPluginFile(std::string("C:\\MODS\\Mod\\") + plugin + ".dll", "{MOD}", Key(plugin)));
@@ -259,6 +265,115 @@ namespace
 		Check(kept.size() == 2 && kept[1].useBothWith == order[1].useBothWith, "a plugin whose mod is off keeps its choices when the order is saved");
 	}
 
+	CivPluginSetting NumberSetting(const char* name, int defaultValue)
+	{
+		CivPluginSetting setting;
+		setting.info.name = name;
+		setting.info.kind = CIV_SETTING_KIND_NUMBER;
+		setting.info.defaultValue = defaultValue;
+		setting.info.minValue = 0;
+		setting.info.maxValue = 100;
+		return setting;
+	}
+
+	CivPluginSetting OnOffSetting(const char* name, bool on)
+	{
+		CivPluginSetting setting;
+		setting.info.name = name;
+		setting.info.defaultValue = on ? 1 : 0;
+		return setting;
+	}
+
+	CivPluginSetting ChoiceSetting(const char* name, const char* first, const char* second)
+	{
+		CivPluginSetting setting;
+		setting.info.name = name;
+		setting.info.kind = CIV_SETTING_KIND_CHOICE;
+		const CivSettingChoice choices[] = {{first, first}, {second, second}};
+		setting.info.choices.assign(choices, choices + 2);
+		setting.info.maxValue = 2;
+		return setting;
+	}
+
+	void TestOrderSettings()
+	{
+		std::vector<CivOrderEntry> order;
+		order.push_back(Entry("a", false));
+		order[0].settings.push_back(Chosen("SPEED", "30"));
+		order[0].settings.push_back(Chosen("MODE", "fast"));
+		order.push_back(Entry("b", true));
+		const std::string text = CivFormatOrder(order);
+		Check(text.find("load\t{MOD}\ta\r\nsetting\t{MOD}\ta\tSPEED\t30\r\nsetting\t{MOD}\ta\tMODE\tfast\r\nskip\t{MOD}\tb\r\n") == 0,
+			"each chosen setting is saved on a line of its own after its plugin's line, with the plugin's mod ID and plugin ID");
+		const std::vector<CivOrderEntry> parsed = CivParseOrder(text);
+		Check(parsed.size() == 2 && parsed[0].settings.size() == 2 && parsed[0].settings[0].name == "SPEED" && parsed[0].settings[0].value == "30"
+				&& parsed[0].settings[1].name == "MODE" && parsed[0].settings[1].value == "fast" && parsed[1].settings.empty(),
+			"saved settings read back on their plugin, in the same order, and add no plugin to the order");
+
+		const std::vector<CivOrderEntry> messy = CivParseOrder("setting\t{MOD}\tA\tEARLY\ton\nload\t{MOD}\ta\nsetting\t{MOD}\ta\tSPEED\t1\n"
+															   "setting\t{MOD}\ta\tSPEED\t2\nsetting\t{MOD}\ta\tSHORT\nsetting\t{MOD}\ta\t\ton\n"
+															   "setting\t{MOD}\tghost\tSPEED\t3\nsetting\t{MOD}\ta\tEMPTY\t\r\n");
+		Check(messy.size() == 1, "a setting line for a plugin the order does not list adds no plugin");
+		if (messy.size() != 1)
+			return;
+		const std::vector<CivOrderSetting>& read = messy[0].settings;
+		Check(read.size() == 3 && read[0].name == "EARLY" && read[0].value == "on",
+			"a setting line before its plugin's line still counts, matched by the plugin ID in any case");
+		Check(read.size() == 3 && read[1].name == "SPEED" && read[1].value == "2", "when a setting is saved twice, the later line counts");
+		Check(read.size() == 3 && read[2].name == "EMPTY" && read[2].value.empty(),
+			"a line with too few fields or no setting name is ignored, and an empty value is read as one, without the Windows line end");
+
+		std::vector<CivOrderEntry> saved;
+		saved.push_back(Entry("a", false));
+		saved[0].settings.push_back(Chosen("SPEED", "10"));
+		saved[0].settings.push_back(Chosen("MODE", "slow"));
+		saved.push_back(Entry("off", false));
+		saved[1].settings.push_back(Chosen("SPEED", "40"));
+		std::vector<CivOrderEntry> applied;
+		applied.push_back(Entry("A", false));
+		applied[0].settings.push_back(Chosen("SPEED", "20"));
+		const std::vector<CivOrderEntry> kept = CivKeepUnlisted(applied, saved);
+		Check(kept.size() == 2 && kept[0].settings.size() == 2 && kept[0].settings[0].value == "20" && kept[0].settings[1].name == "MODE"
+				&& kept[0].settings[1].value == "slow",
+			"saving keeps the chosen value of a setting and the older saved value of a setting not chosen now, such as one of a skipped plugin");
+		Check(kept.size() == 2 && kept[1].settings.size() == 1 && kept[1].settings[0].value == "40",
+			"a plugin whose mod is off keeps its settings when the order is saved");
+
+		std::vector<CivPluginRecord> plugins(2);
+		plugins[0].key = Key("a");
+		plugins[0].status = CIV_PLUGIN_LOADED;
+		plugins[0].settings.push_back(NumberSetting("SPEED", 20));
+		plugins[0].settings.push_back(NumberSetting("LIMIT", 5));
+		plugins[0].settings.push_back(OnOffSetting("FAST", true));
+		plugins[0].settings.push_back(OnOffSetting("SLOW", false));
+		plugins[0].settings.push_back(ChoiceSetting("STYLE", "CALM", "BOLD"));
+		plugins[0].settings.push_back(NumberSetting("COUNT", 1));
+		plugins[1].key = Key("off");
+		plugins[1].settings.push_back(NumberSetting("SPEED", 40));
+		std::vector<CivOrderEntry> chosen = kept;
+		chosen[0].settings.push_back(Chosen("LIMIT", "500"));
+		chosen[0].settings.push_back(Chosen("FAST", "off"));
+		chosen[0].settings.push_back(Chosen("SLOW", "off"));
+		chosen[0].settings.push_back(Chosen("STYLE", "BOLD"));
+		chosen[0].settings.push_back(Chosen("COUNT", "7"));
+		const std::vector<CivOrderEntry> trimmed = CivWithoutStartingValues(chosen, plugins);
+		const std::vector<CivOrderSetting>& left = trimmed[0].settings;
+		Check(trimmed.size() == 2 && left.size() == 4 && left[1].name == "FAST" && left[2].name == "STYLE" && left[3].name == "COUNT",
+			"for a running plugin, the order keeps the values that differ from their settings' starting values, for on-or-off, number and "
+			"choice settings, and drops a value that the setting cannot take");
+		Check(trimmed.size() == 2 && left.size() == 4 && left[0].name == "MODE" && left[0].value == "slow",
+			"a value of a setting that the running plugin does not list stays, for another version of the plugin that lists it");
+		Check(trimmed.size() == 2 && trimmed[1].settings.size() == 1 && trimmed[1].settings[0].value == "40",
+			"a plugin that does not run keeps every saved value, even one that is its setting's starting value");
+
+		std::vector<CivFoundPlugin> found;
+		found.push_back(Found("a", "Toy A"));
+		found.push_back(Found("b", "Toy B"));
+		const CivChosenSettings forGame = CivChosenFrom(CivPlacePlugins(found, kept));
+		Check(forGame.size() == 2 && forGame[0].key == Key("a") && forGame[0].name == "SPEED" && forGame[0].value == "20" && forGame[1].name == "MODE",
+			"the placed plugins' chosen settings go to the game with each plugin's key");
+	}
+
 	void TestNotes()
 	{
 		const std::vector<CivPluginReportRow> plugins(1);
@@ -315,6 +430,7 @@ void TestOrder()
 	TestOrderText();
 	TestOrderRows();
 	TestUseBoth();
+	TestOrderSettings();
 	TestNotes();
 }
 

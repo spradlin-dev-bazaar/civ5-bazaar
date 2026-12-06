@@ -362,6 +362,29 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	return true;
 }
 
+#elif defined(TOY_SETTINGS)
+
+static void AfterDoTurn(const CivHookCall&, CvPlayer* self)
+{
+	if (self->isHuman())
+		Log("turn finished with TURN_LOG on");
+}
+
+TOY_DESCRIPTION("Toy Settings")
+	CIV_SETTING_ON_OFF("TURN_LOG", "Log turns", true, "Writes a line to Bazaar.log at the end of each of your turns.")
+	CIV_SETTING_NUMBER("BONUS", "Bonus", 10, -5, 100, "A number that the checks read back.")
+	CIV_SETTING_CHOICE("STYLE", "Style", "CALM", "A choice that the checks read back.")
+	CIV_CHOICE("STYLE", "CALM", "Calm")
+	CIV_CHOICE("STYLE", "BOLD", "Bold");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	Log("settings TURN_LOG %d, BONUS %d, STYLE %d", CivGetSetting(host, "TURN_LOG"), CivGetSetting(host, "BONUS"), CivGetSetting(host, "STYLE"));
+	LogRegistered(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn, "TURN_LOG"), "after CvPlayer::doTurn with TURN_LOG");
+	return true;
+}
+
 #else
 #error Define one TOY_* variant.
 #endif
