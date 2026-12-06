@@ -1,0 +1,50 @@
+# Toy Many Settings has more settings than the settings panel shows at the same time, so its settings scroll. The panel
+# opens scrolled to the top, even after it was closed scrolled down. Toy Settings is here so that a player who starts
+# this file with run.py --play can compare a panel that scrolls with one that does not.
+mods = [
+    "../out/MODS/Bazaar 0.6 - Multi-DLL Mod Loader (v 900)",
+    "../out/MODS/Bazaar - VMC Bootstrap (required) (v 97)",
+    "../out/MODS/Toy Settings Plugin (v 1)",
+    "../out/MODS/Toy Many Settings Plugin (v 1)",
+]
+
+[[steps]]
+plugin = "ToyManySettings.dll"
+status = "Loaded"
+
+[[steps]]
+run = 'UIManager:QueuePopup(Controls.AdvancedSetup, PopupPriority.AdvancedSetup)'
+state = "GameSetupScreen"
+
+[[steps]]
+lua = 'not ContextPtr:IsHidden()'
+state = "AdvancedSetup"
+within = 30
+what = "the Plugins screen opens"
+
+[[steps]]
+run = '''local key; for row in DB.Query("SELECT PluginKey FROM BazaarPlugins WHERE Name = 'Toy Many Settings'") do key = row.PluginKey end; OpenPluginSettings(key)'''
+state = "AdvancedSetup"
+
+[[steps]]
+lua = 'not Controls.SettingsPanel:IsHidden() and Controls.SettingsScrollPanel:GetRatio() < 1'
+state = "AdvancedSetup"
+what = "Toy Many Settings' settings are taller than the panel's scrolling area"
+
+[[steps]]
+run = 'Controls.SettingsScrollPanel:SetScrollValue(1)'
+state = "AdvancedSetup"
+
+[[steps]]
+lua = 'Controls.SettingsScrollPanel:GetScrollValue() > 0'
+state = "AdvancedSetup"
+what = "the settings scroll down"
+
+[[steps]]
+run = '''OnSettingsCancel(); local key; for row in DB.Query("SELECT PluginKey FROM BazaarPlugins WHERE Name = 'Toy Many Settings'") do key = row.PluginKey end; OpenPluginSettings(key)'''
+state = "AdvancedSetup"
+
+[[steps]]
+lua = 'not Controls.SettingsPanel:IsHidden() and Controls.SettingsScrollPanel:GetScrollValue() == 0'
+state = "AdvancedSetup"
+what = "the panel opens scrolled to the top after it was closed scrolled down"

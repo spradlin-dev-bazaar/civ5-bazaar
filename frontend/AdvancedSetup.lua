@@ -254,6 +254,7 @@ function OpenPluginSettings(key)
 	g_Editing = { Row = row, Kept = kept };
 	Controls.SettingsTitle:SetText("Settings for " .. (row.Name or ""));
 	FillSettingsPanel();
+	Controls.SettingsScrollPanel:SetScrollValue(0);
 	Controls.SettingsPanel:SetHide(false);
 end
 

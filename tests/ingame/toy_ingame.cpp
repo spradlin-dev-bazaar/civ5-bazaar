@@ -410,6 +410,42 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	return true;
 }
 
+#elif defined(TOY_MANY_SETTINGS)
+
+#define TOY_MANY_HELP "One of 15 settings, more than the settings panel shows at the same time."
+
+TOY_DESCRIPTION("Toy Many Settings")
+	CIV_SETTING_ON_OFF("FEATURE_1", "Feature 1", true, TOY_MANY_HELP)
+	CIV_SETTING_ON_OFF("FEATURE_2", "Feature 2", false, TOY_MANY_HELP)
+	CIV_SETTING_ON_OFF("FEATURE_3", "Feature 3", true, TOY_MANY_HELP)
+	CIV_SETTING_ON_OFF("FEATURE_4", "Feature 4", false, TOY_MANY_HELP)
+	CIV_SETTING_ON_OFF("FEATURE_5", "Feature 5", true, TOY_MANY_HELP)
+	CIV_SETTING_NUMBER("AMOUNT_1", "Amount 1", 1, 0, 10, TOY_MANY_HELP)
+	CIV_SETTING_NUMBER("AMOUNT_2", "Amount 2", 2, 0, 10, TOY_MANY_HELP)
+	CIV_SETTING_NUMBER("AMOUNT_3", "Amount 3", 3, 0, 10, TOY_MANY_HELP)
+	CIV_SETTING_NUMBER("AMOUNT_4", "Amount 4", 4, 0, 10, TOY_MANY_HELP)
+	CIV_SETTING_NUMBER("AMOUNT_5", "Amount 5", 5, 0, 10, TOY_MANY_HELP)
+	CIV_SETTING_CHOICE("MODE_1", "Mode 1", "LOW", TOY_MANY_HELP)
+	CIV_CHOICE("MODE_1", "LOW", "Low")
+	CIV_CHOICE("MODE_1", "HIGH", "High")
+	CIV_SETTING_CHOICE("MODE_2", "Mode 2", "HIGH", TOY_MANY_HELP)
+	CIV_CHOICE("MODE_2", "LOW", "Low")
+	CIV_CHOICE("MODE_2", "HIGH", "High")
+	CIV_SETTING_CHOICE("MODE_3", "Mode 3", "LOW", TOY_MANY_HELP)
+	CIV_CHOICE("MODE_3", "LOW", "Low")
+	CIV_CHOICE("MODE_3", "HIGH", "High")
+	CIV_SETTING_CHOICE("MODE_4", "Mode 4", "HIGH", TOY_MANY_HELP)
+	CIV_CHOICE("MODE_4", "LOW", "Low")
+	CIV_CHOICE("MODE_4", "HIGH", "High")
+	CIV_SETTING_CHOICE("MODE_5", "Mode 5", "LOW", TOY_MANY_HELP)
+	CIV_CHOICE("MODE_5", "LOW", "Low")
+	CIV_CHOICE("MODE_5", "HIGH", "High");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo*)
+{
+	return true;
+}
+
 #else
 #error Define one TOY_* variant.
 #endif
