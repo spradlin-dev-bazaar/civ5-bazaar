@@ -49,6 +49,7 @@ TOYS = [
     Toy("CONFLICTS", "ToyConflicts", "Toy Conflicts Plugin", "9add2a1b-6d2e-4463-919a-4e13343b6bad"),
     Toy("SETTINGS", "ToySettings", "Toy Settings Plugin", "9cfcbcbc-e85c-4f95-8472-7dea9e086581"),
     Toy("DECLINE", "ToyDecline", "Toy Decline Plugin", "15ebfbf4-970c-4419-ab95-fd24d810f777"),
+    Toy("MANY_SETTINGS", "ToyManySettings", "Toy Many Settings Plugin", "abac42ef-d427-46f4-81c8-b415be31ddd5"),
 ]
 VMC_CHECK_ID = "a78808bb-cf9a-4543-9953-bc7b1ea3bed0"
 # Runs after VMC's CustomModOptions.xml has added the row only if the game orders it after VMC's files, because like
