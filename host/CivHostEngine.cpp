@@ -189,9 +189,9 @@ namespace
 		Database::Results setting;
 		Database::Results choice;
 		if (!DB.Execute("DROP TABLE IF EXISTS BazaarPluginSettings") || !DB.Execute("DROP TABLE IF EXISTS BazaarPluginChoices")
-			|| !DB.Execute("CREATE TABLE BazaarPluginSettings (PluginKey TEXT, Position INTEGER, Name TEXT, Kind TEXT, Label TEXT, Help TEXT, Value TEXT, Lowest INTEGER, Highest INTEGER, SwitchedOff TEXT)")
+			|| !DB.Execute("CREATE TABLE BazaarPluginSettings (PluginKey TEXT, Position INTEGER, Name TEXT, Kind TEXT, Label TEXT, Help TEXT, Value TEXT, Start TEXT, Lowest INTEGER, Highest INTEGER, SwitchedOff TEXT)")
 			|| !DB.Execute("CREATE TABLE BazaarPluginChoices (PluginKey TEXT, Setting TEXT, Position INTEGER, Name TEXT, Label TEXT)")
-			|| !DB.Execute(setting, "INSERT INTO BazaarPluginSettings (PluginKey, Position, Name, Kind, Label, Help, Value, Lowest, Highest, SwitchedOff) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+			|| !DB.Execute(setting, "INSERT INTO BazaarPluginSettings (PluginKey, Position, Name, Kind, Label, Help, Value, Start, Lowest, Highest, SwitchedOff) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 			|| !DB.Execute(choice, "INSERT INTO BazaarPluginChoices (PluginKey, Setting, Position, Name, Label) VALUES (?, ?, ?, ?, ?)"))
 			return false;
 		for (size_t i = 0; i < rows.size(); ++i)
@@ -200,6 +200,7 @@ namespace
 			{
 				const CivPluginSetting& s = rows[i].settings[j];
 				const std::string value = CivSettingText(s.info, s.chosen);
+				const std::string start = CivSettingText(s.info, s.info.defaultValue);
 				setting.Bind(1, rows[i].key.c_str());
 				setting.Bind(2, (int)j + 1);
 				setting.Bind(3, s.info.name.c_str());
@@ -207,9 +208,10 @@ namespace
 				setting.Bind(5, s.info.label.c_str());
 				setting.Bind(6, s.info.help.c_str());
 				setting.Bind(7, value.c_str());
-				setting.Bind(8, s.info.minValue);
-				setting.Bind(9, s.info.maxValue);
-				setting.Bind(10, s.switchedOff.c_str());
+				setting.Bind(8, start.c_str());
+				setting.Bind(9, s.info.minValue);
+				setting.Bind(10, s.info.maxValue);
+				setting.Bind(11, s.switchedOff.c_str());
 				if (!setting.Execute())
 					return false;
 				setting.Reset();

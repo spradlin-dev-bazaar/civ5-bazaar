@@ -34,9 +34,9 @@ end
 
 local function SettingsByKey()
 	local settings, byName = {}, {};
-	for row in DB.Query("SELECT PluginKey, Name, Kind, Label, Help, Value, Lowest, Highest, SwitchedOff FROM BazaarPluginSettings ORDER BY PluginKey, Position") do
-		local setting = { Name = row.Name, Kind = row.Kind, Label = row.Label or "", Help = row.Help or "", Value = row.Value or "", Lowest = row.Lowest,
-			Highest = row.Highest, SwitchedOff = row.SwitchedOff or "", Choices = {} };
+	for row in DB.Query("SELECT PluginKey, Name, Kind, Label, Help, Value, Start, Lowest, Highest, SwitchedOff FROM BazaarPluginSettings ORDER BY PluginKey, Position") do
+		local setting = { Name = row.Name, Kind = row.Kind, Label = row.Label or "", Help = row.Help or "", Value = row.Value or "", Start = row.Start or "",
+			Lowest = row.Lowest, Highest = row.Highest, SwitchedOff = row.SwitchedOff or "", Choices = {} };
 		settings[row.PluginKey] = settings[row.PluginKey] or {};
 		table.insert(settings[row.PluginKey], setting);
 		byName[row.PluginKey .. "\t" .. row.Name] = setting;
@@ -80,6 +80,15 @@ local function StatusText(row)
 	for problem in string.gmatch(row.Problems or "", "[^\n]+") do
 		table.insert(lines, color .. problem .. "[ENDCOLOR]");
 	end
+	local switchedOff = 0;
+	for _, setting in ipairs(row.Settings) do
+		if setting.SwitchedOff ~= "" then
+			switchedOff = switchedOff + 1;
+		end
+	end
+	if switchedOff > 0 then
+		table.insert(lines, "[COLOR_YELLOW]Bazaar switched off " .. switchedOff .. " of this plugin's settings for this game. Click Settings to see why.[ENDCOLOR]");
+	end
 	return table.concat(lines, "[NEWLINE]");
 end
 
@@ -99,7 +108,7 @@ end
 local function SettingsText(settings)
 	local lines = {};
 	for _, setting in ipairs(settings) do
-		table.insert(lines, setting.Name .. "=" .. ValueOf(setting));
+		table.insert(lines, setting.Name .. "=" .. setting.Value);
 	end
 	return table.concat(lines, "\n");
 end
@@ -136,7 +145,6 @@ local function ShowSetting(stack, setting)
 		s.OnOffBox:SetCheck(setting.Value == "on");
 		s.OnOffBox:RegisterCheckHandler(function(checked)
 			setting.Value = checked and "on" or "off";
-			ShowActions();
 		end);
 	elseif setting.Kind == "number" then
 		s.SettingName:SetText(setting.Label .. " (" .. setting.Lowest .. " to " .. setting.Highest .. ")");
@@ -147,7 +155,6 @@ local function ShowSetting(stack, setting)
 			if isEnter then
 				s.NumberEdit:SetText(ValueOf(setting));
 			end
-			ShowActions();
 		end);
 	else
 		s.SettingName:SetText(setting.Label);
@@ -161,7 +168,6 @@ local function ShowSetting(stack, setting)
 			entry.Button:RegisterCallback(Mouse.eLClick, function()
 				setting.Value = choice.Name;
 				button:SetText(choice.Label);
-				ShowActions();
 			end);
 			if choice.Name == setting.Value then
 				button:SetText(choice.Label);
@@ -216,6 +222,68 @@ local function SetUseBoth(row, useBoth)
 	end
 end
 
+local g_Editing = nil;
+
+local function FillSettingsPanel()
+	Controls.SettingsStack:DestroyAllChildren();
+	for _, setting in ipairs(g_Editing.Row.Settings) do
+		ShowSetting(Controls.SettingsStack, setting);
+	end
+	Controls.SettingsStack:CalculateSize();
+	Controls.SettingsStack:ReprocessAnchoring();
+	Controls.SettingsScrollPanel:CalculateInternalSize();
+end
+
+local function CloseSettingsPanel()
+	Controls.SettingsPanel:SetHide(true);
+	Controls.SettingsStack:DestroyAllChildren();
+	g_Editing = nil;
+	ShowActions();
+end
+
+-- The panel's functions are global, as the game's own screens' handlers are, so that the in-game checks can call them.
+function OpenPluginSettings(key)
+	local row = PluginRow(key);
+	if row == nil or #row.Settings == 0 then
+		return;
+	end
+	local kept = {};
+	for i, setting in ipairs(row.Settings) do
+		kept[i] = setting.Value;
+	end
+	g_Editing = { Row = row, Kept = kept };
+	Controls.SettingsTitle:SetText("Settings for " .. (row.Name or ""));
+	FillSettingsPanel();
+	Controls.SettingsPanel:SetHide(false);
+end
+
+function OnSettingsOK()
+	for _, setting in ipairs(g_Editing.Row.Settings) do
+		setting.Value = ValueOf(setting);
+		setting.Typed = nil;
+	end
+	CloseSettingsPanel();
+end
+Controls.SettingsOKButton:RegisterCallback( Mouse.eLClick, OnSettingsOK );
+
+function OnSettingsCancel()
+	for i, setting in ipairs(g_Editing.Row.Settings) do
+		setting.Value = g_Editing.Kept[i];
+		setting.Typed = nil;
+	end
+	CloseSettingsPanel();
+end
+Controls.SettingsCancelButton:RegisterCallback( Mouse.eLClick, OnSettingsCancel );
+
+function OnStartingValues()
+	for _, setting in ipairs(g_Editing.Row.Settings) do
+		setting.Value = setting.Start;
+		setting.Typed = nil;
+	end
+	FillSettingsPanel();
+end
+Controls.StartingValuesButton:RegisterCallback( Mouse.eLClick, OnStartingValues );
+
 local Render;
 
 local function Move(index, step)
@@ -237,13 +305,9 @@ local function ShowRow(row, isFirst, index)
 	entry.UpButton:SetHide(index == nil);
 	entry.DownButton:SetHide(index == nil);
 	entry.UseBothRow:SetHide(index == nil or #row.ConflictsWith == 0);
-	entry.SettingStack:DestroyAllChildren();
-	for _, setting in ipairs(row.Settings) do
-		ShowSetting(entry.SettingStack, setting);
-	end
-	entry.SettingStack:SetHide(#row.Settings == 0);
-	entry.SettingStack:CalculateSize();
+	entry.SettingsButton:SetHide(index == nil or #row.Settings == 0);
 	if index then
+		entry.SettingsButton:RegisterCallback(Mouse.eLClick, function() OpenPluginSettings(row.Key); end);
 		entry.UseBox:SetCheck(not row.Skip);
 		entry.UseBox:RegisterCheckHandler(function(checked)
 			row.Skip = not checked;
@@ -301,7 +365,7 @@ local function Apply()
 	for i, row in ipairs(g_Plugins) do
 		local settings = {};
 		for _, setting in ipairs(row.Settings) do
-			table.insert(settings, { Name = setting.Name, Value = ValueOf(setting) });
+			table.insert(settings, { Name = setting.Name, Value = setting.Value });
 		end
 		order[i] = { Key = row.Key, Skip = row.Skip, UseBothWith = row.UseBothWith, Settings = settings };
 	end
@@ -354,6 +418,7 @@ Controls.BackButton:RegisterCallback( Mouse.eLClick, Close );
 
 ContextPtr:SetShowHideHandler(function(isHiding)
 	if not isHiding then
+		CloseSettingsPanel();
 		Controls.ReloadNote:SetText("");
 		Refresh();
 	end
@@ -361,7 +426,11 @@ end);
 
 ContextPtr:SetInputHandler(function(uiMsg, wParam, lParam)
 	if uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
-		Close();
+		if g_Editing then
+			OnSettingsCancel();
+		else
+			Close();
+		end
 	end
 	return true;
 end);
