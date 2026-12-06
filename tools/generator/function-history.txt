@@ -1,4 +1,4 @@
-release	0.5.3
+release	0.6.0
 AppendToLog(CvString &, CvString &, CvString, CvString) @CvEconomicAI.cpp	ec95342116785ed6			
 AppendToLog(CvString &, CvString &, CvString, float) @CvEconomicAI.cpp	9ecda06675a848e4			
 AppendToLog(CvString &, CvString &, CvString, int) @CvEconomicAI.cpp	adb2228a01664de0			
@@ -1349,7 +1349,7 @@ CvCity::AI_isChooseProductionDirty()	cb8b772df410e0cd
 CvCity::AI_reset()	b1f4ada3638a080e			
 CvCity::AI_setChooseProductionDirty(bool)	8a61f2715c3095a6			
 CvCity::AreAllUnitsBuilt()	bb781d23a46906f1			
-CvCity::BuyPlot(int, int)	f43683b5dd2a09a7			
+CvCity::BuyPlot(int, int)	c8134fb107e03e0f			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|12409|12524|
 CvCity::CanAirlift() const	e9b2b8470c0b8f9b			
 CvCity::CanBuyAnyPlot()	ede9c302f12e8730			
 CvCity::CanBuyPlot(int, int, bool)	a725108d2e455eba			
@@ -1375,6 +1375,7 @@ CvCity::ChangeJONSCulturePerTurnFromPolicies(int)	d4c5c7044661e047
 CvCity::ChangeJONSCulturePerTurnFromReligion(int)	bce3c8fae39cbc41			
 CvCity::ChangeJONSCulturePerTurnFromSpecialists(int)	18472f15d744fd9b			
 CvCity::ChangeJONSCultureStored(int)	14302cc362b72dbc			
+CvCity::ChangeJONSCultureStoredTimes100(int)	2cb0671b5cf0c6cd		0.6.0	
 CvCity::ChangeMaxAirUnits(int)	eaf5224730cdd801			
 CvCity::ChangeNoOccupiedUnhappinessCount(int)	cf2fdadd48d9899f			
 CvCity::ChangeNumResourceLocal(ResourceTypes, int)	cdd73aafcefa40cd			
@@ -1409,11 +1410,11 @@ CvCity::CountWorkedTerrain(TerrainTypes) const	d00f95e8f709550c
 CvCity::CreateBuilding(BuildingTypes)	496414d859c38370			
 CvCity::CreateProject(ProjectTypes)	0dc667f9c4ce0f39			
 CvCity::CreateUnit(UnitTypes, UnitAITypes, bool)	3be22aca0a9e04f8			
-CvCity::CvCity()	7dcf50f47e691ce1			
+CvCity::CvCity()	df436fa805091404			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|112|278|
 CvCity::DoAcquirePlot(int, int)	2e07d8ed9512b54d			
 CvCity::DoAnnex()	c92117decf6267a6			
 CvCity::DoCreatePuppet()	0280b440362f942f			
-CvCity::DoJONSCultureLevelIncrease()	8e38c61f8aea89a8			
+CvCity::DoJONSCultureLevelIncrease()	3442419639563769			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|8184|8295|
 CvCity::DoNearbyEnemy()	d11479cccff28fee			
 CvCity::DoPickResourceDemanded(bool)	88f14d14f50dce93			
 CvCity::DoRazingTurn()	3247ae26b0a5a54a			
@@ -1432,7 +1433,7 @@ CvCity::GetBaseYieldRateFromMisc(YieldTypes) const	2c1ae682e2c862cb
 CvCity::GetBaseYieldRateFromReligion(YieldTypes) const	48cfadd3ec286dfd			
 CvCity::GetBaseYieldRateFromSpecialists(YieldTypes) const	bce573d7ffe66ece			
 CvCity::GetBaseYieldRateFromTerrain(YieldTypes) const	fd582ec1cf919e4c			
-CvCity::GetBuyPlotCost(int, int) const	0a800fdf6d15a97a			
+CvCity::GetBuyPlotCost(int, int) const	cb8c81602d74a966			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|12337|12405|
 CvCity::GetBuyPlotScore(int &, int &)	1a53300cf40334c3			
 CvCity::GetBuyablePlotList(std::vector<int> &)	5d4cc8a28950f624			
 CvCity::GetCheapestPlotInfluence() const	25db591b925f910d			
@@ -1455,6 +1456,7 @@ CvCity::GetFaithPerTurn() const	3bcf4caf2300f025
 CvCity::GetFaithPerTurnFromBuildings() const	008dca50dae0bd5c			
 CvCity::GetFaithPerTurnFromPolicies() const	c51e5dbb819545be			
 CvCity::GetFaithPerTurnFromReligion() const	1b0372e2099e2a93			
+CvCity::GetFaithPerTurnTimes100() const	1bba97a81c59c474		0.6.0	
 CvCity::GetFaithPurchaseCost(BuildingTypes)	e9c1268dda30efeb			
 CvCity::GetFaithPurchaseCost(UnitTypes, bool)	8ef4522f890f494a			
 CvCity::GetFeatureExtraYield(FeatureTypes, YieldTypes) const	be53dcc1648a6fe6			
@@ -1473,6 +1475,7 @@ CvCity::GetJONSCulturePerTurnFromReligion() const	1a8d407b1334960b
 CvCity::GetJONSCulturePerTurnFromSpecialists() const	ef8850a3625e1d34			
 CvCity::GetJONSCulturePerTurnFromTraits() const	1d2aef9403364117			
 CvCity::GetJONSCultureStored() const	fb53c05f90ccd5c9			
+CvCity::GetJONSCultureStoredTimes100() const	4dc6ada2b79c4b69		0.6.0	
 CvCity::GetJONSCultureThreshold() const	4d1ec33d136a0e14			
 CvCity::GetLastTurnGarrisonAssigned() const	a089bb237718b742			
 CvCity::GetLocalHappiness() const	b3c8efe5fc0493fa			
@@ -1547,7 +1550,7 @@ CvCity::IsBuildingLocalResourceValid(BuildingTypes, bool, CvString *) const	806b
 CvCity::IsBuildingUnitForOperation() const	35c3018fbbf0d902			
 CvCity::IsBusy() const	8dcbd5e4bc1c2cab			
 CvCity::IsCanGoldPurchase(OrderData *)	e24a133a04fdef30			
-CvCity::IsCanPurchase(bool, bool, UnitTypes, BuildingTypes, ProjectTypes, YieldTypes)	0571856284097768			
+CvCity::IsCanPurchase(bool, bool, UnitTypes, BuildingTypes, ProjectTypes, YieldTypes)	463900d981d8e108			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|13842|14121|
 CvCity::IsCivilization(CivilizationTypes) const	798fb549c700ef3f			
 CvCity::IsConnectedTo(CvCity *) const	4498235ff8f54a0a			
 CvCity::IsConnectedToCapital() const	a812f9d164e6419a			
@@ -1580,7 +1583,7 @@ CvCity::IsWithinDistanceOfResource(ResourceTypes, int) const	d66a65c20deb8d76
 CvCity::IsWithinDistanceOfTerrain(TerrainTypes, int) const	b99288b4f3abf1ae			
 CvCity::PostKill(bool, CvPlot *, PlayerTypes)	ee7d76938d5f7779			
 CvCity::PreKill(bool)	d2bda3d928c8b192			
-CvCity::Purchase(UnitTypes, BuildingTypes, ProjectTypes, YieldTypes)	ac0b326e271a285c			
+CvCity::Purchase(UnitTypes, BuildingTypes, ProjectTypes, YieldTypes)	ae8309ee9d8b6088			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|14185|14531|
 CvCity::PurchaseCurrentOrder()	fd4d8fca6e00fd37			
 CvCity::SetCheapestPlotInfluence(int)	06a9e6e9a342b3d1			
 CvCity::SetEverCapital(bool)	55016646d4a6aa6d			
@@ -1591,6 +1594,7 @@ CvCity::SetIgnoreCityForHappiness(bool)	d69c03376f5e6cbb
 CvCity::SetIndustrialRouteToCapital(bool)	18ce23a4773673ca			
 CvCity::SetJONSCultureLevel(int)	b01583ff9b2aecd6			
 CvCity::SetJONSCultureStored(int)	f271bd2e71804a3d			
+CvCity::SetJONSCultureStoredTimes100(int)	51198dd31b246b56		0.6.0	
 CvCity::SetLastTurnGarrisonAssigned(int)	db5625b9293c3bc0			
 CvCity::SetOccupied(bool)	c5ca2cf153353726			
 CvCity::SetOwedCultureBuilding(bool)	057e4ccdf23c9377			
@@ -1695,7 +1699,7 @@ CvCity::doMeltdown()	dec3ff215a8ab86f
 CvCity::doProcess()	793efb0df1beee89			
 CvCity::doProduction(bool)	18ab29727b071cb2			
 CvCity::doTask(TaskTypes, int, int, bool, bool, bool, bool)	b0973d2f5e5f8356			
-CvCity::doTurn()	f2c14713b41b2994			
+CvCity::doTurn()	a223d84f36f5b81a			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|1713|1937|
 CvCity::findBaseYieldRateRank(YieldTypes)	3f4ed762eecdf8ad			
 CvCity::findPopulationRank()	dc6b3d48d22d1baa			
 CvCity::findYieldRateRank(YieldTypes)	75a5fe975b2f213b			
@@ -1769,6 +1773,7 @@ CvCity::getHurryGold(HurryTypes, int, int) const	c4367ff4d8fb84eb
 CvCity::getHurryPopulation(HurryTypes, int) const	7ce871564993d7c1			
 CvCity::getIndex() const	fcc962245dcb2cb8			
 CvCity::getJONSCulturePerTurn() const	fd082447dae06585			
+CvCity::getJONSCulturePerTurnTimes100() const	6b18d0857a44e984		0.6.0	
 CvCity::getLakePlotYield(YieldTypes) const	3300fefeca425ee0			
 CvCity::getMaxFoodKeptPercent() const	07dc87272496d7c6			
 CvCity::getMilitaryProductionModifier() const	4613c6a6fdf68e9f			
@@ -1918,8 +1923,8 @@ CvCity::rangeCombatDamage(const CvUnit *, CvCity *, bool) const	2f3da6c238c01053
 CvCity::rangeCombatUnitDefense(const CvUnit *) const	50f2453f95803578			
 CvCity::rangeStrike(int, int)	06a36f6913a4d3d7			
 CvCity::rangedStrikeTarget(CvPlot *)	75406f204f6d5b21			
-CvCity::read(FDataStream &)	45f95a023063376d			
-CvCity::reset(int, PlayerTypes, int, int, bool)	32debb56eed2bfaa			
+CvCity::read(FDataStream &)	55df30ac99b0f899			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|15129|15503|
+CvCity::reset(int, PlayerTypes, int, int, bool)	6763b487cebe6d9a			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|838|1211|
 CvCity::setAutomatons(int, bool)	782c20e00d6c8db0			
 CvCity::setCitySizeBoost(int)	95a4ddb2a5b7024b			
 CvCity::setCombatUnit(CvUnit *, bool)	501b7804e1d2373b			
@@ -1970,7 +1975,7 @@ CvCity::updateExtraSpecialistYield(YieldTypes)	5f6c9a47dd88c17f
 CvCity::updateStrengthValue()	12d278c2d6595fb6			
 CvCity::updateYield()	6681d90632f9da79			
 CvCity::waterArea() const	2c2a998e1e119f50			
-CvCity::write(FDataStream &) const	a333f34229332110			
+CvCity::write(FDataStream &) const	e3bf14cf7fbe7a98			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCity.cpp|15506|15744|
 CvCity::~CvCity()	77f712ed739d9922			
 CvCityAI::AI_ChangeNumPlotsAcquiredByOtherPlayer(PlayerTypes, int)	15db6cd1b0cea6e7			
 CvCityAI::AI_GetNumPlotsAcquiredByOtherPlayer(PlayerTypes) const	32905bb648003ab4			
@@ -2336,7 +2341,7 @@ CvCitySpecializationXMLEntry::IsOperationUnitProvider() const	d996579f70a0a72e
 CvCitySpecializationXMLEntry::IsWonder() const	d4f595be99bcc58b			
 CvCitySpecializationXMLEntry::~CvCitySpecializationXMLEntry()	4eaa27ee750c3466			
 CvCityStrategyAI.cpp:citystrategyround(double) @CvCityStrategyAI.cpp	5989132c02b9e0af			
-CvCityStrategyAI::ChooseProduction(bool, BuildingTypes, UnitTypes)	bfe53026a7816ea0			
+CvCityStrategyAI::ChooseProduction(bool, BuildingTypes, UnitTypes)	cb92a19bee7b99d9			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCityStrategyAI.cpp|743|1272|
 CvCityStrategyAI::CvCityStrategyAI()	ae767e70dc590b55			
 CvCityStrategyAI::DoTurn()	f7316a17caa8c373			
 CvCityStrategyAI::FlavorUpdate()	2c0522bcf768a7c5			
@@ -2974,7 +2979,7 @@ CvDiplomacyAI::GetIgnoredMilitaryPromiseScore(PlayerTypes)	4a983020ff8b7eec
 CvDiplomacyAI::GetIgnoredNoConvertPromiseScore(PlayerTypes)	d4a7db79d0b457b1			
 CvDiplomacyAI::GetIgnoredNoDiggingPromiseScore(PlayerTypes)	fd2732c93d5d4fc0			
 CvDiplomacyAI::GetIgnoredSpyPromiseScore(PlayerTypes)	e2460928f3345f96			
-CvDiplomacyAI::GetInsultHumanMessage()	bef63a128afb61eb			
+CvDiplomacyAI::GetInsultHumanMessage()	cc64fa890ce3934c			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvDiplomacyAI.cpp|20007|20054|
 CvDiplomacyAI::GetLandDisputeLevel(PlayerTypes) const	910a5575dd594f77			
 CvDiplomacyAI::GetLandDisputeLevelScore(PlayerTypes)	723c968b768fe3da			
 CvDiplomacyAI::GetLandmarksBuiltForMeScore(PlayerTypes)	48e67ac6716cc40f			
@@ -3465,7 +3470,7 @@ CvDllCity::GetFoodTurnsLeft() const	a07946207b0e6365
 CvDllCity::GetID() const	3408a58673bdbcb5			
 CvDllCity::GetIDInfo() const	623dcb74aa367a22			
 CvDllCity::GetInstance()	ac3ceeaacf5bf49b			
-CvDllCity::GetJONSCulturePerTurn() const	be6b733a5ba42b48			
+CvDllCity::GetJONSCulturePerTurn() const	46515559af80652f			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvDllCity.cpp|176|179|
 CvDllCity::GetMaxHitPoints() const	06f6e1a372fd244a			
 CvDllCity::GetName() const	8a1ed9c3139f7b8b			
 CvDllCity::GetOwner() const	910db643b5a9880a			
@@ -4967,7 +4972,7 @@ CvEconomicAI::Init(CvEconomicAIStrategyXMLEntries *, CvPlayer *)	02788aaad625d08
 CvEconomicAI::IsSavingForThisPurchase(PurchaseType)	cba30d18c4fe8c2b			
 CvEconomicAI::IsUsingStrategy(EconomicAIStrategyTypes)	f2247b3f6e076e16			
 CvEconomicAI::LogCityMonitor()	ab83705c19b33ec5			
-CvEconomicAI::LogMonitor()	b4dcb3db2c983552			
+CvEconomicAI::LogMonitor()	7a79158110492b4a			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvEconomicAI.cpp|1296|1509|
 CvEconomicAI::LogScrapUnit(UnitHandle, int, int, int, int)	09ee94dc7eb4a095			
 CvEconomicAI::LogStrategy(EconomicAIStrategyTypes, bool)	254dfeea66f61faf			
 CvEconomicAI::Read(FDataStream &)	616961330cc2b78d			
@@ -5717,15 +5722,15 @@ CvGameQueries::AreUnitsSameType(UnitTypes, UnitTypes)	d0d49dc64752855d
 CvGameQueries::GetLeastAdvancedUnitClassNobodyHas(bool)	34fc22015f00b6cf			
 CvGameQueries::GetTeamClosenessScore(int **, int *)	700c394daa3638c7			
 CvGameReligions::AddReformationBelief(PlayerTypes, ReligionTypes, BeliefTypes)	555079731382de9d			
-CvGameReligions::CanCreatePantheon(PlayerTypes, bool)	533dadf22e1354c0			
+CvGameReligions::CanCreatePantheon(PlayerTypes, bool)	8c45aead3e987284			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|645|717|
 CvGameReligions::CanEnhanceReligion(PlayerTypes, ReligionTypes, BeliefTypes, BeliefTypes)	4b203ec0ecc95808			
 CvGameReligions::CanFoundReligion(PlayerTypes, ReligionTypes, const char *, BeliefTypes, BeliefTypes, BeliefTypes, BeliefTypes, CvCity *)	f9e2428ea45bb5da			
-CvGameReligions::CheckSpawnGreatProphet(CvPlayer &)	21c04711587e995a			
+CvGameReligions::CheckSpawnGreatProphet(CvPlayer &)	34fa4edc2fbe4f89			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|2618|2742|
 CvGameReligions::CvGameReligions()	bafb08b2a798e8b2			
-CvGameReligions::DoPlayerTurn(CvPlayer &)	60942ef789a42a29			
+CvGameReligions::DoPlayerTurn(CvPlayer &)	8d64203494bcffdd			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|399|642|
 CvGameReligions::DoTurn()	8f02fbf05ca66791			
 CvGameReligions::EnhanceReligion(PlayerTypes, ReligionTypes, BeliefTypes, BeliefTypes, bool)	16479533354054b2			
-CvGameReligions::FoundPantheon(PlayerTypes, BeliefTypes)	3b35affff91fa43d			
+CvGameReligions::FoundPantheon(PlayerTypes, BeliefTypes)	37e9bf9b24d89d39			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|900|1035|
 CvGameReligions::FoundReligion(PlayerTypes, ReligionTypes, const char *, BeliefTypes, BeliefTypes, BeliefTypes, BeliefTypes, CvCity *)	1dbbb7925fbe6891			
 CvGameReligions::GetAdjacentCityReligiousPressure(ReligionTypes, CvCity *, CvCity *, int &, bool)	c4040fb576ac2f16			
 CvGameReligions::GetAvailableBonusBeliefs(PlayerTypes, ReligionTypes)	5804126a66ec4378			
@@ -8004,18 +8009,18 @@ CvGoodyInfo::setSound(const char *)	f5c835a05cb3bf32
 CvGrandStrategyAI::ChangeGrandStrategyPriority(AIGrandStrategyTypes, int)	f98f272afc04e8cf			
 CvGrandStrategyAI::ChangeNumTurnsSinceActiveSet(int)	8cbbdbad0bf99d09			
 CvGrandStrategyAI::CvGrandStrategyAI()	a3e00de37c3f708b			
-CvGrandStrategyAI::DoGuessOtherPlayersActiveGrandStrategy()	7bda15006cf66819			
+CvGrandStrategyAI::DoGuessOtherPlayersActiveGrandStrategy()	3f3e353dc2567ea3			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvGrandStrategyAI.cpp|877|1010|
 CvGrandStrategyAI::DoTurn()	4b062da14be112ea			
 CvGrandStrategyAI::GetAIGrandStrategies()	77f50cd83e35ef8a			
 CvGrandStrategyAI::GetActiveGrandStrategy() const	62836deff4b35c58			
 CvGrandStrategyAI::GetBaseGrandStrategyPriority(AIGrandStrategyTypes)	ffd056bf45f1ab59			
 CvGrandStrategyAI::GetConquestPriority()	5f5de51377ec551c			
-CvGrandStrategyAI::GetCulturePriority()	93b9726f75559871			
+CvGrandStrategyAI::GetCulturePriority()	795147e07e51b54a			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvGrandStrategyAI.cpp|541|612|
 CvGrandStrategyAI::GetGrandStrategyPriority(AIGrandStrategyTypes) const	783751fe01034f1d			
 CvGrandStrategyAI::GetGuessOtherPlayerActiveGrandStrategy(PlayerTypes) const	1a292d53aaedbe46			
 CvGrandStrategyAI::GetGuessOtherPlayerActiveGrandStrategyConfidence(PlayerTypes) const	50aa34fa0656fff0			
 CvGrandStrategyAI::GetGuessOtherPlayerConquestPriority(PlayerTypes, int)	ac0d242e0d288fd6			
-CvGrandStrategyAI::GetGuessOtherPlayerCulturePriority(PlayerTypes, int, int)	f69740f13b34f7a3			
+CvGrandStrategyAI::GetGuessOtherPlayerCulturePriority(PlayerTypes, int, int)	e66d565b47cb5326			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvGrandStrategyAI.cpp|1061|1104|
 CvGrandStrategyAI::GetGuessOtherPlayerSpaceshipPriority(PlayerTypes, int)	23205dbe855f266f			
 CvGrandStrategyAI::GetGuessOtherPlayerUnitedNationsPriority(PlayerTypes)	54d5119ba4911aaa			
 CvGrandStrategyAI::GetNumTurnsSinceActiveSet() const	41cf721386bf72d3			
@@ -8836,7 +8841,7 @@ CvLuaArgsHandle::operator->() const	aa0ac58edd32e09e
 CvLuaArgsHandle::~CvLuaArgsHandle()	07207060664377f3			
 CvLuaCity::GetTypeName()	53bc834ffa4b0b47			
 CvLuaCity::HandleMissingInstance(lua_State *)	bd6730351b65ec40			
-CvLuaCity::PushMethods(lua_State *, int)	f32ea8395022bf93			
+CvLuaCity::PushMethods(lua_State *, int)	ea121bf6f5e96262			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp|25|613|
 CvLuaCity::lAddMessage(lua_State *)	9ba1001c581f65eb			
 CvLuaCity::lAddProductionExperience(lua_State *)	0c9174e6d1523f03			
 CvLuaCity::lAdoptReligionFully(lua_State *)	8ba26acf40176583			
@@ -8884,7 +8889,8 @@ CvLuaCity::lChangeJONSCulturePerTurnFromBuildings(lua_State *)	3aa8215423c40aee
 CvLuaCity::lChangeJONSCulturePerTurnFromPolicies(lua_State *)	b28760d44aab3da0			
 CvLuaCity::lChangeJONSCulturePerTurnFromReligion(lua_State *)	ded29ed1dcc3cf28			
 CvLuaCity::lChangeJONSCulturePerTurnFromSpecialists(lua_State *)	f5d19eba06517c4d			
-CvLuaCity::lChangeJONSCultureStored(lua_State *)	663a8255eb0da3a3			
+CvLuaCity::lChangeJONSCultureStored(lua_State *)	a49ee2c9e4f9e783			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp|2258|2262|
+CvLuaCity::lChangeJONSCultureStoredTimes100(lua_State *)	af2b9594fccec5dc		0.6.0	
 CvLuaCity::lChangeOverflowProduction(lua_State *)	2187f38931a4afac			
 CvLuaCity::lChangePopulation(lua_State *)	b84f15434591f346			
 CvLuaCity::lChangeProduction(lua_State *)	29e25640d3a64c92			
@@ -8983,13 +8989,14 @@ CvLuaCity::lGetExtraProductionDifference(lua_State *)	e920e056537e086c
 CvLuaCity::lGetExtraSpecialistYield(lua_State *)	b30e52521674e7b8			
 CvLuaCity::lGetExtraSpecialistYieldOfType(lua_State *)	3e523a9ada2393db			
 CvLuaCity::lGetFaithBuildingTourism(lua_State *)	edb0f22154e6ef49			
-CvLuaCity::lGetFaithPerTurn(lua_State *)	f25ea47262f86f14			
+CvLuaCity::lGetFaithPerTurn(lua_State *)	c84e76782d6bc533			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp|2535|2539|
 CvLuaCity::lGetFaithPerTurnFromBuildings(lua_State *)	778a716a191efd42			
 CvLuaCity::lGetFaithPerTurnFromPolicies(lua_State *)	f93f351fd035ec66			
 CvLuaCity::lGetFaithPerTurnFromReligion(lua_State *)	3f5cc5c998f32841			
 CvLuaCity::lGetFaithPerTurnFromTraits(lua_State *)	53c00581aae04a90			
-CvLuaCity::lGetFaithPurchaseBuildingTooltip(lua_State *)	46f6323d714939a1			
-CvLuaCity::lGetFaithPurchaseUnitTooltip(lua_State *)	37a13c18196458e1			
+CvLuaCity::lGetFaithPerTurnTimes100(lua_State *)	0f7a63d53a071a80		0.6.0	
+CvLuaCity::lGetFaithPurchaseBuildingTooltip(lua_State *)	85ce0340284bf2b0			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp|1061|1091|
+CvLuaCity::lGetFaithPurchaseUnitTooltip(lua_State *)	66d5f2a1b69b82b5			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp|989|1027|
 CvLuaCity::lGetFeatureProduction(lua_State *)	03e6b259505fe582			
 CvLuaCity::lGetFilledSlotsTooltip(lua_State *)	adf846a2543bea04			
 CvLuaCity::lGetFirstBuildingOrder(lua_State *)	430ad116878bd2d7			
@@ -9016,7 +9023,7 @@ CvLuaCity::lGetHappinessFromBuildings(lua_State *)	ab6a9861b3ca63f3
 CvLuaCity::lGetHighestPopulation(lua_State *)	c186962e2ddbdaad			
 CvLuaCity::lGetID(lua_State *)	96fd3341dde2d3bb			
 CvLuaCity::lGetJONSCultureLevel(lua_State *)	a2d23ecea972d696			
-CvLuaCity::lGetJONSCulturePerTurn(lua_State *)	bdad213a9625d812			
+CvLuaCity::lGetJONSCulturePerTurn(lua_State *)	d665c26c2ddab63f			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp|2301|2305|
 CvLuaCity::lGetJONSCulturePerTurnFromBuildings(lua_State *)	06a3f99db0043f9f			
 CvLuaCity::lGetJONSCulturePerTurnFromGreatWorks(lua_State *)	694e89313d800d41			
 CvLuaCity::lGetJONSCulturePerTurnFromLeagues(lua_State *)	4aa27f5f9ac705f3			
@@ -9024,7 +9031,9 @@ CvLuaCity::lGetJONSCulturePerTurnFromPolicies(lua_State *)	8af9c218647d5187
 CvLuaCity::lGetJONSCulturePerTurnFromReligion(lua_State *)	66bfe7d78cb4c95b			
 CvLuaCity::lGetJONSCulturePerTurnFromSpecialists(lua_State *)	f49804882ecaf626			
 CvLuaCity::lGetJONSCulturePerTurnFromTraits(lua_State *)	e067a2727d1f17c5			
-CvLuaCity::lGetJONSCultureStored(lua_State *)	20071d45e4741391			
+CvLuaCity::lGetJONSCulturePerTurnTimes100(lua_State *)	b632b105debf7604		0.6.0	
+CvLuaCity::lGetJONSCultureStored(lua_State *)	040ff6148397aba2			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp|2234|2238|
+CvLuaCity::lGetJONSCultureStoredTimes100(lua_State *)	0e0c9ec0f2de9d42		0.6.0	
 CvLuaCity::lGetJONSCultureThreshold(lua_State *)	4104cff98b955a68			
 CvLuaCity::lGetLakePlotYield(lua_State *)	5657d324f70430ee			
 CvLuaCity::lGetLeagueBuildingClassYieldChange(lua_State *)	0b0c347f53a44999			
@@ -9269,7 +9278,8 @@ CvLuaCity::lSetFocusType(lua_State *)	714bed13c419f5fa
 CvLuaCity::lSetFood(lua_State *)	171400b36f5c0e7e			
 CvLuaCity::lSetHighestPopulation(lua_State *)	99c0017ec3064dfb			
 CvLuaCity::lSetJONSCultureLevel(lua_State *)	111ef7a84e678eee			
-CvLuaCity::lSetJONSCultureStored(lua_State *)	26538a6b13b3a3cc			
+CvLuaCity::lSetJONSCultureStored(lua_State *)	1a41f27ffeb2072a			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp|2246|2250|
+CvLuaCity::lSetJONSCultureStoredTimes100(lua_State *)	dd00c8f45c6a485b		0.6.0	
 CvLuaCity::lSetName(lua_State *)	b2d271c45d50e6dc			
 CvLuaCity::lSetNeverLost(lua_State *)	fc9438102fc39c2c			
 CvLuaCity::lSetNumFreeBuilding(lua_State *)	bab01042127e43d3			
@@ -9361,7 +9371,7 @@ CvLuaFractal::lGetHeight(lua_State *)	93b914d005e55d32
 CvLuaFractal::pRegister(lua_State *)	24a413c7a69d6d5f			
 CvLuaGame::GetInstance(lua_State *, int)	f02c31f4d182971d			
 CvLuaGame::GetInstanceName()	727d1748a672b2b4			
-CvLuaGame::RegisterMembers(lua_State *)	6b32c53f8eaafac7			0.5.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.cpp|50|453|
+CvLuaGame::RegisterMembers(lua_State *)	7279c7876900ddad			0.5.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.cpp|50|453|;0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.cpp|50|455|
 CvLuaGame::lAddPlayer(lua_State *)	45e4638f90612222			
 CvLuaGame::lAddReformation(lua_State *)	5f8395a43764957b			
 CvLuaGame::lAnyoneHasAnyNaturalWonder(lua_State *)	ad3a9974ef8566e2			
@@ -9770,7 +9780,7 @@ CvLuaMap::lUpdateDeferredFog(lua_State *)	ba5ee9686da1a45e
 CvLuaPlayer::GetPotentialInternationalTradeRouteDestinationsHelper(lua_State *, CvPlayerAI *, CvUnit *, CvPlot *)	718b5d0bc504e9f9			
 CvLuaPlayer::GetTypeName()	a67a1948a0a67e1a			
 CvLuaPlayer::HandleMissingInstance(lua_State *)	1282201a0d4ff582			
-CvLuaPlayer::PushMethods(lua_State *, int)	6157e4ddf9340025			
+CvLuaPlayer::PushMethods(lua_State *, int)	fb50ea50a69c5c9d			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|50|1175|
 CvLuaPlayer::Register(lua_State *)	760b41ed5476048f			
 CvLuaPlayer::lAI_foundValue(lua_State *)	eac8325781fd3e54			
 CvLuaPlayer::lAI_updateFoundValues(lua_State *)	f04227d703db4e00			
@@ -9831,7 +9841,8 @@ CvLuaPlayer::lChangeCityWorkingChange(lua_State *)	ce7e015aef424386
 CvLuaPlayer::lChangeCombatExperience(lua_State *)	08b715eb3a2ddcdf			
 CvLuaPlayer::lChangeConscriptCount(lua_State *)	83e5c0c3a2cd65b9			
 CvLuaPlayer::lChangeExtraHappinessPerCity(lua_State *)	bf93885216c96e5e			
-CvLuaPlayer::lChangeFaith(lua_State *)	15ec6bccf6c5fec7			
+CvLuaPlayer::lChangeFaith(lua_State *)	f92ca66ac2970c4d			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2975|2979|
+CvLuaPlayer::lChangeFaithTimes100(lua_State *)	5e19e9929784f1e7		0.6.0	
 CvLuaPlayer::lChangeFreePromotionCount(lua_State *)	da27bf88e7dc9ec8			
 CvLuaPlayer::lChangeGarrisonedCityRangeStrikeModifier(lua_State *)	b324852207f8a8c9			
 CvLuaPlayer::lChangeGold(lua_State *)	c6b9544c3b2f69ef			
@@ -9842,9 +9853,10 @@ CvLuaPlayer::lChangeHappinessPerGarrisonedUnit(lua_State *)	2149188a3f8622e9
 CvLuaPlayer::lChangeHappinessPerTradeRoute(lua_State *)	bdf0c3d5e6eb7f46			
 CvLuaPlayer::lChangeInfluenceOnAllPlayers(lua_State *)	45ecd333b2a479cd			
 CvLuaPlayer::lChangeInfluenceOnPlayer(lua_State *)	1bd587ff47c586c7			
-CvLuaPlayer::lChangeJONSCulture(lua_State *)	d9778bd4a673d3f2			
+CvLuaPlayer::lChangeJONSCulture(lua_State *)	70034875a3176396			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2591|2595|
 CvLuaPlayer::lChangeJONSCulturePerTurnForFree(lua_State *)	16207d8332603941			
 CvLuaPlayer::lChangeJONSCulturePerTurnFromMinorCivs(lua_State *)	ba944805c6e4fda2			
+CvLuaPlayer::lChangeJONSCultureTimes100(lua_State *)	6d2d5d878b835d68		0.6.0	
 CvLuaPlayer::lChangeMinorCivFriendshipWithMajor(lua_State *)	edde5d616e27b090			
 CvLuaPlayer::lChangeNavalCombatExperience(lua_State *)	955deb341e72bad8			
 CvLuaPlayer::lChangeNewCityExtraPopulation(lua_State *)	5af6b12fb47b0c6a			
@@ -9984,10 +9996,12 @@ CvLuaPlayer::lGetCoupChanceOfSuccess(lua_State *)	b180a7efd7e21b31
 CvLuaPlayer::lGetCultureBombTimer(lua_State *)	652ad61c4422cc63			
 CvLuaPlayer::lGetCultureBonusTurns(lua_State *)	5e8f5e8b9932b359			
 CvLuaPlayer::lGetCultureCityModifier(lua_State *)	5025624358314f48			
-CvLuaPlayer::lGetCulturePerTurnFromBonusTurns(lua_State *)	3a06199ece536b33			
+CvLuaPlayer::lGetCulturePerTurnFromBonusTurns(lua_State *)	0f9c88573159206d			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2548|2552|
+CvLuaPlayer::lGetCulturePerTurnFromBonusTurnsTimes100(lua_State *)	1610d296de87e363		0.6.0	
 CvLuaPlayer::lGetCulturePerTurnFromMinor(lua_State *)	59dfa2054650d687			
 CvLuaPlayer::lGetCulturePerTurnFromMinorCivs(lua_State *)	fb8e5761dbc0d6e0			
-CvLuaPlayer::lGetCulturePerTurnFromReligion(lua_State *)	fd61788ceccaece0			
+CvLuaPlayer::lGetCulturePerTurnFromReligion(lua_State *)	275f23bf5b06c1d4			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2536|2540|
+CvLuaPlayer::lGetCulturePerTurnFromReligionTimes100(lua_State *)	d2eb6bfb8ebf74d1		0.6.0	
 CvLuaPlayer::lGetCultureWonderMultiplier(lua_State *)	a295a96e7560605e			
 CvLuaPlayer::lGetCurrentCapitalFoodBonus(lua_State *)	62027858559f8977			
 CvLuaPlayer::lGetCurrentCultureBonus(lua_State *)	d4198d6c6769a17c			
@@ -10019,12 +10033,14 @@ CvLuaPlayer::lGetExtraHappinessPerCity(lua_State *)	1464f2a652ff7580
 CvLuaPlayer::lGetExtraHappinessPerLuxury(lua_State *)	779554f6c9323848			
 CvLuaPlayer::lGetExtraUnitCost(lua_State *)	2849861f88f0c6d0			
 CvLuaPlayer::lGetExtraYieldThreshold(lua_State *)	9ee13d71e492c23d			
-CvLuaPlayer::lGetFaith(lua_State *)	738e7b32451170a3			
-CvLuaPlayer::lGetFaithPerTurnFromCities(lua_State *)	c2320b76c03a571c			
+CvLuaPlayer::lGetFaith(lua_State *)	c83d6ec0346c293c			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2951|2955|
+CvLuaPlayer::lGetFaithPerTurnFromCities(lua_State *)	052bf4f9e109e32c			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2999|3003|
+CvLuaPlayer::lGetFaithPerTurnFromCitiesTimes100(lua_State *)	d9531966376885e5		0.6.0	
 CvLuaPlayer::lGetFaithPerTurnFromMinorCivs(lua_State *)	26b6da116a384b68			
 CvLuaPlayer::lGetFaithPerTurnFromReligion(lua_State *)	42018ff4f459bf24			
 CvLuaPlayer::lGetFaithPurchaseIndex(lua_State *)	8927bd9ac0c6a282			
 CvLuaPlayer::lGetFaithPurchaseType(lua_State *)	9ce480aa2e96b697			
+CvLuaPlayer::lGetFaithTimes100(lua_State *)	4c253ba1f8e5d9ab		0.6.0	
 CvLuaPlayer::lGetFeatureProductionModifier(lua_State *)	2c1c2da434f4eb69			
 CvLuaPlayer::lGetFirstReadyUnit(lua_State *)	75cbe17fbea3f14b			
 CvLuaPlayer::lGetFirstReadyUnitPlot(lua_State *)	ef21a767a00d1512			
@@ -10125,13 +10141,17 @@ CvLuaPlayer::lGetInternationalTradeRouteTheirBuildingBonus(lua_State *)	637f0a60
 CvLuaPlayer::lGetInternationalTradeRouteTotal(lua_State *)	2ecebff3c90b46e3			
 CvLuaPlayer::lGetInternationalTradeRouteYourBuildingBonus(lua_State *)	5d0dd9e7045e48ea			
 CvLuaPlayer::lGetIntrigueMessages(lua_State *)	b41a925d11a21565			
-CvLuaPlayer::lGetJONSCulture(lua_State *)	22639ef5d22aafa3			
-CvLuaPlayer::lGetJONSCultureEverGenerated(lua_State *)	58792cfbe3d97a68			
+CvLuaPlayer::lGetJONSCulture(lua_State *)	1c5e19e39d888e39			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2567|2571|
+CvLuaPlayer::lGetJONSCultureEverGenerated(lua_State *)	c23fa7366479e6ac			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2603|2607|
+CvLuaPlayer::lGetJONSCultureEverGeneratedTimes100(lua_State *)	174df1a339b982ba		0.6.0	
 CvLuaPlayer::lGetJONSCulturePerTurnForFree(lua_State *)	e07d4c30e59e306f			
-CvLuaPlayer::lGetJONSCulturePerTurnFromCities(lua_State *)	96e76762301ca817			
-CvLuaPlayer::lGetJONSCulturePerTurnFromExcessHappiness(lua_State *)	dec9dd67daf73364			
+CvLuaPlayer::lGetJONSCulturePerTurnFromCities(lua_State *)	f1548fd1d4740960			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2462|2466|
+CvLuaPlayer::lGetJONSCulturePerTurnFromCitiesTimes100(lua_State *)	9cfd4af1d4cead13		0.6.0	
+CvLuaPlayer::lGetJONSCulturePerTurnFromExcessHappiness(lua_State *)	096ab0491de31603			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2474|2478|
+CvLuaPlayer::lGetJONSCulturePerTurnFromExcessHappinessTimes100(lua_State *)	ac0c1dd603e1cad0		0.6.0	
 CvLuaPlayer::lGetJONSCulturePerTurnFromMinorCivs(lua_State *)	95f0da8e67b8d049			
 CvLuaPlayer::lGetJONSCulturePerTurnFromTraits(lua_State *)	e832237ec265b478			
+CvLuaPlayer::lGetJONSCultureTimes100(lua_State *)	9ea18a172dd50b11		0.6.0	
 CvLuaPlayer::lGetLandDisputeLevel(lua_State *)	75abc513419156cd			
 CvLuaPlayer::lGetLastTurnInfluenceOn(lua_State *)	6ebcab05d1403b4e			
 CvLuaPlayer::lGetLastTurnLifetimeCulture(lua_State *)	9b09193b289fa271			
@@ -10354,8 +10374,10 @@ CvLuaPlayer::lGetSwappableGreatMusic(lua_State *)	69a3e53b6548ef88
 CvLuaPlayer::lGetSwappableGreatWriting(lua_State *)	5f35a0356ec33ed9			
 CvLuaPlayer::lGetTeam(lua_State *)	6743f2c552a5bc34			
 CvLuaPlayer::lGetTenet(lua_State *)	fc24b9ed267c9570			
-CvLuaPlayer::lGetTotalFaithPerTurn(lua_State *)	05c96a23ff8885f2			
-CvLuaPlayer::lGetTotalJONSCulturePerTurn(lua_State *)	72479d1d053d9d2b			
+CvLuaPlayer::lGetTotalFaithPerTurn(lua_State *)	47cdd4ef07ae116c			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2987|2991|
+CvLuaPlayer::lGetTotalFaithPerTurnTimes100(lua_State *)	37d801c0ac11c73a		0.6.0	
+CvLuaPlayer::lGetTotalJONSCulturePerTurn(lua_State *)	7e2e30136f0b61a2			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2439|2454|
+CvLuaPlayer::lGetTotalJONSCulturePerTurnTimes100(lua_State *)	3b2ab72a0d8bb789		0.6.0	
 CvLuaPlayer::lGetTotalLand(lua_State *)	6c158a2cfa11110a			
 CvLuaPlayer::lGetTotalLandScored(lua_State *)	a0fa577d2d6875db			
 CvLuaPlayer::lGetTotalPopulation(lua_State *)	8e093e2be80664c2			
@@ -10621,9 +10643,10 @@ CvLuaPlayer::lSetBaseBuildingGoldMaintenance(lua_State *)	68575acc7203850f
 CvLuaPlayer::lSetCombatExperience(lua_State *)	9fb25e230c626e0d			
 CvLuaPlayer::lSetConscriptCount(lua_State *)	97bcda81e4b8fd23			
 CvLuaPlayer::lSetEmbarkedGraphicOverride(lua_State *)	ccea4240b2a3c422			
-CvLuaPlayer::lSetFaith(lua_State *)	30a047041d3ac0bb			
+CvLuaPlayer::lSetFaith(lua_State *)	f443f4d6149472de			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2963|2967|
 CvLuaPlayer::lSetFaithPurchaseIndex(lua_State *)	f7940610d88c5291			
 CvLuaPlayer::lSetFaithPurchaseType(lua_State *)	b3fd22c235fee70d			
+CvLuaPlayer::lSetFaithTimes100(lua_State *)	ade68da5750ae667		0.6.0	
 CvLuaPlayer::lSetGold(lua_State *)	3e0f817ce80c1bea			
 CvLuaPlayer::lSetGoldenAgeProgressMeter(lua_State *)	54e351d19a3a0f23			
 CvLuaPlayer::lSetGreatGeneralCombatBonus(lua_State *)	72343b32ccf5dbb7			
@@ -10631,7 +10654,8 @@ CvLuaPlayer::lSetHappiness(lua_State *)	0186a55c3cdea3f6
 CvLuaPlayer::lSetHappinessPerGarrisonedUnit(lua_State *)	04c78da0973ce350			
 CvLuaPlayer::lSetHappinessPerTradeRoute(lua_State *)	c73bd388a4641e13			
 CvLuaPlayer::lSetHasPolicy(lua_State *)	dcb7d732b0daf7ec			
-CvLuaPlayer::lSetJONSCulture(lua_State *)	98884bc20673067c			
+CvLuaPlayer::lSetJONSCulture(lua_State *)	4d39eb29969d043f			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp|2579|2583|
+CvLuaPlayer::lSetJONSCultureTimes100(lua_State *)	6045fddb48bd626f		0.6.0	
 CvLuaPlayer::lSetLeaderType(lua_State *)	56631d696f28dbff			
 CvLuaPlayer::lSetMinorCivUniqueUnit(lua_State *)	5eb2b99b2a8d262f			
 CvLuaPlayer::lSetNavalCombatExperience(lua_State *)	8dee7299630f0cb5			
@@ -11663,7 +11687,7 @@ CvMapGenerator::pGetMapInitData(lua_State *)	8e0cce5e48ad566a
 CvMapGenerator::~CvMapGenerator()	db7b10a58c684e64			
 CvMilitaryAI::BumpNumberOfTimesOpsBuildSkippedOver()	ff5f0a4ca9758ffe			
 CvMilitaryAI::BuyEmergencyBuilding(CvCity *)	8217c6777dee5f89			
-CvMilitaryAI::BuyEmergencyUnit(UnitAITypes, CvCity *)	18f80f0fb7f593d9			
+CvMilitaryAI::BuyEmergencyUnit(UnitAITypes, CvCity *)	7a5bf7afe4ca43a9			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvMilitaryAI.cpp|850|941|
 CvMilitaryAI::CvMilitaryAI()	cc95d714bb758cff			
 CvMilitaryAI::DisbandObsoleteUnits()	b454c7739ba05f74			
 CvMilitaryAI::DoTurn()	f0bc422c505329e6			
@@ -11815,7 +11839,7 @@ CvMinorCivAI::DoChangeProtectionFromMajor(PlayerTypes, bool, bool)	bfbec303224fa
 CvMinorCivAI::DoCompletedQuests()	26463251e7b0b7de			
 CvMinorCivAI::DoCompletedQuestsForPlayer(PlayerTypes, MinorCivQuestTypes)	d192f7b60d60830c			
 CvMinorCivAI::DoElection()	649d2c0df19e2abe			
-CvMinorCivAI::DoFirstContactWithMajor(TeamTypes, bool)	1171c29f124afe22	PopupRaised		
+CvMinorCivAI::DoFirstContactWithMajor(TeamTypes, bool)	50f934439b6a0c13	PopupRaised		0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvMinorCivAI.cpp|2440|2828|
 CvMinorCivAI::DoFriendship()	5486872e3f55c303			
 CvMinorCivAI::DoFriendshipChangeEffects(PlayerTypes, int, int, bool, bool)	fe90b05d6fb05428			
 CvMinorCivAI::DoGoldGiftFromMajor(PlayerTypes, int)	5373a5c438c98e04			
@@ -12062,11 +12086,11 @@ CvMinorCivQuest::CvMinorCivQuest()	ce167ed3d5ff9b19
 CvMinorCivQuest::CvMinorCivQuest(PlayerTypes, PlayerTypes, MinorCivQuestTypes)	1cca255a01901685			
 CvMinorCivQuest::DoCancelQuest()	c6093831c68c8f42			
 CvMinorCivQuest::DoFinishQuest()	8a966a9ab2645e4b			
-CvMinorCivQuest::DoStartQuest(int)	8a002a27baabd0fd			
+CvMinorCivQuest::DoStartQuest(int)	0fdd998ddfefa206			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvMinorCivAI.cpp|976|1332|
 CvMinorCivQuest::DoStartQuestUsingExistingData(CvMinorCivQuest *)	cc87f20eb4e7a957			
 CvMinorCivQuest::GetContestLeaders()	e57acaa0a7d7c304			
 CvMinorCivQuest::GetContestValueForLeader()	489e37c2cef6acb7			
-CvMinorCivQuest::GetContestValueForPlayer(PlayerTypes)	2ece3dbc6094cd5a			
+CvMinorCivQuest::GetContestValueForPlayer(PlayerTypes)	a05656565356503d			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvMinorCivAI.cpp|298|346|
 CvMinorCivQuest::GetEndTurn() const	fdc023d2affed9e4			
 CvMinorCivQuest::GetInfluenceReward() const	c5d9ad84061c6954			
 CvMinorCivQuest::GetMinor() const	8b09a46c82141493			
@@ -12149,7 +12173,7 @@ CvNotifications::Init(PlayerTypes)	3f102e55da191697
 CvNotifications::IsArrayFull()	df2d2d61478601e2			
 CvNotifications::IsNotificationDismissed(int)	c0e2abf9533f683a			
 CvNotifications::IsNotificationEndOfTurnExpired(int)	35e6363d1c085ac8			
-CvNotifications::IsNotificationExpired(int)	a54be5fb71a9180f			
+CvNotifications::IsNotificationExpired(int)	43a607ea11989834			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvNotifications.cpp|1616|2017|
 CvNotifications::IsNotificationRedundant(Notification &)	d258246eaa0a5aa7			
 CvNotifications::IsNotificationTypeEndOfTurnExpired(NotificationTypes, int)	a94da47ba2d2fac9			
 CvNotifications::MayUserDismiss(int)	f8deb647b9a1bc44			
@@ -12237,6 +12261,8 @@ CvPlayer::ChangeExtraLeagueVotes(int)	8695461cc9f8c946
 CvPlayer::ChangeExtraVotesPerDiplomat(int)	cb13d82a4af410dd			
 CvPlayer::ChangeFaith(int)	dbf08250c0554254			
 CvPlayer::ChangeFaithEverGenerated(int)	1ec6f06c74ccf992			
+CvPlayer::ChangeFaithEverGeneratedTimes100(long long)	9bc73c30bc5868d4		0.6.0	
+CvPlayer::ChangeFaithTimes100(int)	818b08fb848f8101		0.6.0	
 CvPlayer::ChangeFreeFoodBox(int)	a027e9a024e31909			
 CvPlayer::ChangeFreePromotionCount(PromotionTypes, int)	2a7bd61f89736a74			
 CvPlayer::ChangeGarrisonFreeMaintenanceCount(int)	bd2da0ab6a49f9f1			
@@ -12256,6 +12282,7 @@ CvPlayer::ChangeIncomingUnitCountdown(PlayerTypes, int)	fb84e6ff409b6bc3
 CvPlayer::ChangeInfluenceSpreadModifier(int)	fb9aca1656a77029			
 CvPlayer::ChangeJONSCultureCityModifier(int)	b9e8b866bde5a637			
 CvPlayer::ChangeJONSCultureEverGenerated(int)	c99844d5ca0c18ce			
+CvPlayer::ChangeJONSCultureEverGeneratedTimes100(long long)	5af1002299a1fd7f		0.6.0	
 CvPlayer::ChangeJONSCulturePerTurnForFree(int)	b49fa52d5a456a54			
 CvPlayer::ChangeJONSCulturePerTurnFromMinorCivs(int)	75ae5cd48c680215			
 CvPlayer::ChangeMaxNumBuilders(int)	24c42ef8b0ba0fdd			
@@ -12333,7 +12360,7 @@ CvPlayer::CountAllWorkedImprovement(ImprovementTypes)	ac3a0c5bd765c724
 CvPlayer::CountAllWorkedPlotType(PlotTypes)	13d8778efc78bdf8			
 CvPlayer::CountAllWorkedResource(ResourceTypes)	122be7b384284d03			
 CvPlayer::CountAllWorkedTerrain(TerrainTypes)	1ceef7edd22c35cf			
-CvPlayer::CvPlayer()	ab5ab210a509fc16			
+CvPlayer::CvPlayer()	b5a49351fdd73771			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|139|503|
 CvPlayer::DoAdoptedGreatPersonCityStatePolicy()	32997faa3c5e506f			
 CvPlayer::DoAnnounceReligionAdoption()	e0c00d5800c717db			
 CvPlayer::DoApplyNewAllyGPBonus()	1f7d27ce33c39b8e			
@@ -12343,8 +12370,8 @@ CvPlayer::DoDeficit()	2ef3db1c3173c1e4
 CvPlayer::DoDistanceGift(PlayerTypes, CvUnit *)	337a2a313ced7788			
 CvPlayer::DoForceDefPact(PlayerTypes)	c21cb01295cf4ea5			
 CvPlayer::DoGreatPeopleSpawnTurn()	c20b6c1679467b55			
-CvPlayer::DoGreatPersonExpended(UnitTypes, CvUnit *)	4e5a36a3c9afa0c6			
-CvPlayer::DoHurry(HurryTypes)	cb985c7eb883923c			
+CvPlayer::DoGreatPersonExpended(UnitTypes, CvUnit *)	88ce719d92d4ff15			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|14396|14549|
+CvPlayer::DoHurry(HurryTypes)	7368df96d4066a15			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|20777|20802|
 CvPlayer::DoIncomingUnits()	c677ab785a0a59c2			
 CvPlayer::DoLiberatePlayer(PlayerTypes, int)	24f12b8223e5d325			
 CvPlayer::DoProcessGoldenAge()	8ea95cc3beb34cd3	PopupRaised		
@@ -12366,10 +12393,10 @@ CvPlayer::DoUpdateNextPolicyCost()	baa2c5b4482b4fb1
 CvPlayer::DoUpdateProximityToPlayer(PlayerTypes)	3b0030c212ba6357			
 CvPlayer::DoUpdateUprisings()	2f87a9af9a2e9bd9			
 CvPlayer::DoUprising()	235d2cb97f6e91a9			
-CvPlayer::DoYieldBonusFromKill(YieldTypes, CvUnit *, CvUnit *, UnitTypes, int, int, bool, int &)	7bd09c1e4beaad43			
+CvPlayer::DoYieldBonusFromKill(YieldTypes, CvUnit *, CvUnit *, UnitTypes, int, int, bool, int &)	05195b75480c3ab7			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|10877|11034|
 CvPlayer::DoYieldsFromKill(CvUnit *, CvUnit *, int, int, int)	761a836e809857ea			
 CvPlayer::EndTurnsForReadyUnits()	92516bd703a673cd			
-CvPlayer::GatherPerTurnReplayStats(int)	a9d7ee84c0a14110			
+CvPlayer::GatherPerTurnReplayStats(int)	1be84029727c5a63			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|27956|28087|
 CvPlayer::GetAbleToAnnexCityStatesCount() const	78dec3eb22d9eafc			
 CvPlayer::GetAllFeatureProduction() const	e7b8bf87226aec48			
 CvPlayer::GetAnarchyNumTurns() const	d234408bf130bff7			
@@ -12407,12 +12434,14 @@ CvPlayer::GetCulture() const	d78fad46278e9f5c
 CvPlayer::GetCultureBonusTurns() const	1f6e04d288b56878			
 CvPlayer::GetCulturePerTechResearched() const	5294efeedf5dd18b			
 CvPlayer::GetCulturePerTurnFromBonusTurns() const	d4b9c88f8b0a76b1			
+CvPlayer::GetCulturePerTurnFromBonusTurnsTimes100() const	4b03db326c3e6bfc		0.6.0	
 CvPlayer::GetCulturePerTurnFromMinor(PlayerTypes) const	19588ef47a6e8bdf			
 CvPlayer::GetCulturePerTurnFromMinorCivs() const	e0080515d0efdaae			
 CvPlayer::GetCulturePerTurnFromReligion() const	fb20d0b64ae06962			
+CvPlayer::GetCulturePerTurnFromReligionTimes100() const	2c9435b1aa52baa6		0.6.0	
 CvPlayer::GetCulturePerWonder() const	c6a2242c23fb081f			
 CvPlayer::GetCultureWonderMultiplier() const	5bb3a159f253b355			
-CvPlayer::GetCultureYieldFromPreviousTurns(int, int)	edf693b3ba41eb23			
+CvPlayer::GetCultureYieldFromPreviousTurns(int, int)	37d2a9554181200b			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|10780|10804|
 CvPlayer::GetCurrentEra() const	9958a3140f94c1eb			
 CvPlayer::GetDealAI() const	24f19740235c1f8e			
 CvPlayer::GetDeepWaterEmbarkationPromotion() const	b8ed18bc44cf6906			
@@ -12440,12 +12469,15 @@ CvPlayer::GetExtraLeagueVotes() const	36be13553b12ccbf
 CvPlayer::GetExtraVotesPerDiplomat() const	c54a6e79263a2244			
 CvPlayer::GetFaith() const	9aef25f5154a1ac4			
 CvPlayer::GetFaithEverGenerated() const	238c44dd332bc956			
+CvPlayer::GetFaithEverGeneratedTimes100() const	9444e95ab6abb79e		0.6.0	
 CvPlayer::GetFaithPerTurnFromCities() const	50b0df837fabf1d2			
+CvPlayer::GetFaithPerTurnFromCitiesTimes100() const	1cceeaca3c6f9628		0.6.0	
 CvPlayer::GetFaithPerTurnFromMinor(PlayerTypes) const	f5ec1e7861cb4749			
 CvPlayer::GetFaithPerTurnFromMinorCivs() const	1a9d32545f582a96			
 CvPlayer::GetFaithPerTurnFromReligion() const	51fb3deedc8c5ac6			
 CvPlayer::GetFaithPurchaseIndex() const	a7d83672682e94d4			
 CvPlayer::GetFaithPurchaseType() const	dd7304463deabcbe			
+CvPlayer::GetFaithTimes100() const	f9d603cd05fad6bc		0.6.0	
 CvPlayer::GetFirstCityWithBuildingClass(BuildingClassTypes)	755c5d5cd5d99ecc			
 CvPlayer::GetFirstReadyUnit() const	2929b7a71c5d2ec0			
 CvPlayer::GetFlavorManager() const	31e9cacc6551c25e			
@@ -12483,17 +12515,20 @@ CvPlayer::GetHappinessPerTradeRoute() const	6eb0aec7002b4509
 CvPlayer::GetHappinessPerXPopulation() const	b55f1a87dba80696			
 CvPlayer::GetHolyCity()	1b953a965c2d41bb			
 CvPlayer::GetHomelandAI() const	69914b1389927f63			
-CvPlayer::GetHurryGoldCost(HurryTypes) const	70cb94f85bdfde5f			
+CvPlayer::GetHurryGoldCost(HurryTypes) const	953f8a637fcb83ff			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|20724|20773|
 CvPlayer::GetID() const	7fb22fca445948f3			
 CvPlayer::GetIncomingUnitCountdown(PlayerTypes) const	d8ae7c0b73b61391			
 CvPlayer::GetIncomingUnitType(PlayerTypes) const	2b44182a243b278d			
 CvPlayer::GetInfluenceSpreadModifier() const	2629fff08df26b6f			
 CvPlayer::GetJONSCultureCityModifier() const	59dd478a14bc6f65			
 CvPlayer::GetJONSCultureEverGenerated() const	412b118bc4134681			
-CvPlayer::GetJONSCulturePerCityPerTurn() const	538103784ca8457b			
+CvPlayer::GetJONSCultureEverGeneratedTimes100() const	74a2ba5caa2976b7		0.6.0	
+CvPlayer::GetJONSCulturePerCityPerTurn() const	64d38c9ddf09fd30			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|10643|10660|
 CvPlayer::GetJONSCulturePerTurnForFree() const	2c37bdd66473e77f			
 CvPlayer::GetJONSCulturePerTurnFromCities() const	2698516052a38309			
+CvPlayer::GetJONSCulturePerTurnFromCitiesTimes100() const	b11fda8fcdac1d2e		0.6.0	
 CvPlayer::GetJONSCulturePerTurnFromExcessHappiness() const	c2b32d2d1d0aafc1			
+CvPlayer::GetJONSCulturePerTurnFromExcessHappinessTimes100() const	7bef78ea8ffe72de		0.6.0	
 CvPlayer::GetJONSCulturePerTurnFromMinorCivs() const	41cb36e7cf890bd5			
 CvPlayer::GetJONSCulturePerTurnFromTraits() const	5a88bec123023409			
 CvPlayer::GetLastSliceMoved() const	3cfeac7cccbe88bb			
@@ -12598,7 +12633,9 @@ CvPlayer::GetStateReligionName() const	1da78b255701d6af
 CvPlayer::GetStrategicResourceMod() const	84b7bb39e1993559			
 CvPlayer::GetTacticalAI() const	dd6de53e8de72652			
 CvPlayer::GetTotalFaithPerTurn() const	ec988cbc1f1bb36e			
+CvPlayer::GetTotalFaithPerTurnTimes100() const	7dec46d342f339de		0.6.0	
 CvPlayer::GetTotalJONSCulturePerTurn() const	48721ec3cb08302c			
+CvPlayer::GetTotalJONSCulturePerTurnTimes100() const	1883b69697a2b4be		0.6.0	
 CvPlayer::GetTourismBonusTurns() const	7934b8d84497839a			
 CvPlayer::GetTrade() const	a9ae1ff6d4d6d983			
 CvPlayer::GetTradeAI() const	5dec53c03f445111			
@@ -12681,7 +12718,7 @@ CvPlayer::IsAtWarAnyMajor() const	f49262436a036e7b
 CvPlayer::IsAtWarAnyMinor() const	f4454bcc0acc9653			
 CvPlayer::IsAtWarWith(PlayerTypes) const	371d9c5d20d25ef7			
 CvPlayer::IsBuildBlockedByFeature(BuildTypes, FeatureTypes) const	359ff581ab7b49dc			
-CvPlayer::IsCanHurry(HurryTypes) const	e34159af53a86f20			
+CvPlayer::IsCanHurry(HurryTypes) const	46db33a5fb349c9a			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|20689|20720|
 CvPlayer::IsCanPurchaseAnyCity(bool, bool, UnitTypes, BuildingTypes, YieldTypes)	7b253ae2592478b2			
 CvPlayer::IsCapitalConnectedToCity(CvCity *, RouteTypes)	5d042ab8ac43b9f4			
 CvPlayer::IsCapitalConnectedToPlayer(PlayerTypes, RouteTypes)	24bc18e402baef05			
@@ -12712,7 +12749,7 @@ CvPlayer::IsPlotTargetedForCity(CvPlot *) const	0354a77bdff34db7
 CvPlayer::IsPlotUnderImmediateThreat(CvPlot &) const	b949e52d974d3485			
 CvPlayer::IsSecondReligionPantheon() const	1f1b0799590844cb			
 CvPlayer::PeekAtNextUnitToBuildForOperationSlot(int)	102f4dfbf3b6f1b5			
-CvPlayer::Read(FDataStream &)	b3c7841a4937f37d			
+CvPlayer::Read(FDataStream &)	2da770aa4abc8d78			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|24724|25358|
 CvPlayer::ReportYieldFromKill(YieldTypes, int, int, int, int)	5c2c39e7ce0d2310			
 CvPlayer::RespositionInvalidUnits()	e1c72218a9a9cdef			
 CvPlayer::SetAllUnitsUnprocessed()	9ac573f3029ceaaf			
@@ -12731,8 +12768,10 @@ CvPlayer::SetEndTurnBlocking(EndTurnBlockingTypes, int)	5cb5ee273b2375fa
 CvPlayer::SetEverConqueredBy(PlayerTypes, bool)	a279e06b3621b2f2			
 CvPlayer::SetFaith(int)	254e320fdb21e9d9			
 CvPlayer::SetFaithEverGenerated(int)	bf1c0c2a9a4ddb0c			
+CvPlayer::SetFaithEverGeneratedTimes100(long long)	a79f9347818c2de5		0.6.0	
 CvPlayer::SetFaithPurchaseIndex(int)	d239fd5ce35b4e24			
 CvPlayer::SetFaithPurchaseType(FaithPurchaseTypes)	c4553a0f5d4c73be			
+CvPlayer::SetFaithTimes100(int)	ff9082413a9c02aa		0.6.0	
 CvPlayer::SetGetsScienceFromPlayer(PlayerTypes, bool)	6f376878889c66ef			
 CvPlayer::SetGoldenAgeMeterMod(int)	beeef5c217ec7dc1			
 CvPlayer::SetGoldenAgeProgressMeter(int)	29af1a91284a7a17			
@@ -12751,6 +12790,7 @@ CvPlayer::SetHolyCity(int)	89450035a4dac45e
 CvPlayer::SetIncomingUnitCountdown(PlayerTypes, int)	89c38b3f21b5a252			
 CvPlayer::SetIncomingUnitType(PlayerTypes, UnitTypes)	d6758d82d71eb03b			
 CvPlayer::SetJONSCultureEverGenerated(int)	24e93534ebe67b95			
+CvPlayer::SetJONSCultureEverGeneratedTimes100(long long)	f01f4241171fb409		0.6.0	
 CvPlayer::SetLastSliceMoved(int)	758e9ea111e53250			
 CvPlayer::SetMaxNumBuilders(int)	698aae31b49e2ee4			
 CvPlayer::SetMinorFriendshipAnchorMod(int)	fa1fbc53b8859eac			
@@ -12780,8 +12820,8 @@ CvPlayer::UpdateReligion()	d6968e7d220bde3e
 CvPlayer::UpdateResearchAgreements(int)	37a3b8ce82513a9a			
 CvPlayer::UpdateResourcesSiphoned()	c057fb9abafbf168			
 CvPlayer::UpdateUnitProductionMaintenanceMod()	e05419e0d636f1d8			
-CvPlayer::Write(FDataStream &) const	7cbb03c67f02a7ad			
-CvPlayer::acquireCity(CvCity *, bool, bool, bool)	70dd98c34a3590f6	CityReplaced,PopupRaised		0.5.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|1938|3136|CityReplaced
+CvPlayer::Write(FDataStream &) const	481fd844245a8d84			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|25365|25848|
+CvPlayer::acquireCity(CvCity *, bool, bool, bool)	e3777aa5b6228dcb	CityReplaced,PopupRaised		0.5.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|1938|3136|CityReplaced;0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|1938|3136|
 CvPlayer::addAIOperation(int, PlayerTypes, int, CvCity *, CvCity *)	78c1d926ed6f1237			
 CvPlayer::addArmyAI()	b3923614b1fd878e			
 CvPlayer::addCity()	31f88e03034baef0			
@@ -12795,7 +12835,7 @@ CvPlayer::calculateGoldRateTimes100() const	90560903182fa177
 CvPlayer::calculateMilitaryMight() const	e31f890dbcacf5b3			
 CvPlayer::calculateProductionMight() const	416e7c78a4784000			
 CvPlayer::calculateResearchModifier(TechTypes)	1e0b7efb34502a60			
-CvPlayer::calculateTotalYield(YieldTypes) const	23713d2acf3d8232			
+CvPlayer::calculateTotalYield(YieldTypes) const	936e2d941835e9bf			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|9640|9662|
 CvPlayer::calculateUnitCost() const	8a625058b5e1acb9			
 CvPlayer::calculateUnitProductionMaintenanceMod() const	1bedbeedae04acb2			
 CvPlayer::calculateUnitSupply() const	6d318998d052c375			
@@ -12863,6 +12903,7 @@ CvPlayer::changeImprovementCount(ImprovementTypes, int)	2048f11013a45d28
 CvPlayer::changeImprovementUpgradeRateModifier(int)	54cf57007809c122			
 CvPlayer::changeImprovementYieldChange(ImprovementTypes, YieldTypes, int)	8179ae35f5ea7c6d			
 CvPlayer::changeJONSCulture(int)	492883119cb85206			
+CvPlayer::changeJONSCultureTimes100(int)	429542935e0acbf6		0.6.0	
 CvPlayer::changeLevelExperienceModifier(int)	feae7e77fae1b9db			
 CvPlayer::changeMaxConscript(int)	0d25722d519a6ba4			
 CvPlayer::changeMaxGlobalBuildingProductionModifier(int)	089b4715491b3d51			
@@ -12934,14 +12975,14 @@ CvPlayer::disassembleSpaceship(CvPlot *)	6320b68c0435d6e1
 CvPlayer::disband(CvCity *)	be259558ad8c30f5			
 CvPlayer::disbandUnit(bool)	cfdb58abe6648c8e			
 CvPlayer::disconnected()	5eee8cda4c7c10e9			
-CvPlayer::doAdoptPolicy(PolicyTypes)	1e99b2b2b9d42637			
+CvPlayer::doAdoptPolicy(PolicyTypes)	c28731a9563e54b8			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|13379|13438|
 CvPlayer::doAdvancedStartAction(AdvancedStartActionTypes, int, int, int, bool)	fa628cde539c17af			
 CvPlayer::doArmySize()	0b3ffd0c21997bc3			
 CvPlayer::doBarbarianRansom(int, int)	030f392e6e9dce0a			
 CvPlayer::doGoody(CvPlot *, CvUnit *)	eeee4d1c01f0d13f			
 CvPlayer::doResearch()	e0b1a71044709ffa			
 CvPlayer::doTurn()	0d14ee1fc55cb10b			
-CvPlayer::doTurnPostDiplomacy()	3e515f2f5ad87395			
+CvPlayer::doTurnPostDiplomacy()	78289f67c53f6d05			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|4719|4891|
 CvPlayer::doTurnUnits()	c8ab64436f66250c			
 CvPlayer::doUpdateBarbarianCampVisibility()	60c210626439da45			
 CvPlayer::doUpdateCacheOnTurn()	8f3e5e0bb4a007bb			
@@ -13068,6 +13109,7 @@ CvPlayer::getImprovementUpgradeRate() const	1538a4630b69b436
 CvPlayer::getImprovementUpgradeRateModifier() const	8b4519761681f600			
 CvPlayer::getImprovementYieldChange(ImprovementTypes, YieldTypes) const	dac5448c7888f983			
 CvPlayer::getJONSCulture() const	dd29dd23ab9ae107			
+CvPlayer::getJONSCultureTimes100() const	7f4c1303379993a8		0.6.0	
 CvPlayer::getLeaderInfo() const	2818194836072f2d			
 CvPlayer::getLeaderType() const	bc005cec9afa817f			
 CvPlayer::getLeaderTypeKey() const	c7a9aadf8fd67678			
@@ -13217,7 +13259,7 @@ CvPlayer::incrementScientistsFromFaith()	1b76b87b9af1b8bc
 CvPlayer::incrementWritersFromFaith()	3c784232e1f9ba4d			
 CvPlayer::init(PlayerTypes)	6b8cb207c5252594			0.5.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|546|716|
 CvPlayer::initCity(int, int, bool, bool, ReligionTypes, const char *)	5039080d396d4221			
-CvPlayer::initFreeState(CvGameInitialItemsOverrides &)	6a1cfb668826fac0			
+CvPlayer::initFreeState(CvGameInitialItemsOverrides &)	f18516d7df3261f1			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|1507|1552|
 CvPlayer::initFreeUnits(CvGameInitialItemsOverrides &)	d74cb91e8d9a7517			
 CvPlayer::initUnit(UnitTypes, int, int, UnitAITypes, DirectionTypes, bool, bool, int, int)	b30adbe2d0bb4254			
 CvPlayer::initUnitWithNameOffset(UnitTypes, int, int, int, UnitAITypes, DirectionTypes, bool, bool, int, int)	cc985526395d204f			
@@ -13278,7 +13320,7 @@ CvPlayer::processBuilding(BuildingTypes, int, bool, CvArea *)	600e8b9eb8640fbe
 CvPlayer::processPolicies(PolicyTypes, int)	30041bd0296299f4			
 CvPlayer::pushResearch(TechTypes, bool)	93190e1f4da0df3d			
 CvPlayer::raze(CvCity *)	6b4a5e9b8854cda9			
-CvPlayer::receiveGoody(CvPlot *, GoodyTypes, CvUnit *)	8e4348d3a2c1c943	PopupRaised		
+CvPlayer::receiveGoody(CvPlot *, GoodyTypes, CvUnit *)	a2e6d80d6cd9d118	PopupRaised		0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|6682|7329|
 CvPlayer::recomputeFreeExperience()	213c0e34f7c8eeaf			
 CvPlayer::recomputeGreatPeopleModifiers()	bb26ef76cff5d7f7			
 CvPlayer::recomputePolicyCostModifier()	8d04b4ce2264035f			
@@ -13305,6 +13347,7 @@ CvPlayer::setFoundedFirstCity(bool)	a395b280bff3510d
 CvPlayer::setHasPolicy(PolicyTypes, bool, bool)	fcf6841ba0094d88			
 CvPlayer::setHighestUnitLevel(int)	560c92c3bc80798e			
 CvPlayer::setJONSCulture(int)	ce93cba14be6f96c			
+CvPlayer::setJONSCultureTimes100(int)	3dad49a76a2c2155		0.6.0	
 CvPlayer::setLeaderType(LeaderHeadTypes)	4bc857937ccef15c			
 CvPlayer::setNavalCombatExperienceTimes100(int, CvUnit *)	db433b3e6a638595			
 CvPlayer::setNetID(int)	3101a4c38c3453b3			
@@ -13331,7 +13374,7 @@ CvPlayer::specialistYield(SpecialistTypes, YieldTypes) const	9ecd8a6d7c990c4b
 CvPlayer::stackTraceRemark(const FAutoVariableBase &) const	35ed7e1feb892923			
 CvPlayer::swapPolicy(PolicyTypes, PolicyTypes)	e9c417b52f2a13c9			
 CvPlayer::tailResearchQueueNode()	751b35f8fe4d23c6			
-CvPlayer::uninit()	6aa1c160084e3548			
+CvPlayer::uninit()	ac1d66ca357062ca			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlayer.cpp|720|1106|
 CvPlayer::unitsGoldenAgeCapable() const	43d6f6f0dfeba239			
 CvPlayer::unitsGoldenAgeReady() const	ac966e399ae861f0			
 CvPlayer::unitsRequiredForGoldenAge() const	58fbbe3a2df6f4df			
@@ -13418,25 +13461,25 @@ CvPlayerCulture::ComputeHypotheticalPublicOpinionUnhappiness(PolicyBranchTypes)	
 CvPlayerCulture::ComputePublicOpinionUnhappiness(int, int &, int &)	53e7f67659a99f82			
 CvPlayerCulture::ControlsGreatWork(int)	7dc8aa5006fbb1e6			
 CvPlayerCulture::CvPlayerCulture()	8abac13d5c6ccae9			
-CvPlayerCulture::DoArchaeologyChoice(ArchaeologyChoiceType)	450dd7d110d0e8a4			
+CvPlayerCulture::DoArchaeologyChoice(ArchaeologyChoiceType)	5f7fb11137e208ff			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCultureClasses.cpp|2223|2344|
 CvPlayerCulture::DoPublicOpinion()	0f52710d01797347			
 CvPlayerCulture::DoSwapGreatWorks(YieldTypes)	4fa528351b57f869			
 CvPlayerCulture::DoTurn()	2f1a248e33d6aadb			
 CvPlayerCulture::FillBuilding(vector<CvGreatWorkBuildingInMyEmpire>::const_iterator, vector<CvGreatWorkInMyEmpire> &, vector<CvGreatWorkInMyEmpire> &)	9bc34b46f3a2cea6			
 CvPlayerCulture::GetArchaeologyChoice(CvPlot *)	946abd6f54cbf6ba			
-CvPlayerCulture::GetCivLowestInfluence(bool) const	6282e4ddadd5217f			
+CvPlayerCulture::GetCivLowestInfluence(bool) const	77787436033a2183			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCultureClasses.cpp|2948|2980|
 CvPlayerCulture::GetClosestAvailableGreatWorkSlot(int, int, GreatWorkSlotType, BuildingClassTypes *, int *) const	d719b86dbc450ef8			
 CvPlayerCulture::GetGreatWorkLocation(int, int &, BuildingTypes &, int &)	d153a8dd069db517			
 CvPlayerCulture::GetInfluenceCityConquestReduction(PlayerTypes) const	8abea6e3211eeb4f			
 CvPlayerCulture::GetInfluenceCityStateSpyRankBonus(PlayerTypes) const	24a9feb67831cbb9			
-CvPlayerCulture::GetInfluenceLevel(PlayerTypes) const	978e0653c6526f3f			
+CvPlayerCulture::GetInfluenceLevel(PlayerTypes) const	39ee9291de50c187			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCultureClasses.cpp|2796|2843|
 CvPlayerCulture::GetInfluenceMajorCivSpyRankBonus(PlayerTypes) const	2683ef933eb4446b			
 CvPlayerCulture::GetInfluenceOn(PlayerTypes) const	512792bbbf60336a			
 CvPlayerCulture::GetInfluencePerTurn(PlayerTypes) const	07f1d2fbe5753543			
 CvPlayerCulture::GetInfluenceSpyRankTooltip(CvString, CvString, PlayerTypes)	200694cbfab8d159			
 CvPlayerCulture::GetInfluenceSurveillanceTime(PlayerTypes) const	741c8f2488512252			
 CvPlayerCulture::GetInfluenceTradeRouteScienceBonus(PlayerTypes) const	92e63af4b440167f			
-CvPlayerCulture::GetInfluenceTrend(PlayerTypes) const	9ef472e17ae8796b			
+CvPlayerCulture::GetInfluenceTrend(PlayerTypes) const	35cb949bce7efe03			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCultureClasses.cpp|2846|2873|
 CvPlayerCulture::GetLastTurnInfluenceOn(PlayerTypes) const	e7dcd7f4536fdb54			
 CvPlayerCulture::GetLastTurnLifetimeCulture() const	ecf14879e7c83eda			
 CvPlayerCulture::GetLogFileName(CvString &) const	55e57208587fb189			
@@ -13468,7 +13511,7 @@ CvPlayerCulture::GetTourismModifierTradeRoute() const	0e60ecda196f9988
 CvPlayerCulture::GetTourismModifierWith(PlayerTypes) const	9aa72701f36d03cc			
 CvPlayerCulture::GetTourismModifierWithTooltip(PlayerTypes) const	b99412956c9586ad			
 CvPlayerCulture::GetTurnIdeologySwitch() const	cd68c9ffb9251f2d			
-CvPlayerCulture::GetTurnsToInfluential(PlayerTypes) const	619b3bd8ba9dbe53			
+CvPlayerCulture::GetTurnsToInfluential(PlayerTypes) const	25df9d0fc0ea2bad			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvCultureClasses.cpp|2876|2908|
 CvPlayerCulture::GetWrittenArtifactCulture() const	2d6b3723d5eed7e2			
 CvPlayerCulture::HasAvailableGreatWorkSlot(GreatWorkSlotType)	2588fe1757d8ca8f			
 CvPlayerCulture::HasDigCompleteHere(CvPlot *) const	d7ca087656cdaed0			
@@ -13554,18 +13597,18 @@ CvPlayerOptionInfo::CvPlayerOptionInfo()	457ec3d7cf858488
 CvPlayerOptionInfo::getDefault() const	b2aaa841e68b8969			
 CvPlayerPolicies::AddFlavorAsStrategies(int)	969f9a7bbaaf8003			
 CvPlayerPolicies::CanAdoptIdeology(PolicyBranchTypes) const	29b069dd85d6c5e5			
-CvPlayerPolicies::CanAdoptPolicy(PolicyTypes, bool) const	86a375e6f057b502			
+CvPlayerPolicies::CanAdoptPolicy(PolicyTypes, bool) const	0193502a12b3521b			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPolicyClasses.cpp|3476|3645|
 CvPlayerPolicies::CanGetAdvancedTenet() const	188c67b14d8b1c47			
-CvPlayerPolicies::CanUnlockPolicyBranch(PolicyBranchTypes)	d4d8bab872097318			
+CvPlayerPolicies::CanUnlockPolicyBranch(PolicyBranchTypes)	3253cf7824a6386d			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPolicyClasses.cpp|3711|3770|
 CvPlayerPolicies::ChangeNumExtraBranches(int)	0a3e9c7044dc23ee			
 CvPlayerPolicies::ClearPolicyBranch(PolicyBranchTypes)	502ff1b6b41118d9			
 CvPlayerPolicies::CvPlayerPolicies()	4c39af2298fa0b93			
 CvPlayerPolicies::DoChooseIdeology()	849d6adaeec386db			
 CvPlayerPolicies::DoNewPolicyPickedForHistory(PolicyTypes)	eeb453a848576dee			
-CvPlayerPolicies::DoPolicyAI()	3ee690cca76a6839			
-CvPlayerPolicies::DoSwitchIdeologies(PolicyBranchTypes)	5a7ec6dad9598e30			
+CvPlayerPolicies::DoPolicyAI()	9d7c24044e3665db			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPolicyClasses.cpp|4704|4732|
+CvPlayerPolicies::DoSwitchIdeologies(PolicyBranchTypes)	42a93777ef365cca			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPolicyClasses.cpp|4077|4114|
 CvPlayerPolicies::DoSwitchToPolicyBranch(PolicyBranchTypes)	55e2e8f210c5e2db			
-CvPlayerPolicies::DoUnlockPolicyBranch(PolicyBranchTypes)	2e0c2ed1beffffda			
+CvPlayerPolicies::DoUnlockPolicyBranch(PolicyBranchTypes)	02cc4757e868d8fd			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPolicyClasses.cpp|3648|3708|
 CvPlayerPolicies::FlavorUpdate()	1ce7cde3fc089378			
 CvPlayerPolicies::GetAvailableTenets(PolicyBranchTypes, int)	170bfb396e6bec96			
 CvPlayerPolicies::GetBranchPicked1() const	274081d7f89d377c			
@@ -13627,8 +13670,8 @@ CvPlayerPolicies::Uninit()	9ae45590a66efad1
 CvPlayerPolicies::WillFinishBranchIfAdopted(PolicyTypes) const	0a6ada9fa8769507			
 CvPlayerPolicies::Write(FDataStream &) const	7024dbef6faba0ba			
 CvPlayerPolicies::~CvPlayerPolicies()	ec4c5921d1c5678c			
-CvPlayerReligions::CanAffordFaithPurchase(int) const	2bbbf763d7a280e1			
-CvPlayerReligions::CanAffordNextPurchase()	688a19afe96e1948			
+CvPlayerReligions::CanAffordFaithPurchase(int) const	d79f4c8bac13db78			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|3080|3132|
+CvPlayerReligions::CanAffordNextPurchase()	9261aeef22fd6d03			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|3135|3145|
 CvPlayerReligions::ChangeNumProphetsSpawned(int, bool)	860e45e1e55a6b38			
 CvPlayerReligions::CvPlayerReligions()	0ef2c7b83903128b			
 CvPlayerReligions::GetCityStateInfluenceModifier() const	5e8d315847bd8a05			
@@ -14002,7 +14045,7 @@ CvPlot::IsTerrainOcean() const	da39a3ee5e6b4b0d
 CvPlot::IsTerrainPlains() const	da39a3ee5e6b4b0d			
 CvPlot::IsTerrainSnow() const	da39a3ee5e6b4b0d			
 CvPlot::IsTerrainTundra() const	da39a3ee5e6b4b0d			
-CvPlot::IsTradeRoute(PlayerTypes) const	bcda90b612899316			
+CvPlot::IsTradeRoute(PlayerTypes) const	8800581aa8fe6e85			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlot.cpp|4478|4498|
 CvPlot::IsWithinDistanceOfFeature(FeatureTypes, int) const	39e2dd5c004c6150			
 CvPlot::IsWithinDistanceOfImprovement(ImprovementTypes, int) const	77310d8d4f060873			
 CvPlot::IsWithinDistanceOfPlotType(PlotTypes, int) const	91ca55e89c46b0bc			
@@ -14040,7 +14083,7 @@ CvPlot::SetResourceLinkedCity(const CvCity *)	ab88de4844dade3e
 CvPlot::SetResourceLinkedCityActive(bool)	603c63d5b3869e58			
 CvPlot::SetRoughFeature(bool)	a39b7d4223003f8e			
 CvPlot::SetRoutePillaged(bool, bool)	db534af71f125b6a			
-CvPlot::SetTradeRoute(PlayerTypes, bool)	a81b4e489add974b			
+CvPlot::SetTradeRoute(PlayerTypes, bool)	2b298518e08d8bd9			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlot.cpp|4441|4474|
 CvPlot::SetWorldAnchor(GenericWorldAnchorTypes, int)	35803187d945ea63			
 CvPlot::SilentlyResetAllBuildProgress()	b3ba94a33721b5e5			
 CvPlot::Validate(CvMap &)	a0df3c9c31f7541b			
@@ -14268,11 +14311,11 @@ CvPlot::plotCount(ConstPlotUnitFunc, int, int, PlayerTypes, TeamTypes, ConstPlot
 CvPlot::prevUnitNode(IDInfo *)	959e0d33a034b90c			
 CvPlot::prevUnitNode(const IDInfo *) const	24328d87227a6159			
 CvPlot::processArea(CvArea *, int)	f39f4ec310964d5a			
-CvPlot::read(FDataStream &)	dde0fa9e6dfacf49			
+CvPlot::read(FDataStream &)	3381060f397b9c8e			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlot.cpp|10548|10770|
 CvPlot::removeGoody()	2fc2e54a8e8f9c88			
 CvPlot::removeMinorResources(bool)	6067fa04f377929a			
 CvPlot::removeUnit(CvUnit *, bool)	dacd99a9b223428f			
-CvPlot::reset(int, int, bool)	5eda66802403c438			
+CvPlot::reset(int, int, bool)	0f7c3888d98a7e0d			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlot.cpp|216|346|
 CvPlot::secondWaterArea() const	cd728434bb896eb9			
 CvPlot::seeFromLevel(TeamTypes) const	dff4aba56d4b238e			
 CvPlot::seeThroughLevel(bool) const	66cec6439f79572b			
@@ -14331,7 +14374,7 @@ CvPlot::updateWorkingCity()	ac5709ca570fe816
 CvPlot::updateYield()	38864540238fac96			
 CvPlot::verifyUnitValidPlot()	5d6eb93af0f31688			
 CvPlot::waterArea() const	b3c2347f7873a7de			
-CvPlot::write(FDataStream &) const	69deb589820c0f0c			
+CvPlot::write(FDataStream &) const	f8b51b4b94e11d6d			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPlot.cpp|10777|10927|
 CvPlot::~CvPlot()	95dcfb328144f41b			
 CvPlotInfo::CacheResults(Database::Results &, CvDatabaseUtility &)	deb3841b1b57612b			
 CvPlotInfo::CvPlotInfo()	4f3bb726f94d00ae			
@@ -14768,9 +14811,9 @@ CvPreGame::quickMovement() @CvPreGame.cpp	daf74daed85d3642
 CvPreGame::quickstart() @CvPreGame.cpp	121c8c82751a4292			
 CvPreGame::randomMapScript() @CvPreGame.cpp	058fc8fb67c4d6bd			
 CvPreGame::randomWorldSize() @CvPreGame.cpp	dd39006b17526384			
-CvPreGame::read(FDataStream &, bool) @CvPreGame.cpp	776e8165ef94f233			
+CvPreGame::read(FDataStream &, bool) @CvPreGame.cpp	b8512bc13d18e1b5			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPreGame.cpp|1926|1941|
 CvPreGame::readActiveSlotCountFromSaveGame(FDataStream &, bool) @CvPreGame.cpp	77bb6ec32871a52b			
-CvPreGame::readArchive(FDataStream &, bool) @CvPreGame.cpp	27c2e36c11abb8ff			
+CvPreGame::readArchive(FDataStream &, bool) @CvPreGame.cpp	5752ec139aa7af8b			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPreGame.cpp|1733|1924|
 CvPreGame::readPlayerSlotInfo(FDataStream &, bool) @CvPreGame.cpp	cc7aee13d9fe7cbd			
 CvPreGame::resetGame() @CvPreGame.cpp	65eb189f72d2bd07			
 CvPreGame::resetPlayer(PlayerTypes) @CvPreGame.cpp	71130820bb8cf446			
@@ -14891,8 +14934,8 @@ CvPreGame::versionString() @CvPreGame.cpp	1fd32e12cdb4be25
 CvPreGame::victories() @CvPreGame.cpp	868b139984e7795f			
 CvPreGame::worldInfo() @CvPreGame.cpp	8d5c6882108f4c3f			
 CvPreGame::worldSize() @CvPreGame.cpp	507dcd2a072fa3b2			
-CvPreGame::write(FDataStream &) @CvPreGame.cpp	c8fc6518ea28bfcf			
-CvPreGame::writeArchive(FDataStream &) @CvPreGame.cpp	c44aff314a8cfcb8			
+CvPreGame::write(FDataStream &) @CvPreGame.cpp	7b4244f8b0a3be57			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPreGame.cpp|3309|3317|
+CvPreGame::writeArchive(FDataStream &) @CvPreGame.cpp	bd27503c730a6618			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvPreGame.cpp|3212|3307|
 CvPreGame::writeCivilizations(FDataStream &) @CvPreGame.cpp	2cdbd9c3758ed99b			
 CvPreGame::writeNicknames(FDataStream &) @CvPreGame.cpp	16211ec26eb30d52			
 CvPreGame::writeSlotStatus(FDataStream &) @CvPreGame.cpp	0cdae753516cec23			
@@ -15221,10 +15264,10 @@ CvReligionAI::AreAllOurCitiesConverted(ReligionTypes, bool) const	f5b9d67026d9af
 CvReligionAI::AreAllOurCitiesHaveFaithBuilding(ReligionTypes, bool) const	43545420328db3ec			
 CvReligionAI::BuyAnyAvailableFaithBuilding()	f3c0ef41dfffaaf1			
 CvReligionAI::BuyAnyAvailableNonFaithBuilding()	ea40f8714ed4ee51			
-CvReligionAI::BuyFaithBuilding(ReligionTypes, BuildingClassTypes)	1a42e3504f773d23			
-CvReligionAI::BuyGreatPerson(UnitTypes)	04bac68c27023181			
-CvReligionAI::BuyInquisitor(ReligionTypes)	ed65e084b4c7a7f4			
-CvReligionAI::BuyMissionary(ReligionTypes)	a4bf13c304ef9516			
+CvReligionAI::BuyFaithBuilding(ReligionTypes, BuildingClassTypes)	e2e65224506876df			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|6047|6064|
+CvReligionAI::BuyGreatPerson(UnitTypes)	804722ecf1e55e55			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|6028|6044|
+CvReligionAI::BuyInquisitor(ReligionTypes)	3c30395e04bf7515			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|6004|6025|
+CvReligionAI::BuyMissionary(ReligionTypes)	e6c474cde2a09846			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|5980|6001|
 CvReligionAI::CanBuyNonFaithBuilding() const	df0ec2eb2c914071			
 CvReligionAI::ChooseBonusBelief(PlayerTypes, ReligionTypes, int, int, int)	97a138b48967b83a			
 CvReligionAI::ChooseEnhancerBelief(PlayerTypes, ReligionTypes)	958cf18398675e1d			
@@ -15239,7 +15282,7 @@ CvReligionAI::ChooseProphetConversionCity(bool) const	b9fe59cac01dad14
 CvReligionAI::ChooseProphetTargetPlot(UnitHandle, int *)	e43226a0df7770c9			
 CvReligionAI::ChooseReformationBelief(PlayerTypes, ReligionTypes)	053a190647a03ef3			
 CvReligionAI::CvReligionAI()	ba4cd7d994edb833			
-CvReligionAI::DoFaithPurchases()	f693b1f565bfaa8e			
+CvReligionAI::DoFaithPurchases()	a422c804c0e33b00			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvReligionClasses.cpp|5796|5977|
 CvReligionAI::DoTurn()	d2a21b94d7507b83			
 CvReligionAI::FaithBuildingAvailable(ReligionTypes) const	3bb7172f4b154428			
 CvReligionAI::GetDesiredFaithGreatPerson() const	00d16d8c1c27e28f			
@@ -16352,7 +16395,7 @@ CvTeamTechs::SetHasTech(TechTypes, bool)	93bb28eaf680716b
 CvTeamTechs::SetLastTechAcquired(TechTypes)	54c5f32254df8d1a			
 CvTeamTechs::SetNoTradeTech(TechTypes, bool)	954f91059fb5aaeb			
 CvTeamTechs::SetResearchProgress(TechTypes, int, PlayerTypes)	e5d86337e18e565c			
-CvTeamTechs::SetResearchProgressTimes100(TechTypes, int, PlayerTypes, int, int)	4ae49ba8cd02561e			
+CvTeamTechs::SetResearchProgressTimes100(TechTypes, int, PlayerTypes, int, int)	352c41247e68baef			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvTechClasses.cpp|2060|2157|
 CvTeamTechs::Uninit()	dfe59d874ded4c0c			
 CvTeamTechs::Write(FDataStream &)	e5058a70ce954e60			
 CvTeamTechs::~CvTeamTechs()	963dc24879c94c0e			
@@ -16872,7 +16915,7 @@ CvUnit::DoFallBackFromMelee(CvUnit &)	44004d2316674126
 CvUnit::DoFoundReligion()	d70bbf5f7f2caed1			
 CvUnit::DoRemoveHeresy()	d6beece192e1c134			
 CvUnit::DoRushBuilding()	ce78b49c17ccedbc			
-CvUnit::DoSpreadReligion()	e918428b98d55b35			
+CvUnit::DoSpreadReligion()	1e5f46429a482ac0			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvUnit.cpp|8538|8772|
 CvUnit::DoTestBarbarianThreatToMinorsWithThisUnitsDeath(PlayerTypes)	f2e61d1bfaf17e09			
 CvUnit::DoUpgrade(bool)	804ad7b3ebddb914			
 CvUnit::DoUpgradeTo(UnitTypes, bool)	3450647d32b6246c			
@@ -17549,7 +17592,7 @@ CvUnit::getYieldFromBarbarianKills(YieldTypes) const	0c1b7f819d9936ba
 CvUnit::getYieldFromKills(YieldTypes) const	cdbe7f2cb7ce5fdb			
 CvUnit::gift(bool)	71d9c64f33c4985e			
 CvUnit::giveExperience()	ba5a5cad8e5dab12			
-CvUnit::givePolicies()	246f5e801c2b2765			
+CvUnit::givePolicies()	7d6f0c42b29bd978			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvUnit.cpp|10093|10137|
 CvUnit::goldenAge()	6303bb77c86928ae			
 CvUnit::hasCargo() const	c675cff7afaeadf7			
 CvUnit::hasFreePillageMove() const	a2e496688063fbcb			
@@ -18379,7 +18422,7 @@ RouteGetNumExtraChildren(CvAStarNode *, CvAStar *) @CvAStar.cpp	8b775f32af40fe76
 RouteValid(CvAStarNode *, CvAStarNode *, int, const void *, CvAStar *) @CvAStar.cpp	3311b483648db670			
 ScoreCityEntryHighEval::operator()(const ScoreCityEntry &, const ScoreCityEntry &) const	f951a02290a2640a			
 ScoreCityEntryLowEval::operator()(const ScoreCityEntry &, const ScoreCityEntry &) const	871255c81dc8496d			
-SetPlayerInitialItems(CvPlayer &, const CvWorldBuilderMap::Player &) @CvWorldBuilderMapLoader.cpp	afef990d51bac797			
+SetPlayerInitialItems(CvPlayer &, const CvWorldBuilderMap::Player &) @CvWorldBuilderMapLoader.cpp	1337b3106be86224			0.6.0|CvGameCoreSource/CvGameCoreDLL_Expansion2/CvWorldBuilderMapLoader.cpp|440|531|
 SetTeamInitialItems(CvTeam &, const CvWorldBuilderMap::Team &) @CvWorldBuilderMapLoader.cpp	936193692f31a2b6			
 SetupCity(const CvWorldBuilderMap::City &, int, int) @CvWorldBuilderMapLoader.cpp	5b0230b9ad48dc86			
 SetupUnit(const CvWorldBuilderMap::Unit &, int, int) @CvWorldBuilderMapLoader.cpp	6a5300d933993a64			
