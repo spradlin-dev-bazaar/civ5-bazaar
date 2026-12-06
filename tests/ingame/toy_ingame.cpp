@@ -155,7 +155,7 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 
 static void RegisterHand(int handHook, void* fn, const char* what)
 {
-	const int result = s_host->RegisterHandHook(s_host->pluginIndex, handHook, fn);
+	const int result = s_host->RegisterHandHook(s_host->pluginIndex, handHook, fn, 0);
 	Log("registered %s: %s", what, result == CIV_HOOK_OK ? "ok" : "refused");
 }
 
@@ -334,8 +334,8 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	s_host = host;
 	LogRegistered(host->RegisterSaveData(host->pluginIndex, &SaveData, &LoadData), "save data");
 	LogRegistered(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(s_host, &BeforeDoTurn), "before CvPlayer::doTurn");
-	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_UNIT_REPLACED, (void*)&UnitReplaced), "UnitReplaced");
-	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_CITY_REPLACED, (void*)&CityReplaced), "CityReplaced");
+	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_UNIT_REPLACED, (void*)&UnitReplaced, 0), "UnitReplaced");
+	LogRegistered(host->RegisterHandHook(host->pluginIndex, CIV_HAND_CITY_REPLACED, (void*)&CityReplaced, 0), "CityReplaced");
 	const bool declared = s_turnsAlive.Declare(host, "TurnsAlive", 0, CIV_VALUE_PUBLISHED | CIV_VALUE_CARRIES_OVER)
 		&& s_founder.Declare(host, "Founder", "", CIV_VALUE_PUBLISHED | CIV_VALUE_CARRIES_OVER)
 		&& s_big.Declare(host, "Big", 0, CIV_VALUE_PUBLISHED) && s_mark.Declare(host, "Mark", 0.0, CIV_VALUE_PUBLISHED);
@@ -359,6 +359,54 @@ TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 {
 	s_host = host;
 	Log("entry ran");
+	return true;
+}
+
+#elif defined(TOY_SETTINGS)
+
+static void AfterDoTurn(const CivHookCall&, CvPlayer* self)
+{
+	if (self->isHuman())
+		Log("turn finished with TURN_LOG on");
+}
+
+TOY_DESCRIPTION("Toy Settings")
+	CIV_SETTING_ON_OFF("TURN_LOG", "Log turns", true, "Writes a line to Bazaar.log at the end of each of your turns.")
+	CIV_SETTING_NUMBER("BONUS", "Bonus", 10, -5, 100, "A number that the checks read back.")
+	CIV_SETTING_CHOICE("STYLE", "Style", "CALM", "A choice that the checks read back.")
+	CIV_CHOICE("STYLE", "CALM", "Calm")
+	CIV_CHOICE("STYLE", "BOLD", "Bold");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	Log("settings TURN_LOG %d, BONUS %d, STYLE %d", CivGetSetting(host, "TURN_LOG"), CivGetSetting(host, "BONUS"), CivGetSetting(host, "STYLE"));
+	LogRegistered(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn, "TURN_LOG"), "after CvPlayer::doTurn with TURN_LOG");
+	return true;
+}
+
+#elif defined(TOY_DECLINE)
+
+// The process keeps its environment while the game unloads and loads the DLLs, so a later load in the same run sees it.
+static const char* const kTurnEnded = "BAZAAR_TOY_DECLINE_TURN_ENDED";
+
+static void AfterDoTurn(const CivHookCall&, CvPlayer* self)
+{
+	if (self->isHuman())
+		SetEnvironmentVariableA(kTurnEnded, "1");
+}
+
+TOY_DESCRIPTION("Toy Decline");
+
+TOY_EXPORT bool CivPluginEntry(const CivHostInfo* host)
+{
+	s_host = host;
+	if (GetEnvironmentVariableA(kTurnEnded, NULL, 0) != 0)
+	{
+		Log("declined: a turn ended earlier in this run of the game");
+		return false;
+	}
+	LogRegistered(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn), "after CvPlayer::doTurn");
 	return true;
 }
 

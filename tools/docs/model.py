@@ -230,7 +230,7 @@ def hook_declarations(fn, data, typed, qualified):
             lines.append("CivRegister%s<CivHooks::%s>(host, &%s%s);" % (prefix, name, prefix, name))
         else:
             lines.append(
-                "host->RegisterHook(host->pluginIndex, CivHooks::%s::ID, CIV_HOOK_%s, (void*)&%s%s);"
+                "host->RegisterHook(host->pluginIndex, CivHooks::%s::ID, CIV_HOOK_%s, (void*)&%s%s, 0);"
                 % (name, kind, prefix, name)
             )
     return "\n".join(lines) + "\n"

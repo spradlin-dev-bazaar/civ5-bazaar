@@ -75,10 +75,10 @@ void TestFindingPlugins()
 	if (found.size() != 4)
 		return;
 	Check(found[0].file.path == OutFile("toy_basic.dll") && found[0].file.modId == "{OWN}"
-			&& found[0].file.key == CivPluginKey("{OWN}", "Toy Basic") && found[0].name == "Toy Basic" && found[0].version == "1.0"
+			&& found[0].file.key == CivPluginKey("{OWN}", "Toy Basic") && found[0].file.name == "Toy Basic" && found[0].version == "1.0"
 			&& found[0].notLoaded.empty(),
 		"a plugin is found with its mod's ID and is named by its description, before any of its code runs");
-	Check(found[1].file.key == CivPluginKey("{OWN}", "toy_bad_description.dll") && found[1].name == "toy_bad_description.dll"
+	Check(found[1].file.key == CivPluginKey("{OWN}", "toy_bad_description.dll") && found[1].file.name == "toy_bad_description.dll"
 			&& found[1].notLoaded.empty(),
 		"a plugin whose description Bazaar cannot read is named by its file, and is left for loading to refuse");
 	Check(found[2].file.key == CivPluginKey("{UNSAVED}", "Toy Second") && found[2].notLoaded == CIV_REPORT_NOT_IN_SAVES,

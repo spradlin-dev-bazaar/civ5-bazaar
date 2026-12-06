@@ -50,7 +50,7 @@ RUN_LOCK = "Bazaar check running"
 # A run changes files within seconds of its last mark; later changes count as the player's, even a game's own after
 # its run was stopped, which is why the Mods menu choices and the lines in RUN_LINES go back whatever their age.
 SINCE_MARGIN = 30
-ORDER_KEYS = {"file", "skip", "use_both_with"}
+ORDER_KEYS = {"file", "skip", "use_both_with", "settings"}
 
 ModInfo = collections.namedtuple("ModInfo", "id version name dependencies")
 Dependency = collections.namedtuple("Dependency", "id title low high")
@@ -128,8 +128,20 @@ def unpack(package, folder):
     return folder
 
 
+def setting_text(value):
+    """A setting's value as the order file holds it: on or off, digits, or a choice's name; None for any other value."""
+    if type(value) is bool:
+        return "on" if value else "off"
+    if type(value) is int:
+        return str(value)
+    if isinstance(value, str) and dlls.is_name(value):
+        return value
+    return None
+
+
 def order_entry_problem(entry):
-    """An entry is a DLL's name, or a {file, skip, use_both_with} table; returns what is wrong with it, or None."""
+    """An entry is a DLL's name, or a {file, skip, use_both_with, settings} table; returns what is wrong with it, or
+    None."""
     if isinstance(entry, str):
         return None
     if not isinstance(entry, dict) or type(entry.get("file")) is not str:
@@ -142,6 +154,10 @@ def order_entry_problem(entry):
     partners = entry.get("use_both_with", [])
     if type(partners) is not list or not all(isinstance(f, str) for f in partners):
         return "use_both_with is not a list of DLL names"
+    settings = entry.get("settings", {})
+    readable = isinstance(settings, dict) and all(dlls.is_name(n) and setting_text(v) for n, v in settings.items())
+    if not readable:
+        return "settings is not a table of setting names, each with true, false, a whole number or a choice's name"
     return None
 
 
@@ -176,7 +192,10 @@ def order_line(entry, keys):
         if key is None:
             raise CheckError("plugin_order " + shared_name_problem(dll))
         fields += list(key)
-    return "\t".join(fields) + "\r\n"
+    lines = ["\t".join(fields)]
+    for name, value in entry.get("settings", {}).items():
+        lines.append("\t".join(["setting", *fields[1:3], name, setting_text(value)]))
+    return "".join(line + "\r\n" for line in lines)
 
 
 def and_list(names):

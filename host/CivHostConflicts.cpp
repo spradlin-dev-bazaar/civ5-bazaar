@@ -158,10 +158,10 @@ namespace
 		return false;
 	}
 
-	bool Names(const std::vector<CivPluginRef>& refs, const CivPluginRecord& plugin)
+	bool NamesWholePlugin(const std::vector<CivPluginRef>& refs, const CivPluginRecord& plugin)
 	{
 		for (size_t i = 0; i < refs.size(); ++i)
-			if (CivSameSaveKey(plugin, refs[i].modId, refs[i].pluginId))
+			if (refs[i].setting.empty() && CivSameSaveKey(plugin, refs[i].modId, refs[i].pluginId))
 				return true;
 		return false;
 	}
@@ -276,8 +276,8 @@ std::string CivConflictsDeclared(int plugin, CivPluginStatus* status)
 		const CivPluginRecord& other = CivHostRecord(i);
 		if (!CivHostRunning(other))
 			continue;
-		const bool thisNames = Names(rec.declaredConflicts, other);
-		if (thisNames || Names(other.declaredConflicts, rec))
+		const bool thisNames = NamesWholePlugin(rec.declaredConflicts, other);
+		if (thisNames || NamesWholePlugin(other.declaredConflicts, rec))
 		{
 			*status = CIV_PLUGIN_DECLARED_CONFLICT;
 			return CivHostFormat("%s, higher in the list, conflicts with this plugin. %s named the conflict, so this plugin was not loaded.",

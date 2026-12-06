@@ -103,20 +103,30 @@ class PluginOrderTest(unittest.TestCase):
 
     def test_order_lines_are_the_ones_bazaar_reads(self):
         """Bazaar reads load or skip, the plugin's mod ID and plugin ID, then the two IDs of each plugin to use both
-        with. The lines looked for are where CivHostOrder.cpp reads them: if it was rewritten, check the format by
-        hand."""
+        with; then a line for each setting with the word setting, the two IDs, the setting's name and its value. The
+        lines looked for are where CivHostOrder.cpp reads them: if it was rewritten, check the format by hand."""
         parser = host_source("CivHostOrder.cpp")
         for line in (
             'kLoad = "load"',
             'kSkip = "skip"',
+            'kSetting = "setting"',
             "entry.key = CivPluginKey(fields[1], fields[2]);",
             "for (size_t j = 3; j + 1 < fields.size(); j += 2)",
+            "if (fields.size() == 5 && fields[0] == kSetting && !fields[2].empty() && !fields[3].empty())",
+            "const CivOrderSetting setting = {fields[3], fields[4]};",
         ):
             self.assertIn(line, parser)
+        self.assertIn('return value ? "on" : "off";', host_source("CivHostSettings.cpp"))
         keys = {"a.dll": ("mod-a", "a"), "b.dll": ("mod-b", "b")}
         self.assertEqual(files.order_line("A.dll", keys), "load\tmod-a\ta\r\n")
         entry = {"file": "a.dll", "skip": True, "use_both_with": ["B.dll"]}
         self.assertEqual(files.order_line(entry, keys), "skip\tmod-a\ta\tmod-b\tb\r\n")
+        entry = {"file": "a.dll", "settings": {"FAST": True, "SLOW": False, "SPEED": -30, "MODE": "WIDE"}}
+        self.assertEqual(
+            files.order_line(entry, keys),
+            "load\tmod-a\ta\r\nsetting\tmod-a\ta\tFAST\ton\r\nsetting\tmod-a\ta\tSLOW\toff\r\n"
+            "setting\tmod-a\ta\tSPEED\t-30\r\nsetting\tmod-a\ta\tMODE\tWIDE\r\n",
+        )
 
     def test_each_plugin_dll_is_named_by_the_ids_that_bazaar_reads_from_it(self):
         first = self.mod(
@@ -201,12 +211,47 @@ class PluginOrderTest(unittest.TestCase):
             files.plugin_keys([folder]), {"longest.dll": ("mod-l", "long"), "longer.dll": ("mod-l", "Longer.dll")}
         )
 
+    def test_a_description_s_settings_are_read_by_bazaar_s_rules(self):
+        head = "id\tcore\nname\tCore\nversion\t1\n"
+        big = "setting\tBIG\ton-off\tBig\t\ttrue\n"
+        pace = "setting\tPACE\tchoice\tPace\t\tSLOW\n"
+        slow = "choice\tPACE\tSLOW\tSlow\n"
+        for text, plugin in (
+            (head + big + "setting\tSTRENGTH\tnumber\tStrength\t\t-3\t-10\t2147483647\n" + slow + pace, "core"),
+            (head + big + "conflicts\t{M}\tgiants\tBIG\n", "core"),
+            (head + "setting\tBIG UNITS\ton-off\tBig\t\ttrue\n", None),
+            (head + "setting\tBIG\tslider\tBig\t\t1\n", None),
+            (head + "setting\tBIG\ton-off\t\t\ttrue\n", None),
+            (head + "setting\tBIG\tnumber\tBig\t\t1\t0\n", None),
+            (head + "setting\tBIG\ton-off\tBig\t\t1\n", None),
+            (head + "setting\tSTRENGTH\tnumber\tStrength\t\t2*3\t0\t10\n", None),
+            (head + "setting\tSTRENGTH\tnumber\tStrength\t\t1\t0\t2147483648\n", None),
+            (head + "setting\tSTRENGTH\tnumber\tStrength\t\t11\t0\t10\n", None),
+            (head + "setting\tSTRENGTH\tnumber\tStrength\t\t5\t10\t0\n", None),
+            (head + big + "setting\tBIG\tnumber\tBig\t\t1\t0\t2\n", None),
+            (head + slow, None),
+            (head + big + "choice\tBIG\tSLOW\tSlow\n", None),
+            (head + pace + slow + "choice\tPACE\tSLOW\tSlower\n", None),
+            (head + pace, None),
+            (head + "setting\tPACE\tchoice\tPace\t\tTURBO\n" + slow, None),
+            (head + "choice\tPACE\t\tSlow\n", None),
+            (head + "conflicts\t\tgiants\tSMALL\n", None),
+            (head + "setting\tSIZE\tnumber\tSize\t\t1\t0\t2\nconflicts\t\tgiants\tSIZE\n", None),
+            (head + "conflicts\t\tgiants\t\n", None),
+            (head + "depends\t\tcore\tBIG\n", None),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(files.dlls.description_id(text), plugin)
+
     def test_the_plugin_order_file_is_the_one_bazaar_reads(self):
         self.assertIn('"\\\\%s"' % files.ORDER_FILE.replace("\\", "\\\\"), host_source("CivHostEngine.cpp"))
 
     def test_entries_are_dll_names_or_tables_with_a_file(self):
         self.assertIsNone(files.order_entry_problem("A.dll"))
         self.assertIsNone(files.order_entry_problem({"file": "A.dll", "skip": True, "use_both_with": ["B.dll"]}))
+        settings = {"ON": True, "N": 3, "PICK": "FAST"}
+        self.assertIsNone(files.order_entry_problem({"file": "A.dll", "settings": settings}))
+        not_settings = "settings is not a table of setting names"
         for entry, why in (
             (1, "neither a DLL's name nor a table"),
             ({"file": "A.dll", "first": True}, "does not take first"),
@@ -214,6 +259,10 @@ class PluginOrderTest(unittest.TestCase):
             ({"file": "A.dll", "use_both_with": "B.dll"}, "use_both_with is not a list"),
             ({"file": "A.dll", "use_both_with": 5}, "use_both_with is not a list"),
             ({"file": "A.dll", "use_both_with": [5]}, "use_both_with is not a list"),
+            ({"file": "A.dll", "settings": ["ON"]}, not_settings),
+            ({"file": "A.dll", "settings": {"BAD NAME": True}}, not_settings),
+            ({"file": "A.dll", "settings": {"N": 2.5}}, not_settings),
+            ({"file": "A.dll", "settings": {"PICK": "two words"}}, not_settings),
         ):
             with self.subTest(entry=entry):
                 self.assertIn(why, files.order_entry_problem(entry))

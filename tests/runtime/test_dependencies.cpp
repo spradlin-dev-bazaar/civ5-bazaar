@@ -11,7 +11,7 @@ namespace
 	CivFoundPlugin Plugin(const char* id)
 	{
 		CivFoundPlugin found(CivPluginFile(std::string("C:\\MODS\\Mod\\") + id + ".dll", "{MOD}", CivPluginKey("{MOD}", id)));
-		found.name = std::string("Toy ") + id;
+		found.file.name = std::string("Toy ") + id;
 		return found;
 	}
 
@@ -24,7 +24,7 @@ namespace
 	{
 		std::string order;
 		for (size_t i = 0; i < sorted.size(); ++i)
-			order += (i ? " " : "") + sorted[i].plugin.name.substr(4);
+			order += (i ? " " : "") + sorted[i].plugin.file.name.substr(4);
 		return order;
 	}
 

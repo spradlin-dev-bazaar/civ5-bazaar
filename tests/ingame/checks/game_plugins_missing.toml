@@ -1,0 +1,82 @@
+# Toy Decline turns down every load after one of the player's turns has ended in a run of the game. A game saved before
+# that uses Toy Decline, which then does not load, so loading the save shows Bazaar's pop-up, which sends the player back
+# to the main menu, and the player's plugin list stays as it was.
+mods = [
+    "../out/MODS/Bazaar 0.6 - Multi-DLL Mod Loader (v 900)",
+    "../out/MODS/Bazaar - VMC Bootstrap (required) (v 97)",
+    "../out/MODS/Toy Decline Plugin (v 1)",
+    "../out/MODS/Toy Settings Plugin (v 1)",
+]
+plugin_order = ["ToyDecline.dll", { file = "ToySettings.dll", settings = { BONUS = 42 } }]
+
+[[steps]]
+start_game = "duel"
+
+[[steps]]
+save = "Bazaar check game plugins missing"
+
+[[steps]]
+end_turns = 1
+
+[[steps]]
+main_menu = true
+
+[[steps]]
+run = 'Modding.DeactivateMods() Modding.ActivateEnabledMods()'
+state = "MainMenu"
+
+[[steps]]
+lua = '(pcall(function() for _ in DB.Query("SELECT 1 FROM BazaarPlugins") do end end))'
+state = "MainMenu"
+within = 60
+what = "switching the mods on again loads Bazaar and the plugins"
+
+[[steps]]
+mark = "applied"
+
+[[steps]]
+run = '''UI.GetMapPreview("bazaar:apply", { { Key = "15ebfbf4-970c-4419-ab95-fd24d810f777\tToy Decline", Skip = false, UseBothWith = {}, Settings = {} }, { Key = "9cfcbcbc-e85c-4f95-8472-7dea9e086581\tToy Settings", Skip = false, UseBothWith = {}, Settings = { { Name = "BONUS", Value = "-5" } } } })'''
+state = "MainMenu"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Settings\] settings TURN_LOG \d, BONUS -5, STYLE \d$'
+since = "applied"
+what = "after saving, the player chooses another value for Toy Settings"
+
+[[steps]]
+load = "Bazaar check game plugins missing"
+
+[[steps]]
+lua = "not ContextPtr:IsHidden() and Controls.Message:GetText()"
+state = "BazaarStopped"
+within = 30
+has = "^This saved game uses Toy Decline, which did not load, so you will now be returned to the main menu"
+what = "Bazaar's pop-up names the plugin that the save uses and that did not load"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Decline\] declined: a turn ended earlier in this run of the game$'
+what = "Toy Decline turns down its load for the saved game, since a turn has ended"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^This saved game uses Toy Decline, which did not load'
+what = "Bazaar.log names the plugin too"
+
+[[steps]]
+main_menu = true
+
+[[steps]]
+mark = "refused"
+
+[[steps]]
+run = 'Modding.DeactivateMods() Modding.ActivateEnabledMods()'
+state = "MainMenu"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Settings\] settings TURN_LOG \d, BONUS -5, STYLE \d$'
+since = "refused"
+within = 60
+what = "the player's plugin list keeps the value chosen after saving, since the load was refused"

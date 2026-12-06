@@ -20,19 +20,20 @@ void CivQueueNotice(const std::string& summary, const std::string& message)
 	s_notices.push_back(notice);
 }
 
-void CivQueueStoppedPopup(const std::string& pluginName)
+void CivQueueReturnPopup(const std::string& message, const std::string& fallback)
 {
 	CivNotice notice;
-	notice.stoppedPlugin = pluginName;
+	notice.message = message;
+	notice.fallback = fallback;
 	CivLockHold hold(s_lock);
 	s_notices.push_back(notice);
 }
 
-void CivDropStoppedPopups()
+void CivDropReturnPopups()
 {
 	CivLockHold hold(s_lock);
 	for (size_t i = s_notices.size(); i-- > 0;)
-		if (!s_notices[i].stoppedPlugin.empty())
+		if (!s_notices[i].fallback.empty())
 			s_notices.erase(s_notices.begin() + i);
 }
 

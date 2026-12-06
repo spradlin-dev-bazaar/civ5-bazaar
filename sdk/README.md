@@ -152,9 +152,61 @@ CIV_PLUGIN_DESCRIPTION("units", "My Port: Units", "1.2")
 
 **A crash during play.** When your plugin crashes while the player is in a game, Bazaar turns it off and returns the player to the main menu. Bazaar also turns off every plugin that depends on yours, directly or through other plugins, for the rest of that game. Turning off those plugins matters when Bazaar's own pop-up doesn't load. The game's pop-up appears in its place, only closes, and the player can play on. Going back to the main menu unloads every plugin, and the next game loads them all again, the crashed plugin included. So the Plugins screen never shows the plugins that Bazaar turned off this way. `Bazaar.log` names each of them, on a line such as "Plugin My Port: Units: Turned off because My Port: Core, which it depends on, stopped working." The Plugins screen shows "Turned off after a crash" for a plugin that crashed while the plugins were loading, and for each plugin that depends on it, directly or through other plugins, and that Bazaar had already loaded, since Bazaar turns those off at the same time.
 
+### Settings the player chooses
+
+A plugin can offer the player settings: a feature to switch on or off, a number to pick, or a choice from a list. The player sets them on the Plugins screen before the game starts, and your plugin reads them when it loads.
+
+**The setting records.** You declare a setting as a record after the description line, with one of these macros from `CivPluginApi.h`:
+
+- `CIV_SETTING_ON_OFF(name, label, on, help)` declares a setting that is on or off. `on` is `true` or `false`, the value the setting starts at.
+- `CIV_SETTING_NUMBER(name, label, value, min, max, help)` declares a whole-number setting. `value` is the value it starts at; `min` and `max` are the lowest and highest values it may take. You write all three in digits (a minus sign in front is allowed), and the starting value must lie between the lowest and the highest.
+- `CIV_SETTING_CHOICE(name, label, defaultChoice, help)` declares a setting that the player picks from a list. The choices are the `CIV_CHOICE` records that name this setting, in the order you write them, which is the order the Plugins screen lists them in. `defaultChoice` is the name of one of those choices, the one the setting starts at.
+- `CIV_CHOICE(setting, choice, label)` declares one choice of a choice setting: the setting's name, this choice's name, and the label that the Plugins screen shows for it.
+
+In every setting, `label` is the text the Plugins screen shows, and `help` is the text it shows as that setting's tooltip. A setting's name is made of letters, digits, and underscores. It is unique within the plugin, and Bazaar matches it exactly. A saved game stores a setting's value under that setting's name, so changing the name loses that value in existing saves. A choice's name works the same way.
+
+```cpp
+CIV_PLUGIN_DESCRIPTION("units", "My Port: Units", "1.2")
+    CIV_SETTING_ON_OFF("TURN_LOG", "Log each turn", false, "Writes a line to Bazaar.log at the end of each of your turns.")
+    CIV_SETTING_NUMBER("RANGE", "Range", 3, 1, 10, "How far the effect reaches.")
+    CIV_SETTING_CHOICE("SPREAD", "Spread", "WIDE", "How the plugin spreads its effect.")
+    CIV_CHOICE("SPREAD", "WIDE", "Wide and shallow")
+    CIV_CHOICE("SPREAD", "TALL", "Tall and narrow");
+```
+
+The name, the label, the help text and a choice's name are written in double quotes. The starting value `false` and the numbers `3`, `1` and `10` are written without quotes.
+
+Bazaar refuses a plugin whose description breaks these rules, before it runs any of the plugin's code, and the Plugins screen shows which rule the description broke. Examples are a setting name with another character in it, a setting given twice, a number setting whose starting value is outside its range, a choice setting whose starting choice is not one of its choices, and a conflict that names something other than one of the plugin's on-or-off settings.
+
+**What the player sees.** Under the row of every plugin whose description Bazaar read, whether the plugin loaded or was refused after that (for example, it declined to load), the Plugins screen shows that plugin's settings: a check box for an on-or-off setting, a text box for a number setting with its lowest and highest values shown in the label, and a drop-down list for a choice setting. A skipped plugin's row shows no settings, and neither does the row of a plugin whose mod is not set to affect saved games. The `help` text is the tooltip. A number typed outside the range is moved to the nearest end of the range. The text in a number box counts only while it is a whole number, so clearing the box to type another number leaves the value as it was, and pressing Enter shows the number that will be used. When Bazaar switched a setting off for this game, the screen shows the reason under that setting. Changing a setting shows the Reload Plugins button. Reload Plugins, Continue, and Back all send the settings to Bazaar with the plugin order, and Bazaar loads the plugins again when the values changed.
+
+**Reading a setting.** `CivGetSetting(host, "NAME")` gives a setting's value as an `int` (a whole number): 0 or 1 for an on-or-off setting, the number for a number setting, and for a choice setting the place of the chosen choice among its choices, counting from 0. It gives 0 for a name that the description does not list. `host->GetSetting(host->pluginIndex, "NAME", &value)` does the same (the arrow `->` reaches a function inside `host`, and the `&` before `value` passes its address so that the call can fill it in). It returns `false` and leaves `value` as it was when the description lists no setting of that name, and Bazaar.log records that no setting has that name.
+
+```cpp
+// In CivPluginEntry:
+int range = CivGetSetting(host, "RANGE");
+CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn, "TURN_LOG");
+```
+
+The second line registers an after-hook that belongs to the `TURN_LOG` setting. The hook point goes in angle brackets `<>` as `CivHooks::` and the hook point's name (`::` reaches a name inside `CivHooks`), `&AfterDoTurn` passes the address of your hook, and `"TURN_LOG"` names the setting that the hook belongs to. See **Hooks that belong to a setting** below, and [Registering a hook](#registering-a-hook) for the register calls.
+
+**The entry function runs again.** A plugin's settings do not change while it is loaded. When the player changes a setting on the Plugins screen, or when a saved game has other values, Bazaar loads the plugins again, so the entry function runs again with the new values. A plugin can read its settings in `CivPluginEntry`, store them, and register only the hooks for the features that are switched on.
+
+**Hooks that belong to a setting.** `CivRegisterBefore`, `CivRegisterAfter`, and `CivRegisterReplace` take an optional fourth argument: the name of one of the plugin's on-or-off settings, such as `CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn, "TURN_LOG")`. Without that argument (or with 0), the hook belongs to no setting. For `host->RegisterHook`, the setting's name, or 0, is the fifth and last argument; for `host->RegisterHandHook(pluginIndex, handHook, fn, setting)`, it is the fourth and last. While the named setting is off, Bazaar does not add the hook, and it still gives back `CIV_HOOK_OK` (code 0). If the setting that a hook names is not an on-or-off setting in the plugin's description, the hook is not registered and the code is `CIV_HOOK_BAD_SETTING` (code 5). See [Registering a hook](#registering-a-hook) for the register calls and their codes.
+
+**When two plugins or settings replace the same function.** Only one plugin may replace a function. When a replacement names an on-or-off setting, and a plugin above this one already replaces the function, or this plugin already replaces it with no setting or under another of its settings that is on, Bazaar switches this setting off for the game. That register call gives `CIV_HOOK_REPLACE_TAKEN` (code 3), and Bazaar runs the plugin's entry function again with the setting off. The Plugins screen shows the reason under the setting, for example `<plugin>, higher in the list, already replaces <function>, which this setting replaces too.` When a replacement names no setting and this plugin already replaces the function under one of its settings, the replacement with no setting wins. Bazaar switches that setting off and runs the entry function again. When a replacement names no setting and a plugin above already replaces the function, the replacement is refused. The code is `CIV_HOOK_REPLACE_TAKEN` (code 3), and the plugin is not loaded. When your plugin replaces the same function twice, with no setting both times or under the same setting both times, Bazaar refuses only the second replacement. The code is `CIV_HOOK_REPLACE_TAKEN` (code 3), the plugin still loads with its first replacement, and the Plugins screen shows the problem on the plugin's row. Because Bazaar can run `CivPluginEntry` more than once in a single load, unloading the plugin in between, only the last run counts. So when your plugin calls another plugin's functions that change what that other plugin holds, call them from `CivPluginAllLoaded`, not from `CivPluginEntry`.
+
+**A conflict that names a setting.** `CIV_CONFLICTS_WITH_SETTING(modId, pluginId, setting)` declares that only this plugin's named on-or-off setting conflicts with the other plugin. Bazaar switches the setting off in any game where the other plugin is listed to load, whether above or below this plugin. (`CIV_CONFLICTS_WITH(modId, pluginId)`, without a setting, makes Bazaar refuse whichever of the two plugins is lower in the load order.)
+
+**Which plugins are running.** `host->IsRunning(host->pluginIndex, modId, pluginId)` returns `true` when that plugin runs in this game. A `modId` of `""` (an empty string) means this plugin's own mod. In `CivPluginEntry`, only the plugins above this one in the load order can be running.
+
+**Reading settings from Lua.** While a game is running, two functions on the `Game` table read plugins. `Game.IsPluginRunning(modId, pluginId)` gives `true` when that plugin runs in this game, and `false` otherwise. `Game.GetPluginSetting(modId, pluginId, name)` gives a running plugin's setting: `true` or `false` for an on-or-off setting (`false` when Bazaar switched it off), the number for a number setting, and the choice's name for a choice setting. It gives `nil` when the plugin does not run, or when the plugin has no setting of that name.
+
+For what a saved game keeps of your settings and what happens when it loads, see [What a save keeps of the plugins](#what-a-save-keeps-of-the-plugins).
+
 ### The entry function: CivPluginEntry
 
-When Bazaar loads your plugin, it calls the function that your DLL exports as `CivPluginEntry`, once. In `CivPluginEntry`, your plugin registers its hooks and everything else. Here is the template's:
+When Bazaar loads your plugin, it calls the function that your DLL exports as `CivPluginEntry`. In `CivPluginEntry`, your plugin registers its hooks and everything else. Bazaar loads the plugins again, and calls `CivPluginEntry` again, whenever the plugins or their settings change, for example when the player reloads the plugins from the Plugins screen, or loads a saved game whose plugins or settings differ from the ones loaded. Within one load, Bazaar may also call `CivPluginEntry` more than once, unloading the plugin in between, when it has to switch one of your plugin's settings off (see [Settings the player chooses](#settings-the-player-chooses)). Only the last call counts. Here is the template's:
 
 ```cpp
 PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host)
@@ -162,7 +214,7 @@ PLUGIN_EXPORT bool CivPluginEntry(const CivHostInfo* host)
 	s_host = host;
 	Check(CivRegisterBefore<CivHooks::CvPlayer_doTurn>(host, &BeforeDoTurn), "before CvPlayer::doTurn");
 	Check(CivRegisterAfter<CivHooks::CvPlayer_doTurn>(host, &AfterDoTurn), "after CvPlayer::doTurn");
-	Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded), "NotificationAdded");
+	Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded, 0), "NotificationAdded");
 	Check(CivRegisterAfter<CivHooks::CvLuaGame_RegisterMembers>(host, &AfterRegisterGame), "after CvLuaGame::RegisterMembers");
 	Check(host->RegisterSaveData(host->pluginIndex, &SaveData, &LoadData), "save data");
 	if (!s_turnsStarted.Declare(host, "TurnsStarted", 0, CIV_VALUE_PUBLISHED))
@@ -330,12 +382,15 @@ Check(CivRegisterAfter<CivHooks::CvPlayer_GetScore>(host, &AfterScore), "after C
 
 1. the hook point, in angle brackets: `CivHooks::` + the name from `CivHooks.h`;
 2. `host`;
-3. your hook's address, `&AfterScore` (`&` before a name takes its address). If your hook's type is not the hook point's `After` type, this is where it fails to compile.
+3. your hook's address, `&AfterScore` (`&` before a name takes its address). If your hook's type is not the hook point's `After` type, this is where it fails to compile;
+4. (optional) the name of one of the plugin's on-or-off settings, such as `"TURN_LOG"`, the setting that the hook belongs to.
 
-For a hook point with no types, call `host->RegisterHook` instead. It takes your plugin's index, `host->pluginIndex`; the hook point's ID, `CivHooks::` + the name + `::ID`; the kind of hook, `CIV_HOOK_BEFORE`, `CIV_HOOK_AFTER` or `CIV_HOOK_REPLACE`; and your hook as `(void*)&AfterScore`, its address cast to an untyped pointer, which is why nothing can check it:
+Without that fourth argument, or with 0, the hook belongs to no setting. While the setting that a hook names is off, Bazaar does not add the hook, and the register call still gives back `CIV_HOOK_OK`. If the name is not an on-or-off setting in the plugin's description, the hook is not registered and the call gives back `CIV_HOOK_BAD_SETTING`.
+
+For a hook point with no types, call `host->RegisterHook` instead. It takes your plugin's index, `host->pluginIndex`; the hook point's ID, `CivHooks::` + the name + `::ID`; the kind of hook, `CIV_HOOK_BEFORE`, `CIV_HOOK_AFTER` or `CIV_HOOK_REPLACE`; your hook as `(void*)&AfterScore`, its address cast to an untyped pointer, which is why nothing can check it; and the name of one of the plugin's on-or-off settings, or 0, as the fifth and last argument:
 
 ```cpp
-Check(host->RegisterHook(host->pluginIndex, CivHooks::CvDllGame_GetActivePlayer::ID, CIV_HOOK_AFTER, (void*)&AfterGetActivePlayer), "after CvDllGame::GetActivePlayer");
+Check(host->RegisterHook(host->pluginIndex, CivHooks::CvDllGame_GetActivePlayer::ID, CIV_HOOK_AFTER, (void*)&AfterGetActivePlayer, 0), "after CvDllGame::GetActivePlayer");
 ```
 
 Both return one of these codes, the `CivHookRegisterResult` values in `CivPluginApi.h`, and `Check` logs any code other than 0:
@@ -347,6 +402,7 @@ Both return one of these codes, the `CivHookRegisterResult` values in `CivPlugin
 | 2 | `CIV_HOOK_BAD_KIND` | The kind is not one of the three. |
 | 3 | `CIV_HOOK_REPLACE_TAKEN` | The function is already replaced, by another plugin or by yours. |
 | 4 | `CIV_HOOK_NOT_ALLOWED` | The hook was registered outside `CivPluginEntry`, or with an index that is not your `host->pluginIndex`. |
+| 5 | `CIV_HOOK_BAD_SETTING` | The setting that the hook names is not an on-or-off setting in the plugin's description, so the hook was not registered. |
 
 ### Example: double every player's score
 
@@ -380,7 +436,7 @@ They come in two kinds:
 - a **question**: Bazaar asks the plugins one by one, in load order, and stops at the first that answers yes. The hook returns a `bool`, `true` for yes;
 - an **announcement**: every plugin that registered for it is told, in load order. The hook returns nothing.
 
-Register for one in `CivPluginEntry` with `RegisterHandHook`. It returns codes from the same table as `RegisterHook`: 0 when it worked, 1 for an unknown hand-placed hook or no function, and 4 when called outside `CivPluginEntry`. The template uses it to log every notification:
+Register for one in `CivPluginEntry` with `RegisterHandHook`. It returns codes from the same table as `RegisterHook`: 0 when it worked, 1 for an unknown hand-placed hook or no function, 4 when called outside `CivPluginEntry`, and 5 when the setting that it names is not one of the plugin's on-or-off settings. The template uses it to log every notification:
 
 ```cpp
 static void NotificationAdded(int player, int notificationType, const char* message, const char* summary, int x, int y, int data1, int data2,
@@ -391,7 +447,7 @@ static void NotificationAdded(int player, int notificationType, const char* mess
 }
 
 // in CivPluginEntry:
-Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded), "NotificationAdded");
+Check(host->RegisterHandHook(host->pluginIndex, CIV_HAND_NOTIFICATION_ADDED, (void*)&NotificationAdded, 0), "NotificationAdded");
 ```
 
 `(PlayerTypes)player` casts the `int` player ID to the `PlayerTypes` enum that `GET_PLAYER` takes; see [Using the game's code](#using-the-games-code).
@@ -547,9 +603,25 @@ Check(host->RegisterSaveData(host->pluginIndex, &SaveData, &LoadData), "save dat
 
 ### Saves and your plugin's releases
 
-- While your plugin is off, or the player has unchecked it, Bazaar keeps its data in each save unchanged, and its values too, except those of units and cities that are gone. Turning it off for a while loses nothing.
+- Bazaar leaves the data of a plugin that is not running unchanged in each save, and the plugin's values too, except the values on units and cities that are gone. But a game saved while your plugin was not running does not run your plugin when it loads (see [What a save keeps of the plugins](#what-a-save-keeps-of-the-plugins)).
 - If a release renames a value or changes its type, the old value stays in saves, but your plugin no longer sees it: the new one starts from its starting value.
 - If a release can no longer read the saves of an older one, raise `<MinCompatibleSaveVersion>` in the `.civ5proj` to the oldest mod version whose saves it can read, so the game knows which saves it can load.
+
+### What a save keeps of the plugins
+
+Every saved game stores the list of the plugins that were running when the game was saved, in load order, with the value of each of their settings and the pairs of plugins that the player chose to use together although those plugins conflict. A setting that Bazaar switched off is stored as off. Bazaar writes this list into the save's setup part, which the game reads before it reads the game's data, so the save's plugins are already running before any of the game's data is read.
+
+When a save loads, Bazaar loads the save's plugins, in the save's order, with the save's settings, whatever the player has skipped, reordered, or chosen on the Plugins screen since. Every other plugin of the switched-on mods is skipped for that game, including a plugin installed after the game started: such a plugin is not part of that game.
+
+A plugin that was not running when the game was saved, such as one that the player skipped, one that declined to load, or one that Bazaar turned away, is not in the save's list, so it does not run when that save loads. The plugin's data in the save is still left unchanged, and so is the data of its stored values, except the values on units and cities that are gone.
+
+A setting that the save does not have, such as one that a later build of your plugin added, takes the player's choice for it from the Plugins screen, or its starting value when the player chose none. A value in the save for a setting that your plugin no longer lists is ignored.
+
+Loading a save also sets the player's plugin list to match the save, so a new game started afterwards uses the same plugins and settings. When that changes which plugins run, their order or their settings, a notification in the game says so.
+
+If a plugin that a save uses does not load when the save loads (for example its entry function declines, it crashes while loading, or its DLL is gone), Bazaar's pop-up names the plugin and sends the player back to the main menu, the game is not autosaved, and Bazaar.log says which plugin did not load and why. The player's plugin list stays as it was.
+
+Bazaar finds a plugin in a save by its mod's ID and its plugin ID, and a setting by its name. Changing any of these loses that plugin's place, its data, or that setting's value in older saves. So once your plugin has shipped, keep its mod ID, its plugin ID, and the names of its settings and their choices the same.
 
 ## Calling another plugin's functions
 

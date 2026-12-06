@@ -1,0 +1,110 @@
+# A saved game keeps its plugins and their settings. Loading it runs them again, whatever the player chose since, and
+# sets the player's plugin list to match the save, so a new game uses the same plugins. Reading a save's header, as the
+# game's load screen does, changes nothing.
+mods = [
+    "../out/MODS/Bazaar 0.6 - Multi-DLL Mod Loader (v 900)",
+    "../out/MODS/Bazaar - VMC Bootstrap (required) (v 97)",
+    "../out/MODS/Toy Settings Plugin (v 1)",
+    "../out/MODS/Toy Gold Plugin (v 1)",
+]
+plugin_order = [{ file = "ToySettings.dll", settings = { TURN_LOG = false, BONUS = 42, STYLE = "BOLD" } }, "ToyGold.dll"]
+
+[[steps]]
+start_game = "duel"
+
+[[steps]]
+save = "Bazaar check game plugins"
+
+[[steps]]
+main_menu = true
+
+[[steps]]
+run = 'Modding.DeactivateMods() Modding.ActivateEnabledMods()'
+state = "MainMenu"
+
+[[steps]]
+lua = '(pcall(function() for _ in DB.Query("SELECT 1 FROM BazaarPlugins") do end end))'
+state = "MainMenu"
+within = 60
+what = "switching the mods on again, as the Mods menu's Next button does, loads Bazaar and the plugins"
+
+[[steps]]
+mark = "headers"
+
+[[steps]]
+lua = '(function() local saves = {}; UI.SaveFileList(saves, GameTypes.GAME_SINGLE_PLAYER, false, true); for _, save in ipairs(saves) do PreGame.GetFileHeader(save) end; return #saves > 0 end)()'
+state = "MainMenu"
+what = "the headers of the saved games are read, as the load screen reads them"
+
+[[steps]]
+log = "Bazaar.log"
+lacks = '^Using the plugins that the saved game lists\.$'
+since = "headers"
+what = "reading a save's header leaves the plugins as they are"
+
+[[steps]]
+mark = "applied"
+
+[[steps]]
+run = '''UI.GetMapPreview("bazaar:apply", { { Key = "9cfcbcbc-e85c-4f95-8472-7dea9e086581\tToy Settings", Skip = false, UseBothWith = {}, Settings = { { Name = "TURN_LOG", Value = "on" }, { Name = "BONUS", Value = "-5" }, { Name = "STYLE", Value = "CALM" } } }, { Key = "c411a905-2f0d-471c-848b-357ccf98ab4b\tToy Gold", Skip = true, UseBothWith = {}, Settings = {} } })'''
+state = "MainMenu"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Settings\] settings TURN_LOG 1, BONUS -5, STYLE 0$'
+since = "applied"
+what = "after saving, the player chooses other settings for Toy Settings"
+
+[[steps]]
+log = "Bazaar.log"
+lacks = '^Plugin Toy Gold 1\.0 loaded'
+since = "applied"
+what = "after saving, the player skips Toy Gold"
+
+[[steps]]
+mark = "loaded"
+
+[[steps]]
+load = "Bazaar check game plugins"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Settings\] settings TURN_LOG 0, BONUS 42, STYLE 1$'
+since = "loaded"
+what = "loading the save loads Toy Settings again with the save's values"
+
+[[steps]]
+lua = 'Game.IsPluginRunning("c411a905-2f0d-471c-848b-357ccf98ab4b", "Toy Gold") and Game.GetPluginSetting("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Settings", "BONUS") == 42'
+what = "the loaded game runs Toy Gold, which the player skipped after saving, and has the save's settings"
+
+[[steps]]
+lua = '''(function()
+    local player = Players[Game.GetActivePlayer()]
+    for i = 0, player:GetNumNotifications() - 1 do
+        local text = player:GetNotificationStr(i)
+        if text:find("changed your plugin list to match this saved game", 1, true) and text:find("This game uses Toy Settings and Toy Gold.", 1, true) then return true end
+    end
+    return false
+end)()'''
+within = 10
+what = "a notification tells the player that their plugin list now matches the save, and names the plugins that the game uses"
+
+[[steps]]
+main_menu = true
+
+[[steps]]
+run = 'Modding.DeactivateMods() Modding.ActivateEnabledMods()'
+state = "MainMenu"
+
+[[steps]]
+lua = '(pcall(function() for _ in DB.Query("SELECT 1 FROM BazaarPlugins") do end end))'
+state = "MainMenu"
+within = 60
+what = "switching the mods on again loads Bazaar and the plugins from the player's plugin list"
+
+[[steps]]
+start_game = "duel"
+
+[[steps]]
+lua = 'Game.IsPluginRunning("c411a905-2f0d-471c-848b-357ccf98ab4b", "Toy Gold") and Game.GetPluginSetting("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Settings", "BONUS") == 42 and Game.GetPluginSetting("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Settings", "STYLE") == "BOLD"'
+what = "a new game after loading the save uses the save's plugins and settings"

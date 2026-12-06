@@ -449,6 +449,8 @@ void CvLuaGame::RegisterMembers(lua_State* L)
 #endif
 #if defined(CIV_HOST_API)
 	RegisterMethod(L, &CivHostLuaGetPluginValue, "GetPluginValue");
+	RegisterMethod(L, &CivHostLuaIsPluginRunning, "IsPluginRunning");
+	RegisterMethod(L, &CivHostLuaGetPluginSetting, "GetPluginSetting");
 #endif
 }
 //------------------------------------------------------------------------------

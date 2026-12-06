@@ -23,16 +23,18 @@ Bazaar 0.6 comes out on GitHub only, so you install it by hand.
 ## What it does
 
 - **More than one DLL mod at a time.** Each plugin is an ordinary mod with a DLL inside, installed by hand. It lists Bazaar as a requirement, so the game won't let you turn it on without Bazaar.
-- **A Plugins screen.** It shows which plugins loaded and any that failed or were refused, and lets you reorder them or skip any of them. It opens in place of Advanced Setup (Mods > Single Player > Set Up Game > Advanced Setup), and its Continue button then opens the usual Advanced Setup, or another mod's version of it such as Really Advanced Setup's.
+- **A Plugins screen.** It shows which plugins loaded and any that failed or were refused, and lets you reorder them, skip any of them, and change the settings that a plugin offers, such as switching a feature on or off, typing in a number, or picking from a list. Changing a setting shows a Reload Plugins button, which loads the plugins again with your changes. The screen opens in place of Advanced Setup (Mods > Single Player > Set Up Game > Advanced Setup), and its Continue button then opens the usual Advanced Setup, or another mod's version of it such as Really Advanced Setup's.
 - **A crashing plugin doesn't crash the game.** Bazaar catches the crash, names the plugin, and sends you back to the main menu without saving, since the game may be damaged. Load your last save or autosave to play on.
 - **VMC included.** VMC's extra Lua events and options are there for the mods that use them. VMC also changes a few of the game's rules, as it does on its own: for example, the AI's anger at warmongering builds up much faster.
 
 ## Saved games
 
 - Bazaar keeps each plugin's data in your saved games, so when you load a game, its plugins carry on where they left off.
+- A saved game stores the plugins that were running when you saved, their order, and their settings. When you load that saved game, Bazaar runs those plugins, in that order, with those settings, no matter what you have skipped, reordered, or changed on the Plugins screen since then. Bazaar skips every other plugin for that game, including a plugin that you installed after the game started.
+- Loading a saved game also sets your plugin list on the Plugins screen (its order, its skipped plugins and its settings) to match that saved game, so a new game uses the same plugins and settings until you change them on the Plugins screen. When this changes which plugins run, their order or their settings, the game shows a notification that names the plugins that the game uses and the ones that are now skipped. Skipping a plugin on the Plugins screen therefore affects only new games, because a saved game always runs the plugins that it was saved with.
+- If a plugin that the saved game uses doesn't load, Bazaar names that plugin and sends you back to the main menu without autosaving, and Bazaar.log records the reason that the plugin didn't load. Your plugin list stays as it was.
 - A save made with a plugin's mod turned on loads only with that mod, as with any mod that affects saved games.
 - When you load a save with other mods switched on, the game switches to the save's mods that are set to affect saved games, so a plugin can't be added to a game you saved without it. Bazaar fixes the game's bug in that switch, which would otherwise crash the load or leave some of the save's mods out. The fix works once you have switched Bazaar on in that run of the game.
-- If you turn a plugin off for a while, Bazaar keeps its data in your saves, and the plugin gets it back when you turn it on again.
 - If Bazaar cannot read its part of a save, it tells you when the save loads, so you can keep a copy before saving over it.
 
 ## Limits

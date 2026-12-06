@@ -1,0 +1,84 @@
+# Toy Settings' settings: chosen in the order file, then sent to Bazaar as the Plugins screen sends them, and read by the
+# plugin and by Lua in the game. The check also opens the Plugins screen, which reads the settings without an error.
+mods = [
+    "../out/MODS/Bazaar 0.6 - Multi-DLL Mod Loader (v 900)",
+    "../out/MODS/Bazaar - VMC Bootstrap (required) (v 97)",
+    "../out/MODS/Toy Settings Plugin (v 1)",
+]
+plugin_order = [{ file = "ToySettings.dll", settings = { TURN_LOG = false, BONUS = 42, STYLE = "BOLD" } }]
+
+[[steps]]
+plugin = "ToySettings.dll"
+status = "Loaded"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Settings\] settings TURN_LOG 0, BONUS 42, STYLE 1$'
+what = "Toy Settings reads the values chosen in the order file"
+
+[[steps]]
+lua = '(function() local v = {}; for row in DB.Query("SELECT Name, Value FROM BazaarPluginSettings ORDER BY Position") do table.insert(v, row.Name .. "=" .. row.Value) end; return table.concat(v, " ") end)()'
+state = "MainMenu"
+has = '^TURN_LOG=off BONUS=42 STYLE=BOLD$'
+what = "the Plugins screen gets the values chosen in the order file"
+
+[[steps]]
+run = 'UIManager:QueuePopup(Controls.AdvancedSetup, PopupPriority.AdvancedSetup)'
+state = "GameSetupScreen"
+
+[[steps]]
+lua = 'not ContextPtr:IsHidden() and Controls.ReloadButton:IsHidden()'
+state = "AdvancedSetup"
+within = 30
+what = "the Plugins screen opens and, with nothing changed, shows no Reload Plugins button"
+
+[[steps]]
+log = "Lua.log"
+lacks = 'Could not read the BazaarPlugins table'
+what = "the Plugins screen reads the tables of plugins, settings and choices"
+
+[[steps]]
+run = 'UIManager:DequeuePopup(ContextPtr)'
+state = "AdvancedSetup"
+
+[[steps]]
+mark = "applied"
+
+[[steps]]
+run = '''local key; for row in DB.Query("SELECT PluginKey FROM BazaarPlugins WHERE Name = 'Toy Settings'") do key = row.PluginKey end; UI.GetMapPreview("bazaar:apply", { { Key = key, Skip = false, UseBothWith = {}, Settings = { { Name = "TURN_LOG", Value = "on" }, { Name = "BONUS", Value = "-5" }, { Name = "STYLE", Value = "CALM" } } } })'''
+state = "MainMenu"
+
+[[steps]]
+lua = '(function() local v = {}; for row in DB.Query("SELECT Name, Value FROM BazaarPluginSettings ORDER BY Position") do table.insert(v, row.Name .. "=" .. row.Value) end; return table.concat(v, " ") end)()'
+state = "MainMenu"
+has = '^TURN_LOG=on BONUS=-5 STYLE=CALM$'
+what = "the Plugins screen gets the values that were sent"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Settings\] settings TURN_LOG 1, BONUS -5, STYLE 0$'
+since = "applied"
+what = "Toy Settings is loaded again and reads the values that were sent"
+
+[[steps]]
+start_game = "duel"
+
+[[steps]]
+end_turns = 1
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\[Toy Settings\] turn finished with TURN_LOG on$'
+what = "the hook that names the setting TURN_LOG runs while the setting is on"
+
+[[steps]]
+lua = 'Game.GetPluginSetting("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Settings", "TURN_LOG") == true and Game.GetPluginSetting("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Settings", "BONUS") == -5 and Game.GetPluginSetting("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Settings", "STYLE") == "CALM"'
+what = "Game.GetPluginSetting gives each setting's value for this game"
+
+[[steps]]
+lua = 'Game.GetPluginSetting("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Settings", "MISSING") == nil and Game.GetPluginSetting("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Absent", "BONUS") == nil'
+what = "Game.GetPluginSetting gives nil for a setting or a plugin that does not exist"
+
+[[steps]]
+lua = 'Game.IsPluginRunning("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Settings") and not Game.IsPluginRunning("9cfcbcbc-e85c-4f95-8472-7dea9e086581", "Toy Absent")'
+what = "Game.IsPluginRunning tells a running plugin from one that is not there"

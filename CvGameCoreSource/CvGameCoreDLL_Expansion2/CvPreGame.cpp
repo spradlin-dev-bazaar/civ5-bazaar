@@ -14,6 +14,9 @@
 #include "FFileStream.h"
 #include "ICvDLLDatabaseUtility.h"
 #include "CvInfosSerializationHelper.h"
+#if defined(CIV_HOST_API)
+#include "CivHostEngine.h"
+#endif
 
 #include <unordered_map>
 
@@ -1722,6 +1725,11 @@ bool randomMapScript()
 	return s_randomMapScript;
 }
 
+#if defined(CIV_HOST_API)
+// readArchive passes its version to read() here, since returning it would change readArchive's hook number.
+static uint s_civHostArchiveVersion = 0;
+#endif
+
 void readArchive(FDataStream& loadFrom, bool bReadVersion)
 {
 	uint uiVersion = 0;
@@ -1910,6 +1918,9 @@ void readArchive(FDataStream& loadFrom, bool bReadVersion)
 		const CustomOption& kOption = s_GameOptions[i];
 		s_GameOptionsHash[FString::Hash(kOption.GetName())] = i;
 	}
+#if defined(CIV_HOST_API)
+	s_civHostArchiveVersion = uiVersion;
+#endif
 }
 
 void read(FDataStream& loadFrom, bool bReadVersion)
@@ -1924,6 +1935,9 @@ void read(FDataStream& loadFrom, bool bReadVersion)
 		bindCivilizationKeys((PlayerTypes)i);
 	}
 	ReseatConnectedPlayers();
+#if defined(CIV_HOST_API)
+	CivHostOnReadGamePlugins(loadFrom, s_civHostArchiveVersion);
+#endif
 }
 
 void resetGame()
@@ -3197,7 +3211,11 @@ WorldSizeTypes worldSize()
 
 void writeArchive(FDataStream& saveTo)
 {
+#if defined(CIV_HOST_API)
+	uint uiVersion = CIV_HOST_GAME_PLUGINS_VERSION;
+#else
 	uint uiVersion = 6;
+#endif
 	saveTo << uiVersion;
 
 	saveTo << s_activePlayer;
@@ -3293,6 +3311,9 @@ void write(FDataStream& saveTo)
 	// header needs to include slot setup
 	saveSlotHints(saveTo);
 	writeArchive(saveTo);
+#if defined(CIV_HOST_API)
+	CivHostOnWriteGamePlugins(saveTo);
+#endif
 }
 
 // Get the number of slots that have been taken by humans and AIs

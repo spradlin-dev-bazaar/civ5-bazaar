@@ -1,6 +1,6 @@
 # Hand-placed hooks
 
-A hand-placed hook is a spot inside an engine function where Bazaar calls plugins. A plugin registers for one in its entry function with `RegisterHandHook(pluginIndex, hook, function)`, using a `CIV_HAND_*` number and a function of the type `CivPluginApi.h` names for it. Plugins are called in load order. A question stops at the first plugin that answers yes. An announcement reaches every plugin that registered for it.
+A hand-placed hook is a spot inside an engine function where Bazaar calls plugins. A plugin registers for one in its entry function with `RegisterHandHook(pluginIndex, hook, function, setting)`, using a `CIV_HAND_*` number for the hook, a function of the type that `CivPluginApi.h` names for it, and, as the fourth and last argument, the name of one of the plugin's on-or-off settings, or 0 when the hand-placed hook belongs to no setting. While that setting is off, Bazaar does not add the hand-placed hook. Plugins are called in load order. A question stops at the first plugin that answers yes. An announcement reaches every plugin that registered for it.
 
 Later releases may add places where a hook runs, popup types and reasons, and only a release that breaks plugins, such as 0.6 or 1.0, takes any away. Ignore a value you don't know.
 
