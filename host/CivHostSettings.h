@@ -9,7 +9,7 @@ bool CivSettingValueOf(const CivSettingInfo& setting, const std::string& text, i
 std::string CivSettingText(const CivSettingInfo& setting, int value);
 // The text chosen gives for the setting of the plugin with that key, or null.
 const std::string* CivChosenText(const CivChosenSettings& chosen, const std::string& key, const std::string& name);
-// The value chosen gives that plugin's setting, or the setting's default when chosen gives it none or one it cannot take.
+// The value chosen gives that plugin's setting, or the setting's starting value when chosen gives it none or one it cannot take.
 int CivChosenValue(const CivChosenSettings& chosen, const std::string& key, const CivSettingInfo& setting);
 
 // The place of the plugin's on-or-off setting of that name among its settings, or -1.

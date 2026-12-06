@@ -78,7 +78,7 @@ struct CivPluginSetting
 	CivPluginSetting() : chosen(0), value(0) {}
 
 	CivSettingInfo info;
-	// The value chosen for this game, or the default.
+	// The value chosen for this game, or the starting value.
 	int chosen;
 	// What GetSetting reads: the chosen value, or 0 when Bazaar switched the setting off.
 	int value;
@@ -161,7 +161,7 @@ void CivHostSetLogSink(CivHostLogSink sink);
 
 // Adds plugins without unloading any; CivHostSetPlugins is the way to change the list. Both take the list sorted so that
 // each plugin comes after the plugins it depends on, as CivSortByDependencies sorts it. A setting that chosen gives no
-// value it can take, such as a number out of its range, starts at its default.
+// value it can take, such as a number out of its range, gets its starting value.
 void CivHostLoadPlugins(const std::vector<CivPluginFile>& files, const CivChosenSettings& chosen = CivChosenSettings());
 // Replaces the loaded plugins with these, unless they are the ones already listed with the same useBoth and chosen. BUSY
 // changes nothing. A pair in useBoth loads despite a possible conflict between the two.

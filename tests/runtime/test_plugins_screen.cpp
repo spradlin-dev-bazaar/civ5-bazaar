@@ -179,6 +179,12 @@ namespace
 		const std::vector<CivOrderEntry> marked = CivParseOrder("\xEF\xBB\xBFskip\t{MOD}\tx\n");
 		Check(marked.size() == 1 && marked[0].skip, "a byte-order mark an editor added does not hide the first line");
 
+		std::vector<CivOrderEntry> game;
+		Check(CivParseGameOrder("", &game) && game.empty(), "a saved game that ran no plugins reads as an empty list");
+		Check(CivParseGameOrder(CivFormatOrder(order), &game) && game.size() == 3, "a saved game's list of plugins reads back");
+		Check(!CivParseGameOrder("plugin\t{MOD}\tc\r\n", &game),
+			"a saved game's list that gives no plugin that this version can read is refused, so the plugins stay as they were");
+
 		std::vector<CivOrderEntry> applied;
 		applied.push_back(Entry("a", false));
 		applied.push_back(Entry("b", false));

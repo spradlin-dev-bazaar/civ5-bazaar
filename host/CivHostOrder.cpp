@@ -85,14 +85,6 @@ namespace
 		return 0;
 	}
 
-	bool HasKey(const std::vector<std::string>& keys, const std::string& key)
-	{
-		for (size_t i = 0; i < keys.size(); ++i)
-			if (CivSameText(keys[i], key))
-				return true;
-		return false;
-	}
-
 	bool Lists(const std::vector<CivOrderEntry>& order, const std::string& key)
 	{
 		for (size_t i = 0; i < order.size(); ++i)
@@ -284,7 +276,7 @@ std::vector<CivOrderEntry> CivOrderAfterLoad(const std::vector<CivPlacedPlugin>&
 	{
 		CivOrderEntry* entry = EntryOf(&order, saved[s].key);
 		for (size_t i = 0; entry && i < saved[s].useBothWith.size(); ++i)
-			if (!HasKey(entry->useBothWith, saved[s].useBothWith[i]))
+			if (!Contains(entry->useBothWith, saved[s].useBothWith[i]))
 				entry->useBothWith.push_back(saved[s].useBothWith[i]);
 	}
 	return CivWithoutStartingValues(order, plugins);
@@ -351,6 +343,12 @@ std::vector<CivOrderEntry> CivParseOrder(const std::string& text)
 		if (CivOrderEntry* entry = EntryOf(&order, settings[i].first))
 			SetValue(&entry->settings, settings[i].second);
 	return order;
+}
+
+bool CivParseGameOrder(const std::string& text, std::vector<CivOrderEntry>* order)
+{
+	*order = CivParseOrder(text);
+	return text.empty() || !order->empty();
 }
 
 CivKeyPairs CivUseBothPairs(const std::vector<CivPlacedPlugin>& placed)

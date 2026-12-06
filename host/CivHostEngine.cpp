@@ -64,8 +64,6 @@ namespace
 		}
 	}
 
-	// Bazaar's own pop-up, ingame/BazaarStopped.lua, returns the player to the main menu when closed. The game's text
-	// pop-up, for when that one did not load, only closes, so its text asks the player to go there.
 	const size_t kFallbackRoom = sizeof(((CvPopupInfo*)0)->szText) - 1;
 
 	void OnFault(int, const char* name, bool shuttingDown, unsigned int)
@@ -89,6 +87,8 @@ namespace
 			start + CivShortened(list, kFallbackRoom - start.size() - rest.size()) + rest);
 	}
 
+	// Bazaar's own pop-up, ingame/BazaarStopped.lua, returns the player to the main menu when closed. The game's text
+	// pop-up, for when that one did not load, only closes, so its text asks the player to go there.
 	void ShowReturnPopup(const CivNotice& popup)
 	{
 		bool handled = false;
@@ -398,14 +398,19 @@ namespace
 		CivReplaceNotices(kPluginProblem, lines);
 	}
 
-	// False, with the Plugins screen's report saying why, when Bazaar cannot read the game's list of mods.
-	bool PlaceListedPlugins(const std::vector<CivOrderEntry>& wanted, const char* warning, std::vector<CivPlacedPlugin>* placed)
+	void InstallSinks()
 	{
 		CivHostSetLogSink(&LogLine);
 		CivHostSetFaultSink(&OnFault);
 		CivHostSetLuaPusher(&PushPluginLuaFunction);
 		CivHostSetObjectKeySink(&ObjectKey);
 		CivHostSetObjectAliveSink(&ObjectAlive);
+	}
+
+	// False, with the Plugins screen's report saying why, when Bazaar cannot read the game's list of mods.
+	bool PlaceListedPlugins(const std::vector<CivOrderEntry>& wanted, const char* warning, std::vector<CivPlacedPlugin>* placed)
+	{
+		InstallSinks();
 		std::vector<CivActiveMod> mods;
 		if (!ActiveMods(&mods))
 		{
@@ -421,6 +426,7 @@ namespace
 	// report.
 	bool UsePlacedPlugins(const std::vector<CivPlacedPlugin>& placed, const char* warning)
 	{
+		InstallSinks();
 		const CivPluginListResult result = CivHostSetPlugins(CivPluginsToLoad(placed), CivUseBothPairs(placed), CivChosenFrom(placed));
 		if (result == CIV_PLUGINS_BUSY)
 		{
@@ -460,10 +466,9 @@ namespace
 
 	// The save's plugins run with its settings, whatever the player skipped or chose since, and every other plugin is
 	// skipped. The player's list then matches the save, so that a new game uses it too.
-	void UseGamePlugins(const std::string& part)
+	void UseGamePlugins(const std::vector<CivOrderEntry>& game)
 	{
 		LogLine("Using the plugins that the saved game lists.");
-		const std::vector<CivOrderEntry> game = CivParseOrder(part);
 		const std::vector<CivOrderEntry> saved = SavedOrder();
 		const std::string before = GamePluginsText();
 		const std::vector<std::string> ranBefore = RunningNames();
@@ -943,10 +948,15 @@ void CivHostOnReadGamePlugins(FDataStream& stream, unsigned int version)
 	if (version < CIV_HOST_GAME_PLUGINS_VERSION)
 		return;
 	std::string part;
-	if (ReadSavePart(stream, &part))
-		UseGamePlugins(part);
+	std::vector<CivOrderEntry> game;
+	if (ReadSavePart(stream, &part) && CivParseGameOrder(part, &game))
+		UseGamePlugins(game);
 	else
+	{
 		LogLine("Could not read the saved game's list of plugins, so the plugins were left as they were.");
+		CivQueueNotice(kPluginProblem,
+			"Bazaar could not read which plugins this saved game uses, so the plugins that were already loaded keep running. Details are in Logs\\Bazaar.log.");
+	}
 }
 
 void CivHostOnWriteSave(FDataStream& stream)

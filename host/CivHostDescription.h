@@ -33,7 +33,7 @@ struct CivSettingInfo
 	CivSettingKind kind;
 	std::string label;
 	std::string help;
-	// For a choice, the place of the default among the choices.
+	// For a choice, the place of the starting choice among the choices.
 	int defaultValue;
 	int minValue;
 	int maxValue;

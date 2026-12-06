@@ -59,9 +59,14 @@ std::vector<CivOrderEntry> CivChoicesOf(const std::vector<CivPlacedPlugin>& plac
 std::vector<CivOrderEntry> CivOrderAfterLoad(const std::vector<CivPlacedPlugin>& placed, const std::vector<CivOrderEntry>& saved,
 	const std::vector<CivPluginRecord>& plugins);
 std::string CivPluginsChangedText(const std::vector<std::string>& ranBefore, const std::vector<std::string>& running);
+// Saved games keep this text too, so a later version may add kinds of line but must still read every line that
+// earlier versions wrote.
 std::string CivFormatOrder(const std::vector<CivOrderEntry>& order);
 // Lines it does not recognise are ignored.
 std::vector<CivOrderEntry> CivParseOrder(const std::string& text);
+// False when a saved game's text is not empty but gives no plugin, such as a list in a format that this version cannot
+// read.
+bool CivParseGameOrder(const std::string& text, std::vector<CivOrderEntry>* order);
 // Each plugin with each one in its useBothWith.
 CivKeyPairs CivUseBothPairs(const std::vector<CivPlacedPlugin>& placed);
 // The "Plugin not loaded" notice's lines: each plugin that the player did not skip and the mods' rules turn away, named
