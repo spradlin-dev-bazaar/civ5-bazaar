@@ -1,5 +1,6 @@
 # Toy Settings' settings: chosen in the order file, then sent to Bazaar as the Plugins screen sends them, and read by the
-# plugin and by Lua in the game. The check also opens the Plugins screen, which reads the settings without an error.
+# plugin and by Lua in the game. The check also opens the Plugins screen, which reads the settings without an error, and
+# Toy Settings' settings panel, whose Cancel puts back the values and whose OK keeps them.
 mods = [
     "../out/MODS/Bazaar 0.6 - Multi-DLL Mod Loader (v 900)",
     "../out/MODS/Bazaar - VMC Bootstrap (required) (v 97)",
@@ -36,6 +37,40 @@ what = "the Plugins screen opens and, with nothing changed, shows no Reload Plug
 log = "Lua.log"
 lacks = 'Could not read the BazaarPlugins table'
 what = "the Plugins screen reads the tables of plugins, settings and choices"
+
+[[steps]]
+lua = '(function() local v = {}; for row in DB.Query("SELECT Name, Start FROM BazaarPluginSettings ORDER BY Position") do table.insert(v, row.Name .. "=" .. row.Start) end; return table.concat(v, " ") end)()'
+state = "AdvancedSetup"
+has = '^TURN_LOG=on BONUS=10 STYLE=CALM$'
+what = "the Plugins screen gets each setting's starting value"
+
+[[steps]]
+run = '''local key; for row in DB.Query("SELECT PluginKey FROM BazaarPlugins WHERE Name = 'Toy Settings'") do key = row.PluginKey end; OpenPluginSettings(key)'''
+state = "AdvancedSetup"
+
+[[steps]]
+lua = 'not Controls.SettingsPanel:IsHidden() and Controls.SettingsTitle:GetText()'
+state = "AdvancedSetup"
+has = '^Settings for Toy Settings$'
+what = "the settings panel opens with the plugin's name"
+
+[[steps]]
+run = 'OnStartingValues(); OnSettingsCancel()'
+state = "AdvancedSetup"
+
+[[steps]]
+lua = 'Controls.SettingsPanel:IsHidden() and Controls.ReloadButton:IsHidden()'
+state = "AdvancedSetup"
+what = "Cancel puts back the values that the settings had when the panel opened, so the Reload Plugins button stays hidden"
+
+[[steps]]
+run = '''local key; for row in DB.Query("SELECT PluginKey FROM BazaarPlugins WHERE Name = 'Toy Settings'") do key = row.PluginKey end; OpenPluginSettings(key); OnStartingValues(); OnSettingsOK()'''
+state = "AdvancedSetup"
+
+[[steps]]
+lua = 'Controls.SettingsPanel:IsHidden() and not Controls.ReloadButton:IsHidden()'
+state = "AdvancedSetup"
+what = "OK keeps the starting values, which differ from the loaded values, so the Reload Plugins button shows"
 
 [[steps]]
 run = 'UIManager:DequeuePopup(ContextPtr)'
