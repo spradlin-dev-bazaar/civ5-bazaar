@@ -30,6 +30,21 @@ has = '^\s+#00 ToyCrash\.dll\+'
 what = "Bazaar.log has the crash's call stack, from inside Toy Crash"
 
 [[steps]]
+log = "Bazaar.log"
+has = '^\s+#01 CvGameCore_Expansion2\.dll\+'
+what = "the call stack goes on from Toy Crash into Bazaar's DLL"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\s+#\d\d CvGameCore_Expansion2\.dll\+0x[0-9A-F]{8} \(CvPlayer::doTurn, \w+\.cpp line \d+\)'
+what = "the call stack names the game's function whose hook crashed, from Bazaar's .pdb"
+
+[[steps]]
+log = "Bazaar.log"
+has = '^\s+#\d\d CivilizationV\w*\.exe\+'
+what = "the call stack goes on through the game's functions to the game's program"
+
+[[steps]]
 lua = '''(function()
     local saves, initial = {}, false
     UI.SaveFileList(saves, GameTypes.GAME_SINGLE_PLAYER, true, true)

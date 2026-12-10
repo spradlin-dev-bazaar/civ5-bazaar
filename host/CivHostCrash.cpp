@@ -99,14 +99,21 @@ namespace
 		}
 	}
 
+	// dbghelp keeps a 32-bit process's addresses sign-extended, so one above 2 GB, where the game's DLL loads, has its top
+	// half set.
+	DWORD64 SymbolAddress(DWORD address)
+	{
+		return (DWORD64)(LONG64)(LONG)address;
+	}
+
 	BOOL CALLBACK ReadCrashMemory(HANDLE, DWORD64 address, PVOID buffer, DWORD size, LPDWORD read)
 	{
-		const DWORD64 start = s_crash.stackStart;
-		const DWORD64 end = start + s_crash.stackBytes;
-		// dbghelp sign-extends addresses, so address + size can wrap past zero and pass an end check.
-		if (address >= start && address < end && size <= end - address)
+		const DWORD at = (DWORD)address;
+		const DWORD start = s_crash.stackStart;
+		const DWORD end = start + s_crash.stackBytes;
+		if (at >= start && at < end && size <= end - at)
 		{
-			memcpy(buffer, s_crash.stack + (address - start), size);
+			memcpy(buffer, s_crash.stack + (at - start), size);
 			*read = size;
 			return TRUE;
 		}
@@ -122,7 +129,7 @@ namespace
 	}
 
 	// No C++ objects may live in this frame, or __try is not allowed.
-	int WalkCrashStack(DWORD64* frames, int max)
+	int WalkCrashStack(DWORD* frames, int max)
 	{
 		if (!s_process)
 			return 0;
@@ -149,7 +156,7 @@ namespace
 				&& StackWalk64(IMAGE_FILE_MACHINE_I386, s_process, GetCurrentThread(), &frame, &context, &ReadCrashMemory,
 					SymFunctionTableAccess64, SymGetModuleBase64, 0)
 				&& frame.AddrPC.Offset)
-				frames[count++] = frame.AddrPC.Offset;
+				frames[count++] = (DWORD)frame.AddrPC.Offset;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER)
 		{
@@ -169,7 +176,7 @@ namespace
 	// Without a .pdb, dbghelp names the nearest export; a record left by a freed DLL names that DLL's functions.
 	// No C++ objects may live in this frame, or __try is not allowed. dbghelp names modules in the system's code page, so
 	// the module's own name is read in it too.
-	bool LookUp(DWORD64 address, char* name, size_t nameSize, char* file, size_t fileSize, DWORD* line)
+	bool LookUp(DWORD address, char* name, size_t nameSize, char* file, size_t fileSize, DWORD* line)
 	{
 		__try
 		{
@@ -186,9 +193,10 @@ namespace
 			IMAGEHLP_MODULE64 module;
 			memset(&module, 0, sizeof(module));
 			module.SizeOfStruct = sizeof(module);
-			if (!SymFromAddr(s_process, address, &displacement, &symbol.info) || !SymGetModuleInfo64(s_process, address, &module))
+			const DWORD64 at = SymbolAddress(address);
+			if (!SymFromAddr(s_process, at, &displacement, &symbol.info) || !SymGetModuleInfo64(s_process, at, &module))
 				return false;
-			if ((module.SymType != SymPdb && module.SymType != SymDia) || module.BaseOfImage != (DWORD64)(DWORD_PTR)mbi.AllocationBase
+			if ((module.SymType != SymPdb && module.SymType != SymDia) || (DWORD)module.BaseOfImage != (DWORD)(DWORD_PTR)mbi.AllocationBase
 				|| _stricmp(FileNameOf(module.ImageName), FileNameOf(path)) != 0)
 				return false;
 			strncpy_s(name, nameSize, symbol.info.Name, _TRUNCATE);
@@ -198,7 +206,7 @@ namespace
 			memset(&lineInfo, 0, sizeof(lineInfo));
 			lineInfo.SizeOfStruct = sizeof(lineInfo);
 			DWORD lineOffset = 0;
-			if (SymGetLineFromAddr64(s_process, address, &lineOffset, &lineInfo) && lineInfo.FileName)
+			if (SymGetLineFromAddr64(s_process, at, &lineOffset, &lineInfo) && lineInfo.FileName)
 			{
 				strncpy_s(file, fileSize, FileNameOf(lineInfo.FileName), _TRUNCATE);
 				*line = lineInfo.LineNumber;
@@ -221,7 +229,7 @@ namespace
 		return text;
 	}
 
-	std::string ModuleOffset(DWORD64 address)
+	std::string ModuleOffset(DWORD address)
 	{
 		MEMORY_BASIC_INFORMATION mbi;
 		if (!VirtualQuery((LPCVOID)(DWORD_PTR)address, &mbi, sizeof(mbi)) || !mbi.AllocationBase)
@@ -229,11 +237,11 @@ namespace
 		const std::string path = CivModuleFile(mbi.AllocationBase);
 		if (path.empty())
 			return Text("0x%08X", (unsigned)address);
-		return Text("%s+0x%08X", FileNameOf(path.c_str()), (unsigned)(address - (DWORD64)(DWORD_PTR)mbi.AllocationBase));
+		return Text("%s+0x%08X", FileNameOf(path.c_str()), (unsigned)(address - (DWORD)(DWORD_PTR)mbi.AllocationBase));
 	}
 
 	// A return address points just past its call, which may already be the next line or function.
-	std::string Frame(DWORD64 address, bool returnAddress)
+	std::string Frame(DWORD address, bool returnAddress)
 	{
 		char name[256];
 		char file[MAX_PATH];
@@ -282,7 +290,7 @@ std::vector<std::string> CivCrashReport(const void* owner)
 	s_crash.owner = 0;
 	const SymbolOptions options;
 	StartSymbols();
-	DWORD64 frames[kMaxFrames + 1];
+	DWORD frames[kMaxFrames + 1];
 	const int count = WalkCrashStack(frames, kMaxFrames + 1);
 	if (RanCode())
 		lines.push_back(Text("  It ran code at address 0x%08X.", (unsigned)s_crash.accessed));
@@ -311,7 +319,7 @@ void CivCrashForgetModule(HMODULE module)
 	__try
 	{
 		if (s_process)
-			SymUnloadModule64(s_process, (DWORD64)(DWORD_PTR)module);
+			SymUnloadModule64(s_process, SymbolAddress((DWORD)(DWORD_PTR)module));
 	}
 	__except (EXCEPTION_EXECUTE_HANDLER)
 	{

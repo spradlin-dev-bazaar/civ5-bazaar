@@ -464,6 +464,27 @@ void TestQuarantine()
 		"a plugin loaded where a DLL was freed behind Bazaar's back names no function, rather than that DLL's");
 }
 
+void TestCrashAboveTwoGigabytes()
+{
+	const char* const names[] = {"toy_fault_high.dll"};
+	StartWith(names);
+	const HMODULE high = (HMODULE)Find("toy_fault_high.dll")->module;
+	Check((DWORD_PTR)high >= 0x80000000, "the toy built to load above 2 GB loads there, so the next checks mean something");
+	FakeUnit unit;
+	unit.add(2, 3);
+	const int top = LogIndex("    #00 toy_fault_high.dll+0x");
+	Check(top >= 0 && LogLine(top).find(" (Explode, toy_plugins.cpp line ") != std::string::npos,
+		"a frame in a plugin loaded above 2 GB, where the game loads its DLL, names the function and the source line");
+
+	const char* const second[] = {"toy_overflow_high.dll"};
+	StartWith(second);
+	Check(Find("toy_overflow_high.dll")->module == high, "the second toy loads where the first one was, so the next check means something");
+	unit.Range();
+	const int reused = LogIndex("    #00 toy_overflow_high.dll+0x");
+	Check(reused >= 0 && LogLine(reused).find(" (Deeper, toy_plugins.cpp line ") != std::string::npos,
+		"a plugin loaded above 2 GB where another was freed is named from its own .pdb, not the freed plugin's");
+}
+
 void TestSamePluginCrashingOnTwoThreads()
 {
 	const char* const names[] = {"toy_reentrant.dll"};

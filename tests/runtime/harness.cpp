@@ -16,6 +16,7 @@ void TestCallRecords();
 void TestShapes();
 void TestQuarantine();
 void TestSamePluginCrashingOnTwoThreads();
+void TestCrashAboveTwoGigabytes();
 void TestStrings();
 void TestRegistration();
 void TestTurnedAwayAfterRegistering();
@@ -121,6 +122,7 @@ namespace
 		{"shapes", &TestShapes},
 		{"quarantine", &TestQuarantine},
 		{"same plugin crashing on two threads", &TestSamePluginCrashingOnTwoThreads},
+		{"crash above 2 GB", &TestCrashAboveTwoGigabytes},
 		{"strings", &TestStrings},
 		{"registration", &TestRegistration},
 		{"declined or refused after registering", &TestTurnedAwayAfterRegistering},
